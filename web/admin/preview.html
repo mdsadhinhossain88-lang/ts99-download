@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: https:; media-src data:; font-src data:">
+<body style="margin:0;font:14px system-ui;color:#fff;background:#140a22">
+<script>
+// Runs inside sandbox="allow-scripts" (opaque origin). Receives the game HTML from the admin page.
+addEventListener("message", function once(e) {
+  if (e.source !== parent || !e.data || typeof e.data.ts99preview !== "string") return;
+  removeEventListener("message", once);
+  document.open(); document.write(e.data.ts99preview); document.close();
+});
+parent.postMessage({ ts99preview: "ready" }, "*");
+</script>

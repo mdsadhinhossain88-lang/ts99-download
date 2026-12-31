@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com; style-src 'self'; img-src 'self' data: https:; connect-src 'self' https://*.googleapis.com https://www.gstatic.com; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#140a22">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TS99 Admin">
+<script src="update.js" data-release="063dfcefe36d"></script>
+<title>TS99 Admin</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<noscript>এই অ্যাপ চালাতে JavaScript চালু করুন।</noscript>
+
+<main id="login" class="login">
+  <div class="coins" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <form id="loginForm" class="login-card" novalidate>
+    <div class="logo" aria-hidden="true">TS99</div>
+    <h1>TS99 Admin</h1>
+    <p class="muted">অ্যাডমিন হিসেবে লগইন করুন</p>
+    <label>ইউজারনেম<input id="lu" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="60"></label>
+    <label>পাসওয়ার্ড<input id="lp" type="password" autocomplete="current-password" maxlength="128"></label>
+    <p id="loginErr" class="err" role="alert"></p>
+    <button id="loginBtn" class="btn primary wide" type="submit">লগইন</button>
+  </form>
+</main>
+
+<div id="app" class="app" hidden>
+  <header class="top">
+    <strong class="brand">TS99 <span>Admin</span></strong>
+    <span id="mode" class="chip"></span>
+    <button id="logoutBtn" class="btn ghost" type="button">লগআউট</button>
+  </header>
+  <nav class="nav" aria-label="প্রধান মেনু"></nav>
+  <main id="view" class="view" tabindex="-1"></main>
+</div>
+
+<dialog id="dlg" class="dlg" aria-labelledby="dlgTitle"></dialog>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="core/config.js"></script>
+<script src="core/ts99-data.js"></script>
+<script src="games.js"></script>
+<script src="covers.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
