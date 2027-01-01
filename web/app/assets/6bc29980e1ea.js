@@ -377,7 +377,9 @@
 			var sum = 0, notes = [];
 			(grants || []).forEach(function (g) {
 				sum += Math.round(Number(g.amount) || 0);
-				notes.push({ id: "grant-" + g.id, title: g.amount < 0 ? "Coins removed" : "Coins received", message: (g.amount > 0 ? "+" : "") + Math.round(g.amount).toLocaleString() + (g.note ? " · " + g.note : ""), timestamp: Date.now(), read: false, type: "bonus" });
+				var bn = lang === "bn", note = g.note || "";
+				if (bn) note = { "Welcome reward": "স্বাগতম বোনাস", "First deposit bonus": "প্রথম ডিপোজিট বোনাস", "Friday bonus": "শুক্রবারের বোনাস" }[note] || note;
+				notes.push({ id: "grant-" + g.id, title: g.amount < 0 ? (bn ? "কয়েন কাটা হয়েছে" : "Coins removed") : (bn ? "কয়েন পেয়েছেন" : "Coins received"), message: (g.amount > 0 ? "+" : "") + Math.round(g.amount).toLocaleString() + (note ? " · " + note : ""), timestamp: Date.now(), read: false, type: "bonus" });
 			});
 			if (!notes.length) return;
 			var s = arcade.get();
@@ -465,6 +467,10 @@
 
 	// Android back button: leave the open game first, never the whole app.
 	window.ts99Back = function () {
+		// An open terms window or referral panel closes first.
+		if (!$("tsDoc").hidden) { $("tsDoc").hidden = true; return true; }
+		var x = document.querySelector("#tsRefPanel header button");
+		if (x) { x.click(); return true; }
 		if (!window.ts99InGame || blockKind) return false;
 		window.dispatchEvent(new Event("ts99-home"));
 		return true;

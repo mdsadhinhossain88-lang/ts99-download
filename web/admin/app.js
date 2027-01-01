@@ -58,8 +58,9 @@
   const errText = (e) => ERRORS[e && e.code] || "কাজটা হয়নি। আবার চেষ্টা করুন।";
 
   let toastTimer;
+  const toastEl = $("toast"); // kept here: a dialog that replaces its content must not lose it
   function toast(msg, bad) {
-    const t = $("toast");
+    const t = toastEl;
     t.textContent = msg;
     t.className = "toast on" + (bad ? " bad" : "");
     // a modal dialog sits in the top layer, so the message has to live inside it to be visible
@@ -113,7 +114,7 @@
     openUid = null;
     refreshUser = null;
     stopPreview();
-    document.body.append($("toast"));
+    document.body.append(toastEl);
     dlg.replaceChildren();
   });
 
@@ -515,10 +516,16 @@ addEventListener("message", function (e) {
       const show = h("input", { type: "checkbox", class: "check" });
       const star = h("input", { type: "checkbox", class: "check" });
       const toggle = (input, key, present) => async () => {
+        const on = present();
         const next = cfg(key).filter((id) => id !== g.id);
-        if (present()) next.push(g.id);
+        if (on) next.push(g.id);
+        config = { ...config, [key]: next }; // at once, so a second quick tap builds on this one
         const ok = await act(input, () => save({ [key]: next }), "সেভ হলো: " + g.name);
-        if (ok) config = { ...config, [key]: next };
+        if (!ok) { // undo only this game's change
+          const back = cfg(key).filter((id) => id !== g.id);
+          if (!on) back.push(g.id);
+          config = { ...config, [key]: back };
+        }
         if (refreshView) refreshView();
       };
       show.addEventListener("change", toggle(show, "disabledGames", () => !show.checked));
@@ -695,6 +702,7 @@ addEventListener("message", function (e) {
         e.preventDefault();
         error.textContent = image ? "" : "আগে একটা ছবি বাছুন।";
         if (!image) return;
+        if (banners.length >= 12) { error.textContent = "সর্বোচ্চ ১২টা ব্যানার রাখা যায়। আগে একটা মুছুন।"; return; }
         if (await act(button, () => window.TS99.admin.addBanner({ image, title: title.value.trim() }), "ব্যানার যোগ হলো।")) {
           image = ""; file.value = ""; title.value = ""; thumb.hidden = true;
         }
@@ -838,7 +846,8 @@ addEventListener("message", function (e) {
       onSubmit: async (e) => {
         e.preventDefault();
         const referral = { enabled: on.checked, auto: auto.checked, fraud: fraud.checked, reward: Number(reward.value), minRounds: Number(rounds.value), minHours: Number(hours.value), limit: Number(limit.value), linkBase: refCfg().linkBase || "" };
-        if (["reward", "minRounds", "minHours", "limit"].some((k) => !Number.isInteger(referral[k]) || referral[k] < 0)) return toast("ঘরগুলোতে পূর্ণ সংখ্যা দিন।", true);
+        const bad = [reward, rounds, hours, limit].some((el) => el.value === "" || !Number.isInteger(Number(el.value)) || Number(el.value) < 0 || Number(el.value) > Number(el.max));
+        if (bad) return toast("চারটা ঘরেই পূর্ণ সংখ্যা দিন (ফাঁকা বা বেশি বড় নয়)।", true);
         if (await act(button, () => save({ referral }), "সেভ হলো।")) dirty = false;
       }
     }, h("h2", null, "রেফারেল নিয়ম"),
@@ -874,7 +883,9 @@ addEventListener("message", function (e) {
           const c = refCfg(), b = e.currentTarget;
           if (approve && approvedOf(r.referrerUid) >= c.limit) return toast("এই ইউজারের রেফারেল সীমা শেষ।", true);
           if (approve) {
-            const el = await eligibility(r);
+            if (b.disabled) return;
+            b.disabled = true;
+            const el = await eligibility(r).finally(() => { b.disabled = false; });
             if ((!el.ok || flags.length) && !confirm([el.text, ...flags].join("\n") + "\n\nতবুও অনুমোদন করবেন?")) return;
           }
           act(b, () => window.TS99.admin.decideReferral(r.id, approve, c.reward), approve ? "অনুমোদন হলো।" : "বাতিল হলো।");

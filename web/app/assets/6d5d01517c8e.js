@@ -17634,10 +17634,10 @@ import_react.createElement("select", { "aria-label": "Language", defaultValue: w
 						className: "p-5 flex flex-wrap items-center justify-between gap-4",
 						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 							className: "font-semibold text-sm text-white",
-							children: "Reset Game Statistics"
+							children: rpL("খেলার হিসাব রিসেট", "Reset Game Statistics")
 						}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 							className: "text-xs text-slate-400",
-							children: "Clears history, favorites and statistics. Your coins stay the same."
+							children: rpL("হিস্ট্রি, পছন্দের তালিকা আর পরিসংখ্যান মুছে যাবে। কয়েন একই থাকবে।", "Clears history, favorites and statistics. Your coins stay the same.")
 						})] }), !confirmReset ? /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 							type: "button",
 							onClick: () => setConfirmReset(true),
@@ -26053,7 +26053,7 @@ function CrashMulti({ balance, onReserveWager, onSettleRound, soundEnabled, onTo
 		if (s.phase === "fly" || !s.hash || !onReserveWager(bet)) return;
 		Object.assign(s, { phase: "fly", m: 1, t: 0, pts: [1], stake: bet, won: 0 }); const t0 = performance.now();
 		const tick = (now) => {
-			s.t = (now - t0) / 1000;
+			s.t = Math.max(0, now - t0) / 1000;
 			const m = Math.floor(Math.exp(0.15 * s.t) * 100) / 100, c = live.current;
 			if (c.auto && s.stake && c.at <= Math.min(m, s.crash)) cash(c.at);
 			s.m = Math.min(m, s.crash); s.pts.push(s.m);
@@ -29306,7 +29306,7 @@ function App() {
 		else if (section === "favorites") list = state.favorites.map((id) => GAME_MAP[id]).filter(Boolean);
 		else if (section === "featured" || selectedCategory === "featured") list = GAMES.filter((g) => g.featured);
 		else if (selectedCategory !== "all") list = GAMES.filter((g) => g.category === selectedCategory);
-		if (q) list = list.filter((g) => g.name.toLowerCase().includes(q) || g.categoryLabel.toLowerCase().includes(q) || g.tagline.toLowerCase().includes(q));
+		if (q) list = list.filter((g) => g.name.toLowerCase().includes(q) || g.categoryLabel.toLowerCase().includes(q) || ({ crash: "ক্র্যাশ আর্কেড", slots: "স্লট", wheels: "হুইল", cards: "কার্ড", dice: "ডাইস", physics: "ফিজিক্স", numbers: "সংখ্যা", mystery: "মিস্ট্রি", skill: "দক্ষতা", special: "স্পেশাল" }[g.category] || "").includes(q) || g.tagline.toLowerCase().includes(q));
 		return list;
 	}, [
 		section,
@@ -29444,7 +29444,7 @@ function App() {
 										children: unreadCount
 									})]
 								}), showNotifications && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-									className: "absolute right-0 mt-2 w-80 max-w-[90vw] rounded-2xl bg-[#151538] border border-white/15 shadow-2xl p-3 space-y-2 z-50 animate-pop-in",
+									className: "ts-notif absolute right-0 mt-2 w-80 max-w-[90vw] rounded-2xl bg-[#151538] border border-white/15 shadow-2xl p-3 space-y-2 z-50 animate-pop-in",
 									children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 										className: "flex items-center justify-between px-1 pb-1 border-b border-white/10",
 										children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
@@ -29763,7 +29763,7 @@ function App() {
 											"Showing ",
 											filteredGames.length,
 											" playable free-to-play game",
-											filteredGames.length === 1 ? "" : "s"
+											filteredGames.length === 1 || window.appLang.get() === "bn" ? "" : "s"
 										]
 									})] }), (searchQuery || selectedCategory !== "all") && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 										type: "button",

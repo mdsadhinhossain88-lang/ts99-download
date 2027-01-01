@@ -339,3 +339,6 @@ html.ts-hidden *,html.ts-hidden *:before,html.ts-hidden *:after{animation-play-s
 .ts-loadgame{min-height:50vh;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center}
 .ts-loadgame button{min-height:44px;padding:0 20px;border:0;border-radius:12px;background:#5a48d8;color:#fff;font-weight:800;cursor:pointer}
 .ts-slcta:focus-visible,.ts-slarrow:focus-visible,.ts-dots button:focus-visible,.ts-rwbtn:focus-visible,.ts-rwact button:focus-visible,.ts-id button:focus-visible,.ts-loadgame button:focus-visible{outline:3px solid #a9b8ff;outline-offset:2px}
+
+/* ---- notification list: on a phone it hangs from the screen edges, not from the bell ---- */
+@media(max-width:639px){.ts-notif{position:fixed!important;left:8px!important;right:8px!important;top:60px!important;width:auto!important;max-width:none!important;margin:0!important}}
