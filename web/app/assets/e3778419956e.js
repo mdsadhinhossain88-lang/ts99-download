@@ -16937,8 +16937,48 @@ var GAME_MAP = Object.fromEntries(GAMES.map((g) => [g.id, g]));
 // Game list control: disabled, featured and custom games from the admin config.
 (function () {
 	// The source lists one game twice; keep one entry per id.
-	const all = Array.from(new Map(GAMES.map((g) => [g.id, g])).values()), cats = GAME_CATEGORIES.slice(), featured = new Map(all.map((g) => [g.id, !!g.featured]));
+	// Games in core/removed-games.json are taken out of the app (a skilled player could farm coins with them).
+	const gone = new Set([
+  "memory-match",
+  "card-21-columns",
+  "cup-shuffle",
+  "archery-master",
+  "hoop-shot",
+  "block-stacker",
+  "whack-mole",
+  "snake-gold",
+  "brick-breaker",
+  "flappy-phoenix",
+  "fruit-slice",
+  "coin-catch",
+  "claw-machine",
+  "darts-501",
+  "mini-golf",
+  "knife-throw",
+  "space-blaster",
+  "neon-pong",
+  "simon-lights",
+  "reflex-rush",
+  "color-match",
+  "math-sprint",
+  "tic-tac-toe",
+  "connect-four",
+  "slide-puzzle",
+  "lights-out",
+  "code-breaker",
+  "word-hunter"
+]);
+	const all = Array.from(new Map(GAMES.map((g) => [g.id, g])).values()).filter((g) => !gone.has(g.id)), cats = GAME_CATEGORIES.slice(), featured = new Map(all.map((g) => [g.id, !!g.featured]));
 	const builtinDp = new Set(all.map((g) => g.id));
+	const keep = (list) => {
+		GAMES.length = 0;
+		GAMES.push(...list);
+		Object.keys(GAME_MAP).forEach((k) => delete GAME_MAP[k]);
+		list.forEach((g) => { GAME_MAP[g.id] = g; });
+		GAME_CATEGORIES.length = 0;
+		GAME_CATEGORIES.push(...cats.filter((c) => list.some((g) => g.category === c.id)));
+	};
+	keep(all);
 	window.ts99Games = {
 		ids: all.map((g) => g.id),
 		apply(config) {
@@ -16949,12 +16989,7 @@ var GAME_MAP = Object.fromEntries(GAMES.map((g) => [g.id, g]));
 			});
 			const list = all.filter((g) => !off.has(g.id)).concat(custom);
 			list.forEach((g) => { g.featured = feat.length ? feat.includes(g.id) : g.custom || featured.get(g.id); });
-			GAMES.length = 0;
-			GAMES.push(...list);
-			Object.keys(GAME_MAP).forEach((k) => delete GAME_MAP[k]);
-			list.forEach((g) => { GAME_MAP[g.id] = g; });
-			GAME_CATEGORIES.length = 0;
-			GAME_CATEGORIES.push(...cats.filter((c) => list.some((g) => g.category === c.id)));
+			keep(list);
 			if (custom.length) GAME_CATEGORIES.push({ ...cats[0], id: "new", label: "New", name: "New" });
 			window.dispatchEvent(new Event("ts99-games"));
 		}
