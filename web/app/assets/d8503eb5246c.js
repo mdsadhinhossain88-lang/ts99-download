@@ -14374,9 +14374,9 @@ var HeroSlider = ({ onPlayGame, onOpenSection, reducedMotion = false }) => {
 	const slides = [
 		{
 			id: "welcome",
-			kicker: "Free-to-Play Virtual Arcade",
+			kicker: "Free-to-Play Arcade",
 			title: "Welcome to TS99",
-			description: rpL("এক অ্যাপে " + GAMES.length + "টি গেম। শুধু ভার্চুয়াল কয়েন, কোনো আসল টাকা নেই।", GAMES.length + " games in one app. Virtual coins only, no real money."),
+			description: rpL("এক অ্যাপে " + GAMES.length + "টি গেম। কোনো আসল টাকা নেই।", GAMES.length + " games in one app. No real money."),
 			ctaLabel: "Play Aviator Now",
 			ctaAction: () => onPlayGame("aviator"),
 			bgClass: "from-[#2A1C5E] via-[#33246F] to-[#11112E]",
@@ -17299,7 +17299,7 @@ var ProfileView = ({ state, onUpdateName, onPlayGame, onToggleFavorite }) => {
 						}),
 						/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 							className: "text-xs text-slate-400",
-							children: rpL("ভার্চুয়াল কয়েনের অ্যাকাউন্ট", "Virtual coin account")
+							children: rpL("TS99 অ্যাকাউন্ট", "TS99 account")
 						})
 					] })]
 				}), /* @__PURE__ */ import_jsx_runtime.jsxs("form", {
@@ -29804,7 +29804,7 @@ function App() {
 							}),
 							/* @__PURE__ */ import_jsx_runtime.jsxs("footer", {
 								className: "pt-6 border-t border-white/10 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", { children: "TS99 · Free-to-Play Virtual Arcade Entertainment · Non-redeemable virtual coins only." }), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", { children: "TS99 · Free-to-Play Arcade Entertainment · Non-redeemable virtual coins only." }), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 									className: "flex items-center gap-4",
 									children: [
 										/* @__PURE__ */ import_jsx_runtime.jsx("button", {

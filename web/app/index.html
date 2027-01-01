@@ -4,8 +4,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://www.gstatic.com; frame-src https://*.firebaseapp.com; object-src 'none'; base-uri 'none'; form-action 'none'">
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <script src="update.js" data-release="144024087f49"></script>
-<title>TS99 — Free-to-Play Virtual Arcade</title>
+    <script src="update.js" data-release="65cae73a7ae2"></script>
+<title>TS99 — Free-to-Play Arcade</title>
 <script id="app-i18n">
 (function(){
 var codes=["en","bn","hi","zh","es","ar","fr","pt","ru","ur"];
@@ -53,7 +53,7 @@ Cards|কার্ড
 Dice|ডাইস
 Physics|ফিজিক্স
 Mystery|মিস্ট্রি
-Free-to-Play Virtual Arcade|ফ্রি ভার্চুয়াল আর্কেড
+Free-to-Play Arcade|ফ্রি ভার্চুয়াল আর্কেড
 Welcome to TS99|TS99-এ স্বাগতম
 Play Aviator Now|এখনই Aviator খেলুন
 Play Aviator|Aviator খেলুন
@@ -70,7 +70,7 @@ Explore all|সব দেখুন
 New Releases|নতুন গেম
 Complete TS99 Catalog|TS99-এর সব গেম
 Every title features its own playable engine and virtual score tracking.|প্রতিটি গেম আলাদাভাবে খেলা যায়, স্কোরও জমা থাকে।
-TS99 · Free-to-Play Virtual Arcade Entertainment · Non-redeemable virtual coins only.|TS99 · ফ্রি ভার্চুয়াল গেম · কয়েন টাকায় বদলানো যায় না।
+TS99 · Free-to-Play Arcade Entertainment · Non-redeemable virtual coins only.|TS99 · ফ্রি ভার্চুয়াল গেম · কয়েন টাকায় বদলানো যায় না।
 Daily Bonus|দৈনিক বোনাস
 Virtual Balance|ভার্চুয়াল ব্যালেন্স
 Free Play|ফ্রি খেলা
@@ -253,6 +253,7 @@ function one(n){
  if(n.__out!==n.nodeValue){n.__src=n.nodeValue}
  var t=n.__src.trim(),i=codes.indexOf(lang),r=t&&i>=0?tr(t,i):null;
  var out=r?n.__src.replace(t,function(){return r}):n.__src;
+ if(window.ts99Clean)out=window.ts99Clean(out);
  n.__out=out;if(n.nodeValue!==out)n.nodeValue=out;
 }
 function walk(root){
@@ -290,7 +291,7 @@ document.addEventListener("DOMContentLoaded",function(){
       name="description"
       content="Free-to-play luxury virtual arcade featuring 17 playable games with virtual entertainment coins, daily bonuses, achievements, and leaderboards."
     />
-    <meta property="og:title" content="TS99 — Free-to-Play Virtual Arcade" />
+    <meta property="og:title" content="TS99 — Free-to-Play Arcade" />
     <meta
       property="og:description"
       content="Explore 17 playable virtual arcade games with 50,000 free starting virtual coins."
@@ -5814,12 +5815,12 @@ html[data-motion="off"] *,html[data-motion="off"] *::before,html[data-motion="of
   <div class="ts-bcard"><div class="ts-medal sm" aria-hidden="true"><span>TS99</span></div><h2 id="tsBlockTitle"></h2><p id="tsBlockText"></p><button type="button" class="ts-go" id="tsBlockBtn"></button></div>
 </div>
 
-    <script src="assets/6d5d01517c8e.js"></script>
+    <script src="assets/d8503eb5246c.js"></script>
 <script src="core/config.js?v=38c4d31a06c7"></script>
 <script src="core/ts99-data.js?v=23f3ed5d6415"></script>
 <script>window.TS99_VERSION="1.0.0"</script>
 <script src="assets/fd8649dedec4.js"></script>
-<script src="assets/6bc29980e1ea.js"></script>
+<script src="assets/82c30090d95d.js"></script>
 <script>if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol))addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})</script>
   </body>
 </html>

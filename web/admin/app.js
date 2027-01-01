@@ -1,3 +1,102 @@
+/* Screens show the coin symbol instead of the word "coins", without "virtual"/"demo".
+   Used by both apps. Shares n.__src / n.__out with the language switcher, so it still translates from the original text. */
+(function () {
+	"use strict";
+	// The app's own gold coin, as a one-glyph colour font (client/make_coin_font.py).
+	var S = "🪙", FONT = "TS99Coin";
+	try {
+		var face = new FontFace(FONT, "url(data:font/ttf;base64,AAEAAAAMAIAAAwBAQ09MUgAqAEAAAADMAAAAMENQQUy2+/KUAAAA/AAAACpPUy8ySXtidgAAASgAAABgY21hcAAS9WcAAAGIAAAAKGdseWaWdpZfAAABsAAACIBoZWFkYwdDogAACjAAAAA2aGhlYQduAyoAAApoAAAAJGhtdHgjKAAAAAAKjAAAACRsb2NhAAAkkAAACrAAAAAobWF4cAAOAMoAAArYAAAAIG5hbWUFuRYUAAAK+AAAAHRwb3N0/58AMgAAC2wAAAAgAAAAAQAAAA4AAAAUAAcAAQAAAAcAAgAAAAMAAQAEAAIABQADAAYABAAHAAUACAAGAAAABwABAAcAAAAOAAAAUo//AHjE/0zS//+o8///GrT1/wA6a//g+///AAAAAwPoAZAABQAAAooCWAAAAEsCigJYAAABXgAyASwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVFM5OQBA/////wOE/zgAAAOEAMgAAAABAAAAAAH0ArwAAAAgAAEAAAABAAMACgAAAAwADAAAAAAAHAAAAAAAAAABAAH6mQAB+pkAAAABAAEAE/+HA9UDSQAvAAABAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB9AA/AD4AOwA5ADQALwAqACMAHAAUAAwABP/8//T/7P/k/93/1v/R/8z/x//F/8L/wf/B/8L/xf/H/8z/0f/W/93/5P/s//T//AAEAAwAFAAcACMAKgAvADQAOQA7AD4DSf/8//T/7P/k/93/1v/R/8z/x//F/8L/wf/B/8L/xf/H/8z/0f/W/93/5P/s//T//AAEAAwAFAAcACMAKgAvADQAOQA7AD4APwA/AD4AOwA5ADQALwAqACMAHAAUAAwAAQAT/4cD1QNJAC8AAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQH0AD8APgA7ADkANAAvACoAIwAcABQADAAE//z/9P/s/+T/3f/W/9H/zP/H/8X/wv/B/8H/wv/F/8f/zP/R/9b/3f/k/+z/9P/8AAQADAAUABwAIwAqAC8ANAA5ADsAPgNJ//z/9P/s/+T/3f/W/9H/zP/H/8X/wv/B/8H/wv/F/8f/zP/R/9b/3f/k/+z/9P/8AAQADAAUABwAIwAqAC8ANAA5ADsAPgA/AD8APgA7ADkANAAvACoAIwAcABQADAABAD7/sgOqAx4ALwAAAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAfQAOQA4ADYANAAvACsAJgAgABkAEwALAAT//P/1/+3/5//g/9r/1f/R/8z/yv/I/8f/x//I/8r/zP/R/9X/2v/g/+f/7f/1//wABAALABMAGQAgACYAKwAvADQANgA4Ax7//P/1/+3/5//g/9r/1f/R/8z/yv/I/8f/x//I/8r/zP/R/9X/2v/g/+f/7f/1//wABAALABMAGQAgACYAKwAvADQANgA4ADkAOQA4ADYANAAvACsAJgAgABkAEwALAAEAS//oA3gDFAAvAAABAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB4QA1ADQAMwAvAC0AKAAjAB0AGAARAAoABP/8//b/7//o/+P/3f/Y/9P/0f/N/8z/y//L/8z/zv/Q/9T/2P/d/+L/6f/v//X//QADAAsAEQAXAB4AIwAoACwAMAAyADQDFP/9//X/7//p/+L/3f/Y/9T/0P/O/8z/y//L/8z/zf/R/9T/2P/d/+L/6f/u//b//QADAAoAEgAXAB4AIwAoACwALwAzADQANQA1ADQAMgAwACwAKAAjAB4AFwARAAsAAQCQAAQDWALMAC8AAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQH0AC4ALgAsACoAJwAjAB8AGgAUAA8ACQAD//3/9//x/+z/5v/h/93/2f/W/9T/0v/S/9L/0v/U/9b/2f/d/+H/5v/s//H/9//9AAMACQAPABQAGgAfACMAJwAqACwALgLM//3/9//x/+z/5v/h/93/2f/W/9T/0v/S/9L/0v/U/9b/2f/d/+H/5v/s//H/9//9AAMACQAPABQAGgAfACMAJwAqACwALgAuAC4ALgAsACoAJwAjAB8AGgAUAA8ACQABALUAHQM/AqcALwAAAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAfoAKwApACkAJgAjACAAHAAYABMADQAIAAP//f/4//P/7f/o/+T/4P/d/9r/1//X/9X/1v/W/9j/2v/c/+D/5P/p/+3/8v/4//0AAwAIAA4AEwAXABwAIAAkACYAKAAqAqf//f/4//L/7f/p/+T/4P/c/9r/2P/W/9b/1f/X/9f/2v/d/+D/5P/o/+3/8//4//0AAwAIAA0AEwAYABwAIAAjACYAKQApACsAKgAqACgAJgAkACAAHAAXABMADgAIAAIBWQBVAqgCVgA5AD0AAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBApj/6P/a/9P/0P/Q/9T/2//m//cACwAaACYALQArACMAGwATAAoAA//9//f/7f/m/+L/4f/l/+3/8f/CABgAJgAtADAAMAAsACUAGgAJ//X/5v/a/9P/1f/d/+X/7f/2//0AAwAJABMAGgAeAB8AGwATAA//iQAAADsAAAHnAB0AGgAPAAX/+f/w/+T/2//U/9T/3P/l//H/+v/9//b/8//z//T/9f/y//P/9v/8AAMACQANABT/0P/i/+f/8P/8AAYAEQAbACUALAAsACUAGgAQAAUABAAJAA0ADgALAAwADQAOAAkABP/+//f/8//sAJ/9/wAAAgEAAgFKAGgCmAJoADkAPQAAAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQECiP/o/9r/0//Q/9D/1P/b/+f/9wAKABsAJQAtACwAIgAbABMACgAD//7/9v/u/+b/4f/i/+X/7P/x/8MAFwAnAC0AMAAwACwAJQAZAAn/9v/l/9r/1P/U/93/5v/t//b//QACAAoAEgAaAB4AHwAbABQADv+JAAAAPAAAAfoAHQAaAA8ABP/6/+//5f/b/9T/1P/c/+X/8P/7//3/9v/z//L/9f/0//P/8//2//wAAwAJAA0AE//Q/+P/5v/x//wABgARABsAJQAsACwAJAAbABAABQADAAoADQAOAAsADAANAA0ACgAE//3/9//z/+0Anv4AAAACAAABAAAAAQAAAAAAAF8PPPUACwPoAAAAAAAAAAAAAAAAAAAAAAAA/zgD6AOEAAAACAACAAEAAAAAAAEAAAOE/zgAAAPoAAAAAAPoAAEAAAAAAAAAAAAAAAAAAAAJA+gAAAPoAAAD6AAAA+gAAAPoAAAD6AAAA+gAAAPoAAAD6AAAAAAAAAAAAAAAAAD+AAAB/AAAAvoAAAP4AAAE9gAABfQAAAc6AAAIgAABAAAACQDIAAQAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAABAA2AAMAAQQJAAEAEAAAAAMAAQQJAAIADgAQAAMAAQQJAAQAEAAeAAMAAQQJAAYAEAAuAFQAUwA5ADkAQwBvAGkAbgBSAGUAZwB1AGwAYQByAFQAUwA5ADkAQwBvAGkAbgBUAFMAOQA5AEMAbwBpAG4AAwAAAAAAAP+cADIAAAAAAAAAAAAAAAAAAAAAAAAAAA==)", { unicodeRange: "U+1FA99" });
+		document.fonts.add(face);
+		face.load();
+	} catch (e) {}
+	// A text with the coin asks for that font first; everything else keeps its own font.
+	function paint(el) {
+		if (el && el.nodeName === "OPTION") paint(el.closest("select")); // the closed list shows the select's font
+		if (!el || !el.style || el.__coin) return;
+		el.__coin = true;
+		el.style.fontFamily = FONT + "," + (getComputedStyle(el).fontFamily || "sans-serif");
+	}
+
+	var HAS = /virtual|demo|coin|ভার্চু|ডেমো|ক(?:য়|য়)েন/i;
+	var RULES = [
+		[/\bdemo (?:coins|credits) only\.?(?: tap to close\.?)?/gi, ""],
+		[/\bdemo (?:play|credits) only\s*•\s*|\bdemo play\s*•\s*/gi, ""],
+		[/\b(?:virtual|demo|(?:non-redeemable )?entertainment|reward)[\s-]+(?=(?:(?:virtual|entertainment|reward)[\s-]+)*(?:coins?|credits?)\b)/gi, ""],
+		[/\bnon-redeemable\s+(?=coins?\b|credits?\b)/gi, ""],
+		[/\b(?:virtual|demo)[\s-]+/gi, ""],
+		[/(?:ভার্চুয়াল|ভার্চুয়াল|ডেমো)\s*/g, ""],
+		[/\bcoins\b/gi, S],
+		[/\bcoin(?= (?:payout|return|stake|multipliers?|score|cost|button|account|fish|on screen)\b)/gi, S],
+		[/ক(?:য়|য়)েনের/g, S + "-এর"],
+		[/ক(?:য়|য়)েন(?!\s*টস)/g, S],
+		[/(🪙)(\s*[\d,]+)\s*\1/g, "$1$2"],
+		[/(🪙)(\s*\1)+/g, "$1"],
+		[/(🪙)\s*:/g, "$1"]
+	];
+	function clean(s) {
+		if (typeof s !== "string" || !HAS.test(s)) return s;
+		for (var i = 0; i < RULES.length; i++) s = s.replace(RULES[i][0], RULES[i][1]);
+		return s;
+	}
+	window.ts99Clean = clean;
+
+	var SKIP = /^(SCRIPT|STYLE|TEXTAREA)$/;
+	var ATTRS = ["placeholder", "aria-label", "title", "alt"];
+	function text(n) {
+		var v = n.nodeValue;
+		if (n.parentNode && SKIP.test(n.parentNode.nodeName)) return;
+		if (v.indexOf(S) >= 0) paint(n.parentElement); // also texts the translator already cleaned
+		if (n.__out === v) return;
+		var c = clean(v);
+		if (c !== v) { n.__src = v; n.__out = c; n.nodeValue = c; }
+		if (c.indexOf(S) >= 0) paint(n.parentElement);
+	}
+	function attrs(el) {
+		ATTRS.forEach(function (a) {
+			var v = el.getAttribute(a), c = v && clean(v);
+			if (c !== v) el.setAttribute(a, c);
+		});
+	}
+	function walk(n) {
+		if (n.nodeType === 3) return text(n);
+		if (n.nodeType !== 1 || SKIP.test(n.nodeName) || n.isContentEditable) return;
+		attrs(n);
+		for (var c = n.firstChild; c; c = c.nextSibling) walk(c);
+	}
+	function start() {
+		walk(document.body);
+		new MutationObserver(function (list) {
+			list.forEach(function (m) {
+				if (m.type === "characterData") text(m.target);
+				else if (m.type === "attributes") attrs(m.target);
+				else m.addedNodes.forEach(walk);
+			});
+		}).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+	}
+	// After the language switcher's own observer, which is set up on the same event.
+	if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+	else start();
+
+	// Text drawn on canvases and in system dialogs.
+	var P = window.CanvasRenderingContext2D && CanvasRenderingContext2D.prototype;
+	if (P) ["fillText", "strokeText", "measureText"].forEach(function (f) {
+		var original = P[f];
+		P[f] = function (s) {
+			var a = [].slice.call(arguments);
+			a[0] = clean(s);
+			if (typeof a[0] !== "string" || a[0].indexOf(S) < 0) return original.apply(this, a);
+			var font = this.font;
+			this.font = font.replace(/([\d.]+(?:px|pt|em|rem)(?:\/[\d.]+\w*)?\s+)/, "$1" + FONT + ",");
+			var out = original.apply(this, a);
+			this.font = font;
+			return out;
+		};
+	});
+	["alert", "confirm", "prompt"].forEach(function (f) {
+		var original = window[f];
+		window[f] = function (s) { var a = [].slice.call(arguments); a[0] = clean(s); return original.apply(window, a); };
+	});
+})();
 // TS99 Admin. All user supplied text goes to the DOM through textContent / text nodes only.
 (function () {
   "use strict";
