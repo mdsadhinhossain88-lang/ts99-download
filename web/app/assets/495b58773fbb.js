@@ -16969,6 +16969,13 @@ var GAME_MAP = Object.fromEntries(GAMES.map((g) => [g.id, g]));
   "word-hunter"
 ]);
 	const all = Array.from(new Map(GAMES.map((g) => [g.id, g])).values()).filter((g) => !gone.has(g.id)), cats = GAME_CATEGORIES.slice(), featured = new Map(all.map((g) => [g.id, !!g.featured]));
+	// Crash (client/games/crash-lite.html): a game file of its own, shown like the built-in ones.
+	const crash = all.find((g) => g.id === "crash-multiplier");
+	if (crash && !gone.has("crash-lite")) {
+		CUSTOM_GAME_DP["crash-lite"] = "assets/img/ca9ee3615083.jpg";
+		all.unshift({ ...crash, id: "crash-lite", number: 82, name: "Crash", tagline: "Fly the plane, cash out before it crashes", instructions: "Place a bet before take off, then cash out before the plane crashes.", rules: [], bundled: "games/crash-lite.html", featured: true, isNew: true });
+		featured.set("crash-lite", true);
+	}
 	const builtinDp = new Set(all.map((g) => g.id));
 	const keep = (list) => {
 		GAMES.length = 0;
@@ -29109,15 +29116,33 @@ function useArcadeState() {
 // Code injected inside the app bundle (has access to import_react and GAMES).
 var TS99CustomGame = ({ game, balance, onBack, onBet, onWin }) => {
 	const R = import_react, h = R.createElement, ref = R.useRef(null), bet = R.useRef(0), cb = R.useRef({}), ready = R.useRef(false);
+	// Games with several bets at once give each bet its own id.
+	const many = R.useRef(new Map()), [height, setHeight] = R.useState(0);
 	cb.current = { onBet, onWin, balance };
-	const sendBalance = () => { if (ready.current && ref.current) ref.current.contentWindow.postMessage({ ts99: "balance", amount: cb.current.balance }, "*"); };
-	R.useEffect(sendBalance, [balance]);
+	const sendBalance = () => { if (ready.current && ref.current) ref.current.contentWindow.postMessage({ ts99: "balance", amount: cb.current.balance, sound: window.ts99Arcade.get().soundEnabled, rtp: window.TS99RTP ? window.TS99RTP.target(game.id) : null }, "*"); };
+	const sound = window.ts99Arcade.get().soundEnabled;
+	R.useEffect(sendBalance, [balance, sound]);
 	R.useEffect(() => {
 		const onMsg = (e) => {
 			const frame = ref.current;
 			if (!frame || e.source !== frame.contentWindow) return;
 			const d = e.data;
 			if (d && d.ts99 === "ready") { ready.current = true; sendBalance(); return; }
+			if (d && d.ts99 === "back") return onBack();
+			if (d && d.ts99 === "size") { const v = Math.floor(Number(d.height)); if (v >= 200 && v <= 6000) setHeight(v); return; }
+			if (d && Number.isInteger(d.id)) {
+				const open = many.current.get(d.id), n = Math.floor(Number(d.amount));
+				if (d.ts99 === "bet") {
+					const ok = !open && many.current.size < 8 && Number.isFinite(n) && n >= 10 && cb.current.onBet(n);
+					if (ok) many.current.set(d.id, { wager: n, live: false });
+					frame.contentWindow.postMessage({ ts99: "bet", id: d.id, ok: !!ok }, "*");
+					if (!ok) sendBalance();
+				} else if (!open) return;
+				else if (d.ts99 === "live") open.live = true;
+				else if (d.ts99 === "cancel") { if (!open.live) { many.current.delete(d.id); cb.current.onWin(open.wager, open.wager, true); } }
+				else if (d.ts99 === "win" && Number.isFinite(n) && n >= 0) { many.current.delete(d.id); cb.current.onWin(open.wager, Math.min(n, open.wager * 100)); }
+				return;
+			}
 			if (!d || (d.ts99 !== "bet" && d.ts99 !== "win")) return;
 			const amount = Math.floor(Number(d.amount));
 			if (d.ts99 === "bet") {
@@ -29138,11 +29163,14 @@ var TS99CustomGame = ({ game, balance, onBack, onBet, onWin }) => {
 		return () => {
 			window.removeEventListener("message", onMsg);
 			if (bet.current > 0) { cb.current.onWin(bet.current, 0); bet.current = 0; }
+			// Leaving: a flying bet is lost, one still waiting for take off comes back.
+			many.current.forEach((b) => cb.current.onWin(b.wager, b.live ? 0 : b.wager, !b.live));
+			many.current.clear();
 		};
 	}, []);
 	return h("div", { className: "ts-custom" },
 		h("header", null, h("button", { type: "button", onClick: onBack }, "← Back"), h("h2", null, game.name)),
-		h("iframe", { ref, title: game.name, sandbox: "allow-scripts", srcDoc: game.html, referrerPolicy: "no-referrer" }));
+		h("iframe", { ref, title: game.name, sandbox: "allow-scripts", srcDoc: game.html, referrerPolicy: "no-referrer", style: height ? { height } : undefined }));
 };
 var TS99PhotoCard = () => import_react.createElement("div", { className: "ts-profpic" }, import_react.createElement("i", { className: "ts-pic", "aria-hidden": true }, "👤"), import_react.createElement("button", { type: "button", onClick: () => window.ts99Photo() }, "ছবি বদলান"));
 var TS99UserChip = () => {
@@ -29175,6 +29203,23 @@ var TS99GameFile = ({ game, version, ...rest }) => {
 		h("header", null, h("button", { type: "button", onClick: rest.onBack }, "← Back"), h("h2", null, game.name)),
 		h("div", { className: "ts-loadgame", role: "status" }, failed
 			? h(import_react.Fragment, null, h("p", null, rpL("গেমটা আনা গেল না। ইন্টারনেট দেখে আবার চেষ্টা করুন।", "The game could not be loaded. Check your internet and try again.")), h("button", { type: "button", onClick: () => setRound(round + 1) }, rpL("আবার চেষ্টা", "Try again")))
+			: h("p", null, rpL("গেম খুলছে…", "Opening the game…"))));
+};
+// A game that ships with the app as its own HTML file; it runs in the same sandbox.
+var TS99BundledGame = ({ game, ...rest }) => {
+	const R = import_react, h = R.createElement;
+	const [html, setHtml] = R.useState(null), [failed, setFailed] = R.useState(false), [round, setRound] = R.useState(0);
+	R.useEffect(() => {
+		let live = true;
+		setFailed(false);
+		fetch(game.bundled).then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); }).then((text) => { if (live) setHtml(text); }, () => { if (live) setFailed(true); });
+		return () => { live = false; };
+	}, [round]);
+	if (html !== null) return h(TS99CustomGame, { ...rest, game: { ...game, html } });
+	return h("div", { className: "ts-custom" },
+		h("header", null, h("button", { type: "button", onClick: rest.onBack }, "← Back"), h("h2", null, game.name)),
+		h("div", { className: "ts-loadgame", role: "status" }, failed
+			? h("button", { type: "button", onClick: () => setRound(round + 1) }, rpL("আবার চেষ্টা", "Try again"))
 			: h("p", null, rpL("গেম খুলছে…", "Opening the game…"))));
 };
 // Value of a window variable that app.js keeps up to date and announces with an event.
@@ -29702,7 +29747,7 @@ function App() {
 					className: "flex-1 min-w-0 px-3.5 sm:px-6 py-5 pb-24 lg:pb-10 flex gap-6",
 					children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 						className: "flex-1 min-w-0 space-y-7",
-						children: activeGame && (activeGame.custom || ts99Open.current.file) ? import_react.createElement(activeGame.custom ? TS99CustomGame : TS99GameFile, {
+						children: activeGame && (activeGame.custom || activeGame.bundled || ts99Open.current.file) ? import_react.createElement(activeGame.custom ? TS99CustomGame : ts99Open.current.file ? TS99GameFile : TS99BundledGame, {
 							key: activeGame.id, game: activeGame, version: ts99Open.current.file?.version, balance: state.balance, onBack: () => setActiveGameId(null), onBet: reserveWager,
 							onWin: (wager, payout, silent) => recordOutcome(activeGame.id, { wager, payout, outcome: payout > wager ? "win" : payout < wager ? "loss" : "push", detail: "", silent }, true),
 							host: { balance: state.balance, isFavorite: state.favorites.includes(activeGame.id), soundEnabled: state.soundEnabled, history: state.history, onBack: () => setActiveGameId(null), onToggleFavorite: toggleFavorite, onToggleSound: toggleSound, onSelectGame: openGame, onReserveWager: reserveWager, onRefundWager: refundWager, onSettleRound: (p) => recordOutcome(activeGame.id, p, true), onCompleteInstantRound: (p) => recordOutcome(activeGame.id, p, false) }

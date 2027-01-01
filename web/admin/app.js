@@ -504,6 +504,7 @@ addEventListener("message", function (e) {
       stopPreview(); // a second tap while the kit was loading
     }
     let coins = 10000, bet = 0;
+    const bets = new Map(); // games that keep several bets give each one an id
     const wallet = h("p", { class: "muted small" }, "পরীক্ষার কয়েন: 10,000");
     const frame = h("iframe", { class: "preview", title: "গেমের প্রিভিউ", sandbox: "allow-scripts", src: "preview.html" });
     const play = kit && window.TS99Src.wallet(frame, game.id, config.rtp && config.rtp[game.id] ? config.rtp[game.id] / 100 : null,
@@ -516,6 +517,19 @@ addEventListener("message", function (e) {
       if (d.ts99preview === "ready") return frame.contentWindow.postMessage({ ts99preview: html }, "*");
       if (d.ts99 === "ready") return frame.contentWindow.postMessage({ ts99: "balance", amount: coins }, "*");
       const n = Math.floor(Number(d.amount));
+      if (Number.isInteger(d.id)) {
+        const open = bets.get(d.id);
+        if (d.ts99 === "bet") {
+          const ok = n > 0 && n <= coins;
+          if (ok) { coins -= n; bets.set(d.id, n); }
+          frame.contentWindow.postMessage({ ts99: "bet", id: d.id, ok }, "*");
+        } else if (open && d.ts99 === "cancel") { coins += open; bets.delete(d.id); }
+        else if (open && d.ts99 === "win" && n >= 0) { coins += Math.min(n, open * 100); bets.delete(d.id); }
+        else return;
+        wallet.textContent = "পরীক্ষার কয়েন: " + fmt(coins);
+        frame.contentWindow.postMessage({ ts99: "balance", amount: coins }, "*");
+        return;
+      }
       if (!(n > 0)) return;
       if (d.ts99 === "bet") {
         const ok = n <= coins;
