@@ -993,7 +993,27 @@ window.ts99App=1;/* Screens show the coin symbol instead of the word "coins", wi
 		button.disabled = !!window.ts99Round;
 		var label = on ? "✎ বাজি " + Number(cur.value).toLocaleString("en-US") : "";
 		if (button.textContent !== label) button.textContent = label;
+		if (on) dodge();
 	}
+	// Move out of the way when the button would sit on one of the game's own controls.
+	var spots = [["right", 74], ["left", 74], ["right", 140], ["left", 140], ["right", 210], ["left", 210], ["right", 280]];
+	function free() {
+		var r = button.getBoundingClientRect();
+		return [[r.left + 3, r.top + 3], [r.right - 3, r.top + 3], [r.left + r.width / 2, r.top + r.height / 2], [r.left + 3, r.bottom - 3], [r.right - 3, r.bottom - 3]].every(function (p) {
+			return !document.elementsFromPoint(p[0], p[1]).some(function (e) { return e !== button && e.closest("button,input,select,label,a"); });
+		});
+	}
+	function put(spot) {
+		button.style.left = spot[0] === "left" ? "10px" : "auto";
+		button.style.right = spot[0] === "right" ? "10px" : "auto";
+		button.style.bottom = "calc(" + spot[1] + "px + env(safe-area-inset-bottom))";
+	}
+	function dodge() {
+		for (var i = 0; i < spots.length; i++) { put(spots[i]); if (free()) return; }
+		put(spots[0]);
+	}
+	var waiting = 0;
+	addEventListener("scroll", function () { if (!waiting) waiting = setTimeout(function () { waiting = 0; if (button) show(); }, 120); }, true);
 	function close() { if (panel) panel.remove(); panel = null; }
 	function open() {
 		if (!cur || window.ts99Round) return;
