@@ -14376,7 +14376,7 @@ var HeroSlider = ({ onPlayGame, onOpenSection, reducedMotion = false }) => {
 			id: "welcome",
 			kicker: "Free-to-Play Arcade",
 			title: "Welcome to TS99",
-			description: rpL("এক অ্যাপে " + GAMES.length + "টি গেম। কোনো আসল টাকা নেই।", GAMES.length + " games in one app. No real money."),
+			description: rpL("এক অ্যাপে " + GAMES.length + "টি গেম। টাকার কোনো বাজি নেই।", GAMES.length + " games in one app. No betting with money."),
 			ctaLabel: "Play Aviator Now",
 			ctaAction: () => onPlayGame("aviator"),
 			bgClass: "from-[#2A1C5E] via-[#33246F] to-[#11112E]",
@@ -29106,7 +29106,7 @@ var TS99UserChip = () => {
 	const name = String(user.name || user.email || "?");
 	return h("div", { className: "ts-user" },
 		h("button", { type: "button", className: "ts-chip", "aria-expanded": open, "aria-label": "Account: " + name, onClick: () => setOpen(!open) }, h("i", { "aria-hidden": true }, Array.from(name)[0].toUpperCase()), h("span", null, name)),
-		open && h("div", { className: "ts-menu" }, h("b", null, name), h("small", null, user.email || ""), h(TS99Id), h("button", { type: "button", className: "ts-refbtn", onClick: () => { setOpen(false); window.ts99Referral(); } }, "🎁 রেফার করে কয়েন পান"), h("button", { type: "button", onClick: () => window.ts99Logout() }, "Log out")));
+		open && h("div", { className: "ts-menu" }, h("b", null, name), h("small", null, user.email || ""), h(TS99Id), h("button", { type: "button", className: "ts-vipbtn", onClick: () => { setOpen(false); window.ts99Vip(); } }, "👑 VIP সাবস্ক্রিপশন"), h("button", { type: "button", className: "ts-refbtn", onClick: () => { setOpen(false); window.ts99Referral(); } }, "🎁 রেফার করে কয়েন পান"), h("button", { type: "button", onClick: () => window.ts99Logout() }, "Log out")));
 };
 // A built-in game that the admin replaced with an HTML file: fetch the file, then run it in the same sandbox.
 var TS99GameFile = ({ game, version, ...rest }) => {

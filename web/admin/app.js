@@ -250,6 +250,7 @@
     return h("li", null, h("button", { class: "item", type: "button", onClick: () => openUser(u.uid) },
       h("span", { class: "avatar", "aria-hidden": "true" }, Array.from(String(nameOf(u)))[0].toUpperCase()),
       h("span", { class: "grow" }, h("b", null, nameOf(u)), h("br"), h("span", { class: "muted small" }, [publicIdOf(u), u.email].filter(Boolean).join(" · "))),
+      isVip(u.uid) ? h("span", { class: "chip good" }, "👑 VIP") : null,
       u.banned ? h("span", { class: "chip bad" }, "ব্যান") : null,
       h("span", { class: "gold small" }, side)));
   }
@@ -1000,6 +1001,69 @@ addEventListener("message", function (e) {
     };
   }
 
+  // ---------- VIP subscriptions ----------
+  let vips = [];
+  const isVip = (uid) => vips.some((v) => v.uid === uid && v.until > Date.now());
+  const vipCfg = () => Object.assign({ enabled: true, price: 50, days: 30, bkash: "", nagad: "", rocket: "" }, obj(config.vip));
+  const PAY = { bkash: "বিকাশ", nagad: "নগদ", rocket: "রকেট" };
+  function viewVip(root) {
+    let dirty = false, filter = "pending", seen = "";
+    const on = h("input", { type: "checkbox" });
+    const price = h("input", { type: "number", inputmode: "numeric", min: 1, max: 100000, step: 1 }), days = h("input", { type: "number", inputmode: "numeric", min: 1, max: 366, step: 1 });
+    const phone = () => h("input", { type: "tel", inputmode: "numeric", maxlength: 14, placeholder: "01XXXXXXXXX" });
+    const numbers = { bkash: phone(), nagad: phone(), rocket: phone() };
+    const button = h("button", { class: "btn primary wide", type: "submit" }, "সেভ করুন");
+    const form = h("form", {
+      class: "card", novalidate: true, onInput: () => { dirty = true; },
+      onSubmit: async (e) => {
+        e.preventDefault();
+        const vip = { enabled: on.checked, price: Number(price.value), days: Number(days.value) };
+        if (!Number.isInteger(vip.price) || vip.price < 1 || vip.price > 100000) return toast("দাম ১ থেকে ১ লাখ টাকার মধ্যে দিন।", true);
+        if (!Number.isInteger(vip.days) || vip.days < 1 || vip.days > 366) return toast("মেয়াদ ১ থেকে ৩৬৬ দিনের মধ্যে দিন।", true);
+        for (const m of Object.keys(PAY)) {
+          vip[m] = numbers[m].value.replace(/[\s-]/g, "");
+          if (vip[m] && !/^01[0-9]{9,10}$/.test(vip[m])) return toast(PAY[m] + " নম্বর ঠিক নেই।", true);
+        }
+        if (await act(button, () => save({ vip }), "সেভ হলো।")) dirty = false;
+      }
+    }, h("h2", null, "VIP দাম ও পেমেন্ট নম্বর"), h("label", { class: "switch" }, on, "VIP কেনা চালু"),
+      h("label", null, "দাম (টাকা)", price), h("label", null, "মেয়াদ (দিন)", days),
+      ...Object.keys(PAY).map((m) => h("label", null, PAY[m] + " নম্বর (ফাঁকা রাখলে দেখাবে না)", numbers[m])),
+      h("p", { class: "muted small" }, "VIP শুধু সাজের সুবিধা, কোনো কয়েন যোগ হয় না।"), button);
+    const summary = h("div", { class: "row" }), list = h("ul", { class: "list" });
+    const pick = h("select", { onChange: (e) => { filter = e.target.value; refreshView(); } },
+      h("option", { value: "pending" }, "অপেক্ষমাণ"), h("option", { value: "vip" }, "এখন VIP"), h("option", { value: "all" }, "সব"));
+    root.append(h("h1", null, "VIP"), h("div", { class: "two" }, form, h("section", null, h("h2", null, "VIP অনুরোধ"), summary, h("label", null, "দেখাও", pick), list)));
+
+    const label = { pending: "অপেক্ষমাণ", active: "অনুমোদিত", rejected: "বাতিল" };
+    refreshView = () => {
+      if (!dirty) {
+        const c = vipCfg();
+        on.checked = !!c.enabled; price.value = c.price; days.value = c.days;
+        for (const m of Object.keys(PAY)) numbers[m].value = c[m] || "";
+      }
+      const now = Date.now();
+      summary.replaceChildren(h("span", { class: "chip" }, "অপেক্ষমাণ " + vips.filter((v) => v.status === "pending").length),
+        h("span", { class: "chip good" }, "এখন VIP " + vips.filter((v) => v.until > now).length));
+      const shown = vips.filter((v) => filter === "all" || (filter === "vip" ? v.until > now : v.status === "pending")).slice(0, 200);
+      const key = JSON.stringify([filter, shown]);
+      if (key === seen) return; // keep buttons in place while nothing changed
+      seen = key;
+      list.replaceChildren(...(shown.length ? shown.map((v) => {
+        const decide = (action, ask, ok) => (e) => { if (confirm(ask)) act(e.currentTarget, () => window.TS99.admin.decideVip(v.uid, action), ok); };
+        return h("li", { class: "item" }, h("span", { class: "grow" },
+          h("b", null, v.name || v.uid), " ", h("span", { class: "muted small" }, v.publicId), h("br"),
+          h("span", { class: "gold" }, (PAY[v.method] || v.method) + " ৳" + fmt(v.price) + " · TrxID " + v.trx), h("br"),
+          h("span", { class: "small" }, "পাঠিয়েছে: " + v.sender), h("br"),
+          h("span", { class: "muted small" }, when(v.createdAt) + (v.until > now ? " · VIP " + when(v.until) + " পর্যন্ত" : "")), h("br"),
+          h("span", { class: "chip " + (v.status === "active" ? "good" : v.status === "rejected" ? "bad" : "") }, label[v.status] || v.status)),
+          v.status === "pending" ? h("button", { class: "btn primary sm", type: "button", onClick: decide("approve", PAY[v.method] + " অ্যাপে TrxID " + v.trx + " আর ৳" + v.price + " মিলিয়ে দেখেছেন? অনুমোদন করলে VIP চালু হবে।", "VIP চালু হলো।") }, "অনুমোদন") : null,
+          v.status === "pending" ? h("button", { class: "btn danger sm", type: "button", onClick: decide("reject", "এই অনুরোধ বাতিল করবেন?", "বাতিল হলো।") }, "বাতিল") : null,
+          v.status !== "pending" && v.until > now ? h("button", { class: "btn danger sm", type: "button", onClick: decide("cancel", "এই ইউজারের VIP বন্ধ করবেন?", "VIP বন্ধ হলো।") }, "VIP বন্ধ") : null);
+      }) : [h("li", { class: "muted" }, "এখানে কিছু নেই।")]));
+    };
+  }
+
   // ---------- action log ----------
   function viewLog(root) {
     const list = h("ul", { class: "list" });
@@ -1019,7 +1083,7 @@ addEventListener("message", function (e) {
 
   // ---------- shell ----------
   const TABS = [["dash", "◈", "ড্যাশবোর্ড", viewDash], ["users", "☺", "ইউজার", viewUsers], ["games", "♣", "গেম", viewGames], ["rate", "％", "উইন রেট", viewRate], ["banner", "▣", "ব্যানার", viewBanners],
-    ["ref", "🎁", "রেফারেল", viewReferrals], ["settings", "⚙", "সেটিংস", viewSettings], ["log", "≡", "লগ", viewLog]];
+    ["ref", "🎁", "রেফারেল", viewReferrals], ["vip", "👑", "VIP", viewVip], ["settings", "⚙", "সেটিংস", viewSettings], ["log", "≡", "লগ", viewLog]];
   const nav = document.querySelector(".nav");
 
   function go(id) {
@@ -1067,6 +1131,7 @@ addEventListener("message", function (e) {
     loadUsers();
     window.TS99.config.watch((c) => { config = c || {}; refresh(); });
     window.TS99.admin.watchReferrals((list) => { referrals = list; refresh(); });
+    window.TS99.admin.watchVip((list) => { vips = list; refresh(); });
     window.TS99.games.watchFiles((files) => { gameFiles = { ...obj(files) }; refresh(); });
     window.TS99.admin.watchBanners((list) => { banners = Array.isArray(list) ? list.filter(Boolean) : []; refresh(); });
     window.TS99.admin.log((list) => { logs = Array.isArray(list) ? list : []; refresh(); });

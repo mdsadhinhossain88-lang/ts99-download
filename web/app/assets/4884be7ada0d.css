@@ -287,6 +287,42 @@ html.ts-hidden *,html.ts-hidden *:before,html.ts-hidden *:after{animation-play-s
 .ts-refrow{flex-wrap:wrap}.ts-refrow>*{min-width:96px}
 .ts-reflink{margin:10px 0 0!important;padding:9px 11px;border-radius:10px;background:#0006;font-size:12px!important;overflow-wrap:anywhere;-webkit-user-select:all;user-select:all}
 
+/* ---- VIP page and VIP looks ---- */
+.ts-menu button.ts-vipbtn{background:linear-gradient(145deg,#3a2285,#1c1250);color:#ffd66b;border:1px solid #ffd66b;margin-bottom:8px}
+#tsVipPanel{position:fixed;inset:0;z-index:200;overflow:auto;background:radial-gradient(ellipse at 50% 0,#5a3d12,#1a1030 55%,#05040f);color:#fff;font-family:system-ui,sans-serif;padding:0 14px calc(24px + env(safe-area-inset-bottom))}
+#tsVipPanel>*{max-width:520px;margin-left:auto;margin-right:auto}
+#tsVipPanel header{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;padding:calc(10px + env(safe-area-inset-top)) 0 10px;background:#241742f2;z-index:1}
+#tsVipPanel h2{margin:0 0 0 8px;font-size:19px}
+#tsVipPanel header button{width:44px;height:44px;border-radius:12px;border:1px solid #ffffff2b;background:#ffffff12;color:#fff;font-size:17px;cursor:pointer}
+#tsVipPanel h3{margin:4px 0;font-size:21px;color:#ffd66b}#tsVipPanel h4{margin:18px 0 8px;font-size:15px;color:#ffe9a3}
+.ts-vcard{margin-top:10px;padding:18px;border-radius:20px;text-align:center;background:linear-gradient(160deg,#3b2766,#150f3d);border:1px solid #ffd66b88;box-shadow:0 18px 40px #0008}
+.ts-vcrown{display:block;font-size:40px}
+.ts-vcard p{margin:0 0 10px;font-weight:800}
+.ts-vcard ul{list-style:none;margin:0 0 12px;padding:0;font-size:14px;line-height:2;color:#f3edff}
+.ts-vcard small{color:#c9c4f5;font-size:12px}
+.ts-vtoggle{display:flex;align-items:center;gap:10px;margin-top:14px;padding:12px 14px;border-radius:13px;background:#ffffff0f}
+.ts-vtoggle input{width:20px;height:20px}
+.ts-vnote{margin-top:14px;padding:12px 14px;border-radius:13px;background:#ffffff0f;font-size:13px;line-height:1.7;text-align:center;color:#ffd66b}.ts-vnote.bad{color:#ff9c9c}
+.ts-vform{display:flex;flex-direction:column;gap:10px}
+.ts-vmethods{display:flex;gap:8px}
+.ts-vmethods button{flex:1;min-height:44px;border-radius:12px;border:1px solid #ffffff2b;background:#ffffff0d;color:#fff;font-weight:800;cursor:pointer}
+.ts-vmethods button.bkash.on{background:#d12053}.ts-vmethods button.nagad.on{background:#e8601c}.ts-vmethods button.rocket.on{background:#7d2a86}
+.ts-vnum{text-align:center;font-size:28px;letter-spacing:2px;color:#ffd66b;-webkit-user-select:all;user-select:all}
+.ts-vcopy{align-self:center;min-height:38px;padding:0 16px;border-radius:10px;border:1px solid #ffd66b77;background:transparent;color:#ffd66b;cursor:pointer}
+.ts-vsteps{margin:0;padding-left:20px;font-size:13px;line-height:1.8;color:#dedbff}
+.ts-vform label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:#c9c4f5}
+.ts-vform input{min-height:46px;padding:0 13px;border-radius:12px;border:1px solid #ffffff33;background:#0007;color:#fff;font-size:16px}
+.ts-vgo{min-height:48px;border-radius:13px;border:0;background:linear-gradient(145deg,#ffe9a3,#db9a34);color:#1a1030;font-weight:900;font-size:15px;cursor:pointer}
+.ts-vgo:disabled{opacity:.6}
+.ts-vmsg{margin:0;font-size:13px;text-align:center;color:#ff9c9c}
+html.ts-vip .ts-chip{border:2px solid #ffd66b!important;box-shadow:0 0 14px #ffd66b99}
+html.ts-vip .ts-chip span{color:#ffd66b!important;text-shadow:0 1px 3px #000c}
+html.ts-vip .ts-menu>b{color:#ffb300}
+html.ts-vip .ts-menu>b::after{content:" 👑 VIP"}
+html.ts-vip .ts-chip::after{content:"👑";margin-left:4px}
+html.ts-vipgold [data-theme].app-shell{background:radial-gradient(ellipse at 50% 0,#6b4a12,#231405 55%,#0d0802)!important}
+html.ts-vipgold [data-theme="day"].app-shell{background:linear-gradient(180deg,#ffe7a6,#fff6da 40%,#fbe9b7)!important}
+
 /* ---- home slider ---- */
 .ts-slider{--dx:0px;position:relative;display:grid;border-radius:16px;overflow:hidden;border:1px solid #ffffff1a;background:#11112e;box-shadow:0 14px 30px -14px #0008;touch-action:pan-y;-webkit-user-select:none;user-select:none;cursor:grab}
 .ts-slider.held{cursor:grabbing}

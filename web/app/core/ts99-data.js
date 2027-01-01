@@ -37,7 +37,8 @@
     disabledGames: [], featuredGames: [], announcement: null, maintenance: false,
     maintenanceText: '', minVersion: '', startCoins: 50000, customGames: [],
     rewards: { welcome: 10, depositPct: 100, fridayPct: 100 }, rtp: {}, downloadUrl: 'https://mdsadhinhossain88-lang.github.io/ts99-download/',
-    referral: { enabled: true, reward: 5000, minRounds: 10, minHours: 0, auto: true, fraud: true, limit: 50, linkBase: '' }
+    referral: { enabled: true, reward: 5000, minRounds: 10, minHours: 0, auto: true, fraud: true, limit: 50, linkBase: '' },
+    vip: { enabled: true, price: 50, days: 30, bkash: '', nagad: '', rocket: '' }
   };
   // Old referral code, made from the uid. New codes are the publicId; old ones keep working.
   function refCode(uid) { return 'TS' + String(uid).slice(0, 8).toUpperCase(); }
@@ -83,6 +84,43 @@
     });
     return out;
   }
+  // VIP subscription: looks only, never coins or better chances.
+  var VIP_METHODS = ['bkash', 'nagad', 'rocket'];
+  function cleanVip(v) {
+    v = v || {};
+    var price = Number(v.price), days = Number(v.days), out = { enabled: v.enabled !== false };
+    if (!Number.isInteger(price) || price < 1 || price > 100000) throw err('bad-input', 'price must be 1..100000');
+    if (!Number.isInteger(days) || days < 1 || days > 366) throw err('bad-input', 'days must be 1..366');
+    out.price = price; out.days = days;
+    VIP_METHODS.forEach(function (m) {
+      var n = String(v[m] || '').replace(/[\s-]/g, '');
+      if (n && !/^01[0-9]{9,10}$/.test(n)) throw err('bad-input', 'number must look like 01XXXXXXXXX');
+      out[m] = n;
+    });
+    return out;
+  }
+  function cleanVipRequest(r) {
+    r = r || {};
+    var method = String(r.method || ''), sender = String(r.sender || '').replace(/[\s-]/g, '');
+    var trx = String(r.trx || '').trim().toUpperCase();
+    if (VIP_METHODS.indexOf(method) < 0) throw err('bad-input', 'method');
+    if (!/^01[0-9]{9,10}$/.test(sender)) throw err('bad-input', 'sender');
+    if (!/^[A-Z0-9]{8,20}$/.test(trx)) throw err('bad-input', 'trx');
+    return { method: method, sender: sender, trx: trx };
+  }
+  function publicVip(uid, x) {
+    return x ? { uid: uid, name: str(x.name, 40), publicId: str(x.publicId, 12), method: str(x.method, 10), sender: str(x.sender, 12),
+      trx: str(x.trx, 20), price: Number(x.price) || 0, days: Number(x.days) || 0, status: str(x.status, 10) || 'pending',
+      createdAt: Number(x.createdAt) || 0, until: Number(x.until) || 0 } : null;
+  }
+  // What the admin's button does to a request.
+  function vipDecision(x, action, now) {
+    if (action === 'cancel') return { status: 'rejected', until: 0, decidedAt: now };
+    if (!x || x.status !== 'pending') throw err('bad-input', 'already decided');
+    if (action === 'reject') return { status: 'rejected', decidedAt: now };
+    return { status: 'active', until: Math.max(now, Number(x.until) || 0) + x.days * 86400000, decidedAt: now };
+  }
+
   function gameKey(id) {
     id = String(id == null ? '' : id);
     if (!/^[A-Za-z0-9_-]{1,60}$/.test(id) || /^__/.test(id)) throw err('bad-input', 'bad game id');
@@ -294,6 +332,7 @@
     if ('referral' in p) out.referral = cleanReferral(p.referral);
     if ('rewards' in p) out.rewards = cleanRewards(p.rewards);
     if ('rtp' in p) out.rtp = cleanRtp(p.rtp);
+    if ('vip' in p) out.vip = cleanVip(p.vip);
     if ('downloadUrl' in p) {
       out.downloadUrl = str(p.downloadUrl, 200).trim();
       if (out.downloadUrl && !/^https:\/\/[^\s?#]+$/.test(out.downloadUrl)) throw err('bad-input', 'link must start with https://');
@@ -626,6 +665,42 @@
             tx.set(claim, { amount: x.amount, note: REWARD_NOTE[x.type], applied: false, createdAt: Date.now(), adminUid: uid, kind: 'reward', src: id });
           });
         }).catch(function (e) { throw e.code === 'permission-denied' ? err('bad-input', 'reward refused by the server') : mapError(e); });
+      },
+      watchVip: function (uid, cb) {
+        return db.collection('vip').doc(uid).onSnapshot(function (s) {
+          safeCall(cb, publicVip(uid, s.exists ? s.data() : null));
+        }, snapshotError('vip'));
+      },
+      // One request per account; the TrxID is claimed in the same write, so it works once only.
+      requestVip: function (uid, r) {
+        var ref = db.collection('vip').doc(uid);
+        return Promise.all([userRef(uid).get(), ref.get(), db.collection('config').doc('app').get()]).then(function (all) {
+          var u = all[0].data(), old = all[1].exists ? all[1].data() : null;
+          var conf = Object.assign({}, DEFAULT_CONFIG.vip, all[2].exists ? all[2].data().vip : null);
+          var batch = db.batch();
+          batch.set(db.collection('viptrx').doc(r.method + '_' + r.trx), { uid: uid });
+          batch.set(ref, Object.assign({ uid: uid, name: str(u.name, 40), publicId: u.publicId || '', price: conf.price, days: conf.days,
+            status: 'pending', createdAt: Date.now(), until: old ? old.until : 0 }, r));
+          return batch.commit();
+        }).catch(function (e) { throw e.code === 'permission-denied' ? err('bad-input', 'request refused') : mapError(e); });
+      },
+      watchVipAll: function (cb) {
+        needAdmin();
+        return adminDb.collection('vip').orderBy('createdAt', 'desc').limit(1000).onSnapshot(function (s) {
+          safeCall(cb, s.docs.map(function (d) { return publicVip(d.id, d.data()); }));
+        }, snapshotError('watch vip'));
+      },
+      decideVip: function (uid, action) {
+        needAdmin();
+        var ref = adminDb.collection('vip').doc(uid);
+        return adminDb.runTransaction(function (tx) {
+          return tx.get(ref).then(function (s) {
+            if (!s.exists) throw err('bad-input', 'no request');
+            var x = s.data();
+            tx.update(ref, vipDecision(x, action, Date.now()));
+            logEntry(tx, 'vip-' + action, uid, x.method + ' ' + x.trx + ' ৳' + x.price);
+          });
+        }).catch(function (e) { throw e.code === 'bad-input' ? e : adminError(e); });
       },
       watchBanners: function (cb, asAdmin) {
         if (asAdmin) needAdmin();
@@ -1090,6 +1165,11 @@
       }
     },
 
+    vip: {
+      watch: function (cb) { return subscribe(function () { return backend.watchVip(needUid(), cb); }, userSubs); },
+      request: function (r) { return run(function () { return backend.requestVip(needUid(), cleanVipRequest(r)); }); }
+    },
+
     banners: {
       watch: function (cb) { return subscribe(function () { return backend.watchBanners(cb); }, null); }
     },
@@ -1134,6 +1214,13 @@
       watchReferrals: function (cb) { return subscribe(function () { return backend.watchReferrals(cb); }, adminSubs); },
       decideReferral: function (id, approve, reward) {
         return run(function () { return backend.decideReferral(String(id), !!approve, approve && reward ? checkGrant(Math.abs(reward)) : 0); });
+      },
+      watchVip: function (cb) { return subscribe(function () { return backend.watchVipAll(cb); }, adminSubs); },
+      decideVip: function (uid, action) {
+        return run(function () {
+          if (['approve', 'reject', 'cancel'].indexOf(action) < 0) throw err('bad-input', 'unknown action');
+          return backend.decideVip(String(uid), action);
+        });
       },
       log: function (cb) { return subscribe(function () { return backend.watchLog(cb); }, adminSubs); }
     }

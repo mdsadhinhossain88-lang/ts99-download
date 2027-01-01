@@ -111,7 +111,7 @@
 		bn: {
 			tagline: "গেমের জগৎ", welcome: "স্বাগতম!", welcomeSub: "চালিয়ে যেতে লগ ইন করুন", refCode: "রেফারেল কোড (থাকলে)", checking: "অ্যাকাউন্ট দেখা হচ্ছে…", login: "লগ ইন", register: "নতুন অ্যাকাউন্ট", name: "আপনার নাম", email: "ইমেইল বা ইউজারনেম", emailOnly: "ইমেইল", emailPh: "ইমেইল বা ইউজারনেম", or: "অথবা", google: "Continue with Google", googleNote: "Google দিয়ে চালিয়ে গেলে ধরে নেওয়া হবে আপনার বয়স ১৮+ এবং আপনি শর্তে রাজি।", terms: "শর্তাবলি", privacy: "গোপনীয়তা নীতি",
 			password: "পাসওয়ার্ড", password2: "পাসওয়ার্ড আবার লিখুন", age: "আমার বয়স ১৮+ এবং আমি শর্তাবলি ও গোপনীয়তা নীতিতে রাজি।", forgot: "পাসওয়ার্ড ভুলে গেছেন?", back: "লগ ইন-এ ফিরে যান",
-			resetHelp: "আপনার অ্যাকাউন্টের ইমেইল দিন, পাসওয়ার্ড বদলানোর লিংক পাঠানো হবে।", foot: "শুধু ১৮+। শুধু ভার্চুয়াল কয়েন। কোনো আসল টাকা নেই, কয়েন কেনা বা তোলা যায় না।",
+			resetHelp: "আপনার অ্যাকাউন্টের ইমেইল দিন, পাসওয়ার্ড বদলানোর লিংক পাঠানো হবে।", foot: "শুধু ১৮+। কয়েন কেনা যায় না, টাকায় বদলানো যায় না।",
 			goLogin: "ঢুকুন", goRegister: "অ্যাকাউন্ট খুলুন", goReset: "রিসেট লিংক পাঠান", show: "দেখুন", hide: "লুকান",
 			eName: "অন্তত ২ অক্ষরের নাম লিখুন।", eEmail: "সঠিক ইমেইল, অথবা ৩-২০ অক্ষরের ইউজারনেম (ইংরেজি অক্ষর, সংখ্যা, _ বা .) লিখুন।", eReset: "রিসেট লিংক শুধু ইমেইল অ্যাকাউন্টে যায়। ইউজারনেম অ্যাকাউন্টে রিসেট হয় না।", "google-off": "Google লগইন এখনো চালু করা হয়নি।", "no-google-account": "এই ফোনে কোনো Google অ্যাকাউন্ট পাওয়া যায়নি।", "google-failed": "Google লগইন হলো না। আবার চেষ্টা করুন।", "popup-blocked": "Google-এর জানালা আটকে গেছে। পপ-আপ অনুমতি দিন।", ePass: "পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।", eEmpty: "পাসওয়ার্ড লিখুন।", eMatch: "দুটো পাসওয়ার্ড মিলছে না।", eAge: "১৮+ বক্সে টিক দিন।",
 			"bad-credentials": "ইমেইল বা পাসওয়ার্ড ঠিক নয়।", "email-in-use": "এই ইমেইল বা ইউজারনেমে আগেই অ্যাকাউন্ট আছে।", "weak-password": "পাসওয়ার্ড দুর্বল, আরও বড় দিন।", banned: "আপনার অ্যাকাউন্ট বন্ধ করা হয়েছে।", offline: "ইন্টারনেট সংযোগ নেই। সংযোগ দেখে আবার চেষ্টা করুন।", other: "কিছু একটা ঠিক হয়নি। আবার চেষ্টা করুন।",
@@ -121,7 +121,7 @@
 		en: {
 			tagline: "A world of games", welcome: "Welcome Back!", welcomeSub: "Login to Continue Your Journey", refCode: "Referral code (optional)", checking: "Checking your account…", login: "Log in", register: "Register", name: "Your name", email: "Email or username", emailOnly: "Email", emailPh: "Email or username", or: "or", google: "Continue with Google", googleNote: "By continuing with Google you confirm you are 18+ and accept the terms.", terms: "Terms & Conditions", privacy: "Privacy Policy",
 			password: "Password", password2: "Repeat password", age: "I am 18+ and accept the Terms and Privacy Policy.", forgot: "Forgot password?", back: "Back to log in",
-			resetHelp: "Enter your account email and we will send a reset link.", foot: "18+ only. No real money, coins cannot be bought or cashed out.",
+			resetHelp: "Enter your account email and we will send a reset link.", foot: "18+ only. Coins cannot be bought or cashed out.",
 			goLogin: "Enter", goRegister: "Create account", goReset: "Send reset link", show: "Show", hide: "Hide",
 			eName: "Enter a name of at least 2 letters.", eEmail: "Enter a valid email, or a 3-20 letter username (a-z, 0-9, _ or .).", eReset: "Reset links only work for email accounts.", "google-off": "Google sign-in is not switched on yet.", "no-google-account": "No Google account was found on this phone.", "google-failed": "Google sign-in did not work. Please try again.", "popup-blocked": "The Google window was blocked. Allow pop-ups.", ePass: "Password needs 8 characters or more.", eEmpty: "Enter your password.", eMatch: "The passwords do not match.", eAge: "Please tick the 18+ box.",
 			"bad-credentials": "Wrong email or password.", "email-in-use": "That email or username is already taken.", "weak-password": "Password is too weak.", banned: "Your account has been blocked.", offline: "No internet connection. Check it and try again.", other: "Something went wrong. Please try again.",
@@ -308,12 +308,12 @@
 	/* ---------- terms and privacy ---------- */
 	var DOCS = {
 		terms: {
-			bn: ["TS99 একটি বিনোদনের গেম অ্যাপ। শুধু ১৮ বছর বা তার বেশি বয়সীরা ব্যবহার করতে পারবেন।", "কয়েনের কোনো টাকার মূল্য নেই; কেনা, বিক্রি, তোলা বা বদল করা যায় না।", "নিজের পাসওয়ার্ড গোপন রাখবেন।", "জালিয়াতি, ভুয়া অ্যাকাউন্ট বানিয়ে রেফারেল নেওয়া বা অ্যাপে কারচুপি করলে অ্যাডমিন অ্যাকাউন্ট বন্ধ করতে পারেন ও কয়েন কমাতে পারেন।", "অ্যাডমিন যেকোনো গেম, পুরস্কার বা নিয়ম বদলাতে কিংবা বন্ধ করতে পারেন।", "অ্যাপটি যেমন আছে তেমনই দেওয়া; কখনো বন্ধ থাকতে বা ভুল হতে পারে।"],
-			en: ["TS99 is an entertainment game app for people aged 18 or older.", "Coins have no money value and cannot be bought, sold, cashed out or exchanged.", "Keep your password private.", "Cheating, fake accounts made for referrals or tampering with the app can get the account blocked and coins removed.", "The admin may change or stop any game, reward or rule.", "The app is provided as it is and may sometimes be unavailable or contain mistakes."]
+			bn: ["TS99 একটি বিনোদনের গেম অ্যাপ। শুধু ১৮ বছর বা তার বেশি বয়সীরা ব্যবহার করতে পারবেন।", "কয়েনের কোনো টাকার মূল্য নেই; কেনা, বিক্রি, তোলা বা বদল করা যায় না।", "নিজের পাসওয়ার্ড গোপন রাখবেন।", "VIP সাবস্ক্রিপশন টাকা দিয়ে কেনা যায়। এটা শুধু সাজের সুবিধা; কোনো কয়েন, বাজি বা জেতার বাড়তি সুযোগ দেয় না। টাকা মিলিয়ে অনুমোদনের পর চালু হয়।", "জালিয়াতি, ভুয়া অ্যাকাউন্ট বানিয়ে রেফারেল নেওয়া বা অ্যাপে কারচুপি করলে অ্যাডমিন অ্যাকাউন্ট বন্ধ করতে পারেন ও কয়েন কমাতে পারেন।", "অ্যাডমিন যেকোনো গেম, পুরস্কার বা নিয়ম বদলাতে কিংবা বন্ধ করতে পারেন।", "অ্যাপটি যেমন আছে তেমনই দেওয়া; কখনো বন্ধ থাকতে বা ভুল হতে পারে।"],
+			en: ["TS99 is an entertainment game app for people aged 18 or older.", "Coins have no money value and cannot be bought, sold, cashed out or exchanged.", "Keep your password private.", "VIP is a paid subscription for looks only. It gives no coins and no better chances. It starts after the admin checks the payment.", "Cheating, fake accounts made for referrals or tampering with the app can get the account blocked and coins removed.", "The admin may change or stop any game, reward or rule.", "The app is provided as it is and may sometimes be unavailable or contain mistakes."]
 		},
 		privacy: {
-			bn: ["যা রাখা হয়: নাম, ইমেইল বা ইউজারনেম, কয়েন ও খেলার অগ্রগতি, শেষ কবে এসেছেন, ডিভাইসের ধরন, আর রেফারেল জালিয়াতি ধরতে একটি এলোমেলো ডিভাইস নম্বর।", "Google দিয়ে ঢুকলে Google থেকে আপনার নাম ও ইমেইল আসে; আপনার Google পাসওয়ার্ড আমরা দেখি না।", "তথ্য Google Firebase-এ থাকে। অ্যাপের অ্যাডমিন অ্যাকাউন্টের তথ্য দেখতে ও অ্যাকাউন্ট বন্ধ করতে পারেন।", "আপনাকে রেফার করা ব্যবহারকারী আপনার নাম ও যোগ দেওয়ার দিন দেখতে পান।", "আমরা তথ্য বিক্রি করি না।", "অ্যাকাউন্ট ও তথ্য মুছতে চাইলে অ্যাপের অ্যাডমিনকে জানান।"],
-			en: ["We keep: your name, email or username, coins and game progress, last visit, device type, and a random device number used to catch referral cheating.", "With Google sign-in we receive your name and email from Google. We never see your Google password.", "Data is stored in Google Firebase. The app admin can view account details and block accounts.", "The person who referred you can see your name and the day you joined.", "We do not sell your data.", "To delete your account and data, ask the app admin."]
+			bn: ["যা রাখা হয়: নাম, ইমেইল বা ইউজারনেম, কয়েন ও খেলার অগ্রগতি, শেষ কবে এসেছেন, ডিভাইসের ধরন, আর রেফারেল জালিয়াতি ধরতে একটি এলোমেলো ডিভাইস নম্বর।", "Google দিয়ে ঢুকলে Google থেকে আপনার নাম ও ইমেইল আসে; আপনার Google পাসওয়ার্ড আমরা দেখি না।", "তথ্য Google Firebase-এ থাকে। অ্যাপের অ্যাডমিন অ্যাকাউন্টের তথ্য দেখতে ও অ্যাকাউন্ট বন্ধ করতে পারেন।", "আপনাকে রেফার করা ব্যবহারকারী আপনার নাম ও যোগ দেওয়ার দিন দেখতে পান।", "আমরা তথ্য বিক্রি করি না।", "VIP কিনলে যে নম্বর থেকে টাকা পাঠান সেই নম্বর আর TrxID রাখা হয়।", "অ্যাকাউন্ট ও তথ্য মুছতে চাইলে অ্যাপের অ্যাডমিনকে জানান।"],
+			en: ["We keep: your name, email or username, coins and game progress, last visit, device type, and a random device number used to catch referral cheating.", "With Google sign-in we receive your name and email from Google. We never see your Google password.", "Data is stored in Google Firebase. The app admin can view account details and block accounts.", "The person who referred you can see your name and the day you joined.", "We do not sell your data.", "For VIP we keep the sending number and the TrxID.", "To delete your account and data, ask the app admin."]
 		}
 	};
 	function showDoc(kind) {
@@ -520,6 +520,8 @@
 		if (!c) return;
 		config = c;
 		window.ts99RefConfig = Object.assign({}, c.referral, { downloadUrl: c.downloadUrl || "" });
+		window.ts99VipConfig = c.vip || {};
+		window.dispatchEvent(new Event("ts99-vipconfig"));
 		publish("ts99RewardConf", "ts99-rewards", c.rewards || {});
 		window.dispatchEvent(new Event("ts99-refconfig"));
 		var key = JSON.stringify([c.disabledGames, c.featuredGames, c.customGames]);
@@ -568,7 +570,7 @@
 	window.ts99Back = function () {
 		// An open terms window or referral panel closes first.
 		if (!$("tsDoc").hidden) { $("tsDoc").hidden = true; return true; }
-		var x = document.querySelector("#tsRefPanel header button");
+		var x = document.querySelector("#tsRefPanel header button, #tsVipPanel header button");
 		if (x) { x.click(); return true; }
 		if (!window.ts99InGame || blockKind) return false;
 		window.dispatchEvent(new Event("ts99-home"));
@@ -621,7 +623,7 @@
 		return base && code ? base + (base.indexOf("?") < 0 ? "?" : "&") + "ref=" + code : "";
 	}
 	function message() {
-		return "TS99 গেম খেলুন (আসল টাকা নেই)। আমার রেফারেল কোড: " + code + (link() ? " " + link() : "");
+		return "TS99 গেম খেলুন (টাকার বাজি নেই)। আমার রেফারেল কোড: " + code + (link() ? " " + link() : "");
 	}
 	function copy(text, button) {
 		var done = function () { var old = button.textContent; button.textContent = "কপি হয়েছে ✓"; setTimeout(function () { button.textContent = old; }, 1500); };
@@ -705,4 +707,134 @@
 	addEventListener("ts99-refconfig", draw);
 	addEventListener("ts99-home", close);
 	addEventListener("ts99-user", function () { if (!window.ts99User) close(); });
+})();
+// VIP subscription: looks only (badge, gold frame, name colour, gold theme). Never coins or better chances.
+(function () {
+	"use strict";
+	var API = window.TS99;
+	if (!API || !API.vip) return;
+	var NAMES = { bkash: "বিকাশ", nagad: "নগদ", rocket: "রকেট" };
+	var panel = null, off = null, uid = "", sub = null, loaded = false, method = "", note = "", sending = false;
+	function el(tag, cls, text) {
+		var e = document.createElement(tag);
+		if (cls) e.className = cls;
+		if (text != null) e.textContent = text;
+		return e;
+	}
+	function conf() { return Object.assign({ enabled: true, price: 50, days: 30, bkash: "", nagad: "", rocket: "" }, window.ts99VipConfig); }
+	function active() { return !!sub && sub.until > Date.now(); }
+	function day(t) { return new Date(t).toLocaleDateString("bn-BD", { day: "numeric", month: "long", year: "numeric" }); }
+	function gold() { try { return localStorage.getItem("ts99_vipgold") !== "0"; } catch (e) { return true; } }
+	function paint() {
+		var root = document.documentElement.classList;
+		root.toggle("ts-vip", active());
+		root.toggle("ts-vipgold", active() && gold());
+	}
+	function form(c, methods) {
+		var f = el("form", "ts-vform");
+		f.noValidate = true;
+		if (methods.indexOf(method) < 0) method = methods[0];
+		var tabs = el("div", "ts-vmethods");
+		methods.forEach(function (m) {
+			var b = el("button", m === method ? "on " + m : m, NAMES[m]);
+			b.type = "button"; b.setAttribute("aria-pressed", String(m === method));
+			b.onclick = function () { method = m; note = ""; draw(); };
+			tabs.appendChild(b);
+		});
+		var num = el("b", "ts-vnum", c[method]), cp = el("button", "ts-vcopy", "নম্বর কপি");
+		cp.type = "button";
+		cp.onclick = function () { window.ts99Copy(c[method]).then(function (ok) { if (ok) cp.textContent = "কপি হয়েছে ✓"; }); };
+		var steps = el("ol", "ts-vsteps");
+		[NAMES[method] + " অ্যাপে “Send Money” বেছে নিন।", "ওপরের নম্বরে ঠিক ৳" + c.price + " পাঠান।", "যে নম্বর থেকে পাঠালেন আর TrxID নিচে লিখুন।"].forEach(function (s) { steps.appendChild(el("li", null, s)); });
+		function field(label, name, extra) {
+			var l = el("label", null, label), i = el("input");
+			i.name = name; i.autocomplete = "off"; Object.assign(i, extra);
+			l.appendChild(i); return l;
+		}
+		var go = el("button", "ts-vgo", sending ? "পাঠানো হচ্ছে…" : "VIP অনুরোধ পাঠান");
+		go.type = "submit"; go.disabled = sending;
+		f.append(tabs, num, cp, steps, field("আপনার " + NAMES[method] + " নম্বর", "sender", { inputMode: "numeric", maxLength: 14, placeholder: "01XXXXXXXXX" }),
+			field("ট্রানজেকশন আইডি (TrxID)", "trx", { maxLength: 20, placeholder: "যেমন 9A7B6C5D4E", autocapitalize: "characters" }), go);
+		f.onsubmit = function (e) {
+			e.preventDefault();
+			if (sending) return;
+			var sender = f.elements.sender.value.replace(/[\s-]/g, ""), trx = f.elements.trx.value.trim().toUpperCase();
+			var bad = !/^01[0-9]{9,10}$/.test(sender) ? "সঠিক মোবাইল নম্বর দিন।" : !/^[A-Z0-9]{8,20}$/.test(trx) ? "সঠিক TrxID দিন (৮-২০ অক্ষর, ইংরেজি)।" : "";
+			var msg = f.querySelector(".ts-vmsg");
+			if (bad) { msg.textContent = bad; return; }
+			sending = true; go.disabled = true; go.textContent = "পাঠানো হচ্ছে…"; msg.textContent = "";
+			API.vip.request({ method: method, sender: sender, trx: trx }).then(function () {
+				sending = false; note = ""; draw();
+			}, function (err) {
+				sending = false; go.disabled = false; go.textContent = "VIP অনুরোধ পাঠান";
+				msg.textContent = err && err.code === "offline" ? "ইন্টারনেট সংযোগ নেই।" : "অনুরোধ নেওয়া গেল না। TrxID আগে ব্যবহার হয়ে থাকতে পারে, আবার দেখে দিন।";
+			});
+		};
+		var m = el("p", "ts-vmsg", note); m.setAttribute("role", "alert");
+		f.appendChild(m);
+		return f;
+	}
+	function draw() {
+		if (!panel) return;
+		var c = conf(), body = panel.querySelector(".ts-vbody");
+		var methods = Object.keys(NAMES).filter(function (m) { return c[m]; });
+		var pending = !!sub && sub.status === "pending";
+		body.textContent = "";
+		var card = el("section", "ts-vcard");
+		card.append(el("b", "ts-vcrown", "👑"), el("h3", null, active() ? "আপনি VIP সদস্য" : "TS99 VIP"),
+			el("p", null, active() ? "মেয়াদ: " + day(sub.until) + " পর্যন্ত" : "৳" + c.price + " · " + c.days + " দিন"));
+		var list = el("ul");
+		["নামের পাশে 👑 VIP ব্যাজ", "প্রোফাইলে সোনালি ফ্রেম", "নামের সোনালি রং", "রয়্যাল গোল্ড থিম"].forEach(function (t) { list.appendChild(el("li", null, t)); });
+		card.append(list, el("small", null, "VIP শুধু সাজের সুবিধা। এতে কোনো কয়েন বা জেতার বাড়তি সুযোগ নেই।"));
+		body.appendChild(card);
+		if (active()) {
+			var lab = el("label", "ts-vtoggle"), box = el("input");
+			box.type = "checkbox"; box.checked = gold();
+			box.onchange = function () { try { localStorage.setItem("ts99_vipgold", box.checked ? "1" : "0"); } catch (e) {} paint(); };
+			lab.append(box, el("span", null, "রয়্যাল গোল্ড থিম চালু"));
+			body.appendChild(lab);
+		}
+		if (!loaded) body.appendChild(el("p", "ts-vnote", "লোড হচ্ছে…"));
+		else if (pending) body.appendChild(el("p", "ts-vnote", "আপনার অনুরোধ যাচাই হচ্ছে (৳" + sub.price + ", TrxID " + sub.trx + ")। টাকা মিলিয়ে অনুমোদন হলে VIP চালু হবে।"));
+		else {
+			if (sub && sub.status === "rejected") body.appendChild(el("p", "ts-vnote bad", "আগের অনুরোধটি বাতিল হয়েছে। টাকা পাঠিয়ে থাকলে অ্যাডমিনকে জানান।"));
+			if (!c.enabled || !methods.length) body.appendChild(el("p", "ts-vnote", "VIP কেনা এখনো চালু হয়নি।"));
+			else { body.appendChild(el("h4", null, active() ? "মেয়াদ বাড়ান (৳" + c.price + " · " + c.days + " দিন)" : "VIP কিনুন")); body.appendChild(form(c, methods)); }
+		}
+	}
+	function close() {
+		if (panel) panel.remove();
+		panel = null; note = ""; sending = false;
+	}
+	window.ts99Vip = function () {
+		close();
+		panel = el("div");
+		panel.id = "tsVipPanel";
+		panel.setAttribute("role", "dialog");
+		panel.setAttribute("aria-label", "VIP সাবস্ক্রিপশন");
+		var head = el("header"), x = el("button", null, "✕");
+		x.type = "button"; x.setAttribute("aria-label", "বন্ধ করুন"); x.onclick = close;
+		head.append(el("h2", null, "👑 VIP সাবস্ক্রিপশন"), x);
+		panel.append(head, el("div", "ts-vbody"));
+		document.body.appendChild(panel);
+		draw();
+	};
+	// VIP is read as soon as someone is signed in, so the looks apply without opening the page.
+	function follow() {
+		var now = window.ts99User ? window.ts99User.uid || window.ts99User.publicId || window.ts99User.email : "";
+		if (now === uid) return;
+		uid = now;
+		if (off) off();
+		off = null; sub = null; loaded = false; paint();
+		if (!uid) return close();
+		off = API.vip.watch(function (v) {
+			var key = JSON.stringify(v);
+			if (loaded && key === JSON.stringify(sub)) return;
+			sub = v; loaded = true; paint(); draw();
+		});
+	}
+	addEventListener("ts99-user", follow);
+	addEventListener("ts99-vipconfig", draw);
+	addEventListener("ts99-home", close);
+	follow();
 })();

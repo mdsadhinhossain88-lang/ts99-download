@@ -45,7 +45,7 @@ textarea.code{min-height:220px;font:13px/1.45 ui-monospace,Menlo,monospace}
 .top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:#160c28;border-bottom:1px solid var(--line)}
 .brand{font-size:1.15rem;color:var(--gold)}.brand span{color:var(--text)}
 .top .btn{margin-left:auto}
-.nav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(4,1fr);gap:2px;padding:4px 4px calc(4px + env(safe-area-inset-bottom));background:#160c28;border-top:1px solid var(--line)}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:4px 4px calc(4px + env(safe-area-inset-bottom));background:#160c28;border-top:1px solid var(--line)}
 .nav button{min-height:46px;line-height:1.3;white-space:nowrap;border:0;border-radius:12px;background:none;color:var(--muted);font:inherit;font-size:.72rem;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .nav button b{font-size:1.2rem;line-height:1.3}
 .nav button[aria-current=page]{background:var(--card2);color:var(--gold)}
