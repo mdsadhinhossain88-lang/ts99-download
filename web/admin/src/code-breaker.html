@@ -1,0 +1,208 @@
+<!-- ts99-kit:1 game:code-breaker -->
+<!--
+  TS99 গেমের কোড: Code Breaker
+  ১) পুরোটা কপি করুন, বদলান (নিজে বা AI দিয়ে), আবার এই ঘরে পেস্ট করে "গেম বদলান" চাপুন।
+  ২) একদম প্রথম লাইনটা (ts99-kit) রাখতেই হবে। ওটা থাকলে React, শব্দ, কয়েন, বাজির ঘর নিজে থেকেই কাজ করে।
+
+  For an AI tool: this is one game as an HTML fragment. Return the complete fragment and keep the first line.
+  - It runs in a sandboxed iframe after a kit that provides window.TS99Kit (React 19, jsx, icons, soundFX, ...).
+    No import, no fetch, no outside scripts. Pictures: assets/img/... (already online) or data: URLs.
+  - Coins belong to the app. The component gets these props:
+      game, balance, soundEnabled, onToggleSound()
+      onReserveWager(bet) -> true/false      takes the bet at the start of a round (false: not enough coins)
+      onSettleRound({ wager, payout, outcome: "win" | "loss" | "push", detail })   ends that round, payout includes the bet
+      onCompleteInstantRound({ wager, payout, outcome, detail })                   both steps in one, for instant games
+      onRefundWager(bet)                     gives a bet back
+  - Smallest bet is 10, the largest is the player's balance.
+  - rtpx() gives the average return that the admin chose (Win rate page). Keep these calls, then the setting works here too.
+  - New styles: add a second <style> without attributes below the first ones; it wins over them.
+-->
+<style data-ts99="rpk" data-before="ts99-kit">
+.rpk{position:relative;width:100%;max-width:440px;margin:0 auto;border-radius:18px;overflow:hidden;isolation:isolate;container-type:inline-size;color:#ffe9b0;font-weight:800;user-select:none;display:flex;flex-direction:column;gap:2.4cqw;padding:3cqw;--a:#4a1d7a;--b:#12061f}
+.rpk-teal{--a:#0f6b5c;--b:#04201c}.rpk-red{--a:#8a1c2c;--b:#22060c}.rpk-blue{--a:#1c4a8a;--b:#06122a}.rpk-green{--a:#1f7a3a;--b:#052312}.rpk-gold{--a:#8a5a10;--b:#231503}
+.rpk{background:radial-gradient(ellipse at 50% 35%,var(--a),var(--b) 75%)}
+.rpk-art{position:absolute;inset:-20px;background-size:cover;background-position:center;filter:blur(14px);opacity:.28;z-index:-1}
+.rpk button{cursor:pointer;font-weight:800;touch-action:manipulation;font-family:inherit}.rpk button:disabled{opacity:.45;cursor:default}
+.rpk-top{display:flex;justify-content:space-between;align-items:center}.rpk-bal{background:#0d0714d9;border:1px solid #d9ad55;border-radius:3cqw;padding:1cqw 7cqw;text-align:center;line-height:1.2}.rpk-bal small{display:block;font-size:2.4cqw;color:#c9a96a}.rpk-bal b{font-size:4.6cqw}
+.rpk-btn{border:.4cqw solid #e8bd62;border-radius:3cqw;background:linear-gradient(180deg,#4a2a5c,#1b0d26);color:#ffe9b0;font-size:3.8cqw;min-height:10cqw;padding:1.5cqw 3cqw;box-shadow:0 1.2cqw 0 #0008,inset 0 1px #fff3;transition:transform .08s}.rpk-btn:active:not(:disabled){transform:translateY(1cqw);box-shadow:0 .2cqw 0 #0008}
+.rpk-btn.go{background:linear-gradient(180deg,#fff0a5,#efbd4e 50%,#b87518);color:#351c04;font-size:4.8cqw;min-width:40cqw}.rpk-btn.red{background:linear-gradient(170deg,#d8383f,#6d0f1c);color:#fff}.rpk-btn.blue{background:linear-gradient(170deg,#3579d0,#0f2d66);color:#fff}.rpk-btn.green{background:linear-gradient(170deg,#1f9a5c,#0a4429);color:#fff}.rpk-btn.sel{outline:.8cqw solid #fff;box-shadow:0 0 4cqw 1cqw #ffd35a}
+.rpk-btn.mini{width:10cqw;height:10cqw;min-height:0;padding:0;border-radius:50%}
+.rpk-board{min-height:92cqw;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3cqw;background:#0006;border:.5cqw solid #d9ad5588;border-radius:4cqw;padding:2.5cqw;box-shadow:inset 0 0 8cqw #000a}
+.rpk-msg{text-align:center;font-size:4.4cqw;min-height:6cqw;white-space:pre-wrap;text-shadow:0 2px 6px #000}.rpk-msg.good{color:#8dffb4;animation:rpk-pop .5s ease-in-out infinite alternate}
+.rpk-ctl{display:flex;flex-wrap:wrap;justify-content:center;gap:2cqw;min-height:12cqw}
+.rpk-chips{display:flex;justify-content:space-between;padding:1cqw 2cqw}.rpk .rpk-chips .chip{width:13cqw;height:13cqw;min-height:0;padding:0;border-radius:50%;border:1.1cqw dashed #fff;color:#fff;font-size:3.4cqw}.rpk-chips .c10{background:#2463b5}.rpk-chips .c50{background:#d98612}.rpk-chips .c100{background:#1d1d22}.rpk-chips .c500{background:#7a3bb0}.rpk-chips .c1000{background:#a8232f}.rpk .rpk-chips .sel{transform:translateY(-1.5cqw) scale(1.1);outline:0;box-shadow:0 0 4cqw 1cqw #ffd35a}.rpk .rpk-chips .chip:disabled{opacity:.7}
+.rpk-rules{position:absolute;inset:14cqw 5cqw 5cqw;z-index:5;background:#120a18f7;border:1px solid #d9ad55;border-radius:4cqw;padding:5cqw;overflow:auto;font-weight:500}.rpk-rules h3{font-size:5.5cqw;margin:0 0 3cqw}.rpk-rules p{font-size:3.6cqw;margin:0 0 3cqw;line-height:1.5}
+.rpk-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:1.6cqw}
+.rpk-grid{display:grid;gap:1.4cqw;width:100%}
+.rpk-label{font-size:3cqw;letter-spacing:.4cqw;color:#e8cf95;text-align:center}
+.rpk-big{font-size:14cqw;line-height:1;text-shadow:0 1cqw 0 #0008}
+.rpk-card{width:13cqw;height:18cqw;border-radius:2cqw;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;font-style:normal;line-height:1;flex:none;background:linear-gradient(160deg,#fff,#eadfc8);color:#171217;box-shadow:0 1.2cqw 2cqw #000a;animation:rpk-deal .35s ease-out both}.rpk-card.red{color:#c01f2f}.rpk-card.back{background:repeating-linear-gradient(45deg,#7c1d2e 0 1.2cqw,#9b2a3d 1.2cqw 2.4cqw);border:.7cqw solid #e8bd62;color:#ffe29a;font-size:6cqw}.rpk-card b{font-size:6cqw}.rpk-card span{font-size:5.6cqw}.rpk-card.hit{box-shadow:0 0 2cqw 1cqw #ffd35a}
+.rpk-die{width:16cqw;height:16cqw;border-radius:3cqw;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:1.6cqw;background:linear-gradient(145deg,#fff,#cfc7b6);box-shadow:0 1.6cqw 0 #8d8371,0 3cqw 4cqw #000a;margin-bottom:1.6cqw}.rpk-die u{margin:auto;width:2.8cqw;height:2.8cqw;border-radius:50%}.rpk-die u.on{background:radial-gradient(circle at 35% 30%,#e0505a,#5c0a12)}.rpk-die.held{outline:1cqw solid #8dffb4}.rpk-die.roll{animation:rpk-roll .5s linear infinite}
+.rpk-tile{border:0;border-radius:2cqw;aspect-ratio:1;display:grid;place-items:center;font-size:6cqw;color:#fff;background:linear-gradient(160deg,#6b4a9a,#2c1548);box-shadow:0 1cqw 0 #0008,inset 0 1px #fff4}.rpk-tile.on{background:linear-gradient(160deg,#fff0a5,#d99522);color:#351c04}.rpk-tile.bad{background:linear-gradient(160deg,#d8383f,#5c0a12)}.rpk-tile.good{background:linear-gradient(160deg,#2fbf74,#0a4429)}
+.rpk-cv{width:100%;aspect-ratio:360/440;touch-action:none;border-radius:3cqw;background:#0004;display:block}
+@keyframes rpk-pop{to{transform:scale(1.06)}}@keyframes rpk-deal{from{transform:translateY(-6cqw) rotateY(90deg);opacity:0}}@keyframes rpk-roll{to{transform:rotate(360deg)}}@keyframes rpk-bob{50%{transform:translateY(-2cqw)}}
+.slt-badge{font-size:3.6cqw;font-weight:800;letter-spacing:.06em;color:#ffe29a;text-align:center;min-height:5cqw}
+.slt-grid{display:grid;grid-auto-flow:column;gap:1.2cqw;width:100%;padding:1.6cqw;box-sizing:border-box;border-radius:3cqw;background:#05031a99;border:.7cqw solid #e8bd62;box-shadow:inset 0 0 6cqw #000a,0 2cqw 4cqw #0008}
+.slt-cell{position:relative;aspect-ratio:1;border-radius:2cqw;overflow:hidden;background:#14123a;transition:filter .2s,transform .2s}
+.slt-cell img{width:100%;height:100%;object-fit:cover;display:block;animation:slt-land .28s ease-out}
+.slt-cell.roll img{animation:slt-roll .12s linear infinite;filter:blur(1.4px)}
+.slt-cell.hit{box-shadow:0 0 0 .8cqw #ffd35a,0 0 5cqw #ffd35a;animation:slt-pulse .6s ease-in-out infinite;z-index:1}
+.slt-cell.dim{filter:brightness(.5)}
+.slt-val,.slt-wild{position:absolute;left:0;right:0;bottom:0;text-align:center;font-style:normal;font-weight:900;font-size:3.4cqw;color:#fff;text-shadow:0 0 1cqw #000,0 .4cqw 0 #000}
+.slt-wild{background:linear-gradient(#f7b731,#b45309);font-size:2.8cqw}
+.slt-wild.sc{background:linear-gradient(#e0303c,#7f1020)}
+.slt-win{display:flex;gap:2cqw;align-items:baseline;justify-content:center;margin-top:.6cqw}
+.slt-win small{font-size:3cqw;opacity:.8}
+.slt-win b{font-size:6cqw;color:#ffe29a}
+.slt-ladder{display:flex;gap:.6cqw;width:100%;justify-content:space-between;font-size:2.4cqw}
+.slt-ladder span{flex:1;text-align:center;padding:.6cqw 0;border-radius:1.2cqw;background:#0008;display:grid}
+.slt-ladder span.on{background:#d99522;color:#1a0d00}
+.slt-table{position:absolute;inset:0;z-index:5;overflow:auto;padding:3cqw;background:#0b0724f2;border-radius:3cqw;text-align:left;font-size:3.3cqw}
+.slt-table h4{margin:0 0 2cqw;color:#ffe29a;text-align:center;font-size:3.8cqw}
+.slt-pay{display:flex;gap:2cqw;align-items:center;margin-bottom:1cqw}
+.slt-pay img{width:9cqw;height:9cqw;border-radius:1.6cqw}
+.slt-table p{margin:1.4cqw 0 0;opacity:.85}
+@keyframes slt-roll{from{transform:translateY(-45%)}to{transform:translateY(45%)}}
+@keyframes slt-land{from{transform:translateY(-30%);opacity:.4}to{transform:none;opacity:1}}
+@keyframes slt-pulse{50%{transform:scale(1.06)}}
+</style>
+<script>
+(function () {
+"use strict";
+if (!window.TS99Kit) { document.body.textContent = "অ্যাপ আপডেট করুন / Please update the app"; return; }
+const { React, jsx, jsxs, soundFX, usePending } = TS99Kit;
+
+/* ==========================================================================
+   SETTINGS / সেটিং: নাম, লেখা, শুরুর বাজি
+   ========================================================================== */
+const game = {
+	"id": "code-breaker",
+	"name": "Code Breaker",
+	"category": "skill",
+	"categoryLabel": "Skill",
+	"tagline": "Crack the four color vault code",
+	"instructions": "⚫ right color and place. ⚪ right color, wrong place.",
+	"rules": [
+		"⚫ right color and place. ⚪ right color, wrong place.",
+		"Solve early for up to x8. Eight tries."
+	],
+	"accentFrom": "#4C1D95",
+	"accentTo": "#F59E0B",
+	"glowColor": "#F59E0B",
+	"defaultWager": 100,
+	"minWager": 10,
+	"maxWager": 1000000000
+};
+
+/* ==========================================================================
+   SHARED PARTS / অন্য গেমেও আছে এমন অংশের কপি (বদলালে শুধু এই গেম বদলাবে)
+   ========================================================================== */
+var CUSTOM_GAME_DP = { "code-breaker": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22640%22%20height%3D%22480%22%3E%3Cdefs%3E%3CradialGradient%20id%3D%22g%22%20cy%3D%22.4%22%20r%3D%22.8%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22hsl(96%2C75%25%2C52%25)%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23140a22%22%2F%3E%3C%2FradialGradient%3E%3ClinearGradient%20id%3D%22y%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23fff3bd%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23e79a1c%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22640%22%20height%3D%22480%22%20fill%3D%22url(%23g)%22%2F%3E%3Cpath%20d%3D%22M320%20200L880%20200L868.8372835910953%20311.2548252452343Z%22%20fill%3D%22%23fff%22%20opacity%3D%22.07%22%2F%3E%3Cpath%20d%3D%22M320%20200L824.4937058508369%20443.07632701867374L766.1456086147543%20538.4584109071163Z%22%20fill%3D%22%23fff%22%20opacity%3D%22.07%22%2F%3E%3Cpath%20d%3D%22M320%20200L668.9782115825385%20637.9659893652165L575.0114715486707%20698.5670961651816Z%22%20fill%3D%22%23fff%22%20opacity%3D%22.07%22%2F%3E%3Cpath%20d%3D%22M320%20200L444.2824056579928%20746.0346908794918L333.3246853711892%20759.8414532345374Z%22%20fill%3D%22%23fff%22%20opacity%3D%22.07%22%2F%3E%3Cpath%20d%3D%22M320%20200L194.94925771195358%20745.8592417951799L88.99645667349944%20710.134651803425Z%22%20fill%3D%22%23fff%22%20opacity%3D%22.07%22%2F%3E%3Cpath%20d%3D%22M320%20200L-29.59423564475884%20637.4744225711452L-109.5383769335487%20559.3004073770202Z%22%20fill%3D%22%23fff%22%20opacity%3D%22.07%22%2F%3E%3Cpath%20d%3D%22M320%20200L-184.835298728079%20442.36608912579175L-222.92291233192657%20337.23961259424766Z%22%20fill%3D%22%23fff%22%20opacity%3D%22.07%22%2F%3E%3Cpath%20d%3D%22M320%20200L-239.99944542539447%20199.2118862704436L-228.68016604381808%2087.97288100585537Z%22%20fill%3D%22%23fff%22%20opacity%3D%22.07%22%2F%3E%3Cpath%20d%3D%22M320%20200L-184.15111376145927%20-43.786083468848034L-125.66883871913888%20-139.08595694120714Z%22%20fill%3D%22%23fff%22%20opacity%3D%22.07%22%2F%3E%3Cpath%20d%3D%22M320%20200L-28.36149632583937%20-238.45668871351734L65.69043737361343%20-298.92549178888027Z%22%20fill%3D%22%23fff%22%20opacity%3D%22.07%22%2F%3E%3Cpath%20d%3D%22M320%20200L196.48617712872561%20-346.20905847461324L307.4632184238128%20-359.8596512588766Z%22%20fill%3D%22%23fff%22%20opacity%3D%22.07%22%2F%3E%3Cpath%20d%3D%22M320%20200L445.81883123964974%20-345.68271156917604L551.7212504949109%20-309.8090447109337Z%22%20fill%3D%22%23fff%22%20opacity%3D%22.07%22%2F%3E%3Cpath%20d%3D%22M320%20200L670.2095672923884%20-236.9819893049118L750.0436115282148%20-158.69554246431608Z%22%20fill%3D%22%23fff%22%20opacity%3D%22.07%22%2F%3E%3Cpath%20d%3D%22M320%20200L825.1758917166187%20-41.65537119691592L863.1155182813275%2063.52460367522269Z%22%20fill%3D%22%23fff%22%20opacity%3D%22.07%22%2F%3E%3Cellipse%20cx%3D%22320%22%20cy%3D%22292%22%20rx%3D%22150%22%20ry%3D%2222%22%20fill%3D%22%23000%22%20opacity%3D%22.45%22%2F%3E%3Ccircle%20cx%3D%22320%22%20cy%3D%22180%22%20r%3D%22112%22%20fill%3D%22%23fff%22%20opacity%3D%22.14%22%20stroke%3D%22url(%23y)%22%20stroke-width%3D%228%22%2F%3E%3Ctext%20x%3D%22320%22%20y%3D%22228%22%20font-size%3D%22138%22%20text-anchor%3D%22middle%22%3E%F0%9F%94%90%3C%2Ftext%3E%3Ctext%20x%3D%22320%22%20y%3D%22372%22%20font-family%3D%22Arial%20Black%2Csystem-ui%22%20font-weight%3D%22900%22%20font-size%3D%2264%22%20text-anchor%3D%22middle%22%20fill%3D%22url(%23y)%22%20stroke%3D%22%233a1602%22%20stroke-width%3D%227%22%20paint-order%3D%22stroke%22%3ECODE%3C%2Ftext%3E%3Ctext%20x%3D%22320%22%20y%3D%22442%22%20font-family%3D%22Arial%20Black%2Csystem-ui%22%20font-weight%3D%22900%22%20font-size%3D%2264%22%20text-anchor%3D%22middle%22%20fill%3D%22url(%23y)%22%20stroke%3D%22%233a1602%22%20stroke-width%3D%227%22%20paint-order%3D%22stroke%22%3EBREAKER%3C%2Ftext%3E%3C%2Fsvg%3E" };
+
+/* Royal pack: shared parts for the 50 games. Demo coins only. */
+var RPG = {};
+
+var RTP_OFF = { target: () => null, pick: (id, gen) => gen(), streak: (id, gen) => gen(), flag: () => 0, step: () => null, open: () => null, war: () => null, leave: (id, x) => x, boxOffer: () => .97, free: () => 0, text: (id, s) => s, note: () => null };
+
+var rtpx = () => window.TS99RTP || RTP_OFF, rtpOr = (id, x) => rtpx().target(id) ?? x;
+
+var rp = (() => {
+const h = (...a) => React.createElement(...a);
+const rand = (n) => { const a = new Uint32Array(1), lim = 4294967296 - 4294967296 % n; do crypto.getRandomValues(a); while (a[0] >= lim); return a[0] % n; };
+const rnd = () => rand(1000000) / 1000000;
+const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const range = (n) => Array.from({ length: n }, (_, i) => i);
+const RK = ["A","2","3","4","5","6","7","8","9","10","J","Q","K"], SU = ["♠","♥","♣","♦"];
+const deck = () => shuffle(range(52).map((i) => ({ r: i % 13, u: i / 13 | 0 })));
+const card = (c, o = {}) => h("i", { key: o.key, className: "rpk-card" + (!c || o.back ? " back" : c.u % 2 ? " red" : "") + (o.cls ? " " + o.cls : ""), onClick: o.onClick }, !c || o.back ? "♛" : [h("b", { key: 1 }, RK[c.r]), h("span", { key: 2 }, SU[c.u])]);
+const PIPS = { 1: [4], 2: [0,8], 3: [0,4,8], 4: [0,2,6,8], 5: [0,2,4,6,8], 6: [0,2,3,5,6,8] };
+const die = (v, o = {}) => h("i", { key: o.key, className: "rpk-die" + (o.cls ? " " + o.cls : ""), onClick: o.onClick }, range(9).map((i) => h("u", { key: i, className: PIPS[v] && PIPS[v].includes(i) ? "on" : "" })));
+const btn = (label, fn, o = {}) => h("button", { key: o.key ?? label, type: "button", className: "rpk-btn" + (o.cls ? " " + o.cls : ""), disabled: o.off, onClick: () => { soundFX.click(); fn(); }, "aria-label": o.aria }, label);
+/* all state of a game lives in one mutable object; redraw() repaints */
+function useGame(props, id, init) {
+	const R = React;
+	const [, set] = R.useState(0);
+	const ref = R.useRef(null);
+	if (!ref.current) {
+		const s = Object.assign({ bet: 100, stake: 0, live: false, msg: "", good: false, tm: [], offs: [] }, init && init());
+		ref.current = { s };
+	}
+	const g = ref.current, s = g.s;
+	g.props = props;
+	g.redraw = () => set((v) => v + 1);
+	/* take the bet; false when the balance is too small */
+	g.start = (amount = s.bet) => { if (s.live || !g.props.onReserveWager(amount)) return false; Object.assign(s, { live: true, stake: amount, msg: "", good: false, settled: false }); g.redraw(); return true; };
+	g.raise = (amount) => { if (!s.live || !g.props.onReserveWager(amount)) return false; s.stake += amount; return true; };
+	g.end = (payout, msg) => { if (!s.live) return; window.__rpkEnds = (window.__rpkEnds || 0) + 1; payout = Math.floor(payout); const w = s.stake; s.live = false; s.msg = msg + (payout > 0 ? "  +" + payout.toLocaleString() : ""); s.good = payout > w;
+		g.props.onSettleRound({ wager: w, payout, outcome: payout > w ? "win" : payout === w && w ? "push" : "loss", detail: msg }); g.redraw(); };
+	g.later = (fn, ms) => { const t = setTimeout(fn, ms); s.tm.push(t); return t; };
+	/* what the player gets if the page closes in mid round */
+	g.value = g.value || (() => 0);
+	usePending("rpk-" + id, () => s.live ? { game: id, wager: s.stake, payout: Math.floor(g.value()), detail: "Left the table", paid: true } : null);
+	R.useEffect(() => () => { s.tm.forEach(clearTimeout); if (s.live) g.end(g.value(), "Left the table"); }, []);
+	return g;
+}
+/* frame: balance, rules, message, board, controls, bet chips */
+function Frame(g, id, o, board, controls) {
+	const s = g.s, p = g.props;
+	if (!o.nobet && window.ts99Bet) window.ts99Bet(s.bet, (v) => { if (!s.live) { s.bet = v; g.redraw(); } }, 10, 1e9);
+	return h("div", { className: "rpk rpk-" + (o.theme || "purple") },
+		h("div", { className: "rpk-art", style: { backgroundImage: "url(" + CUSTOM_GAME_DP[id] + ")" } }),
+		h("div", { className: "rpk-top" },
+			btn("?", () => { s.rules = !s.rules; g.redraw(); }, { cls: "mini", aria: "Rules" }),
+			h("div", { className: "rpk-bal" }, h("small", null, "DEMO COINS"), h("b", null, p.balance.toLocaleString())),
+			btn(p.soundEnabled ? "🔊" : "🔇", p.onToggleSound, { cls: "mini", key: "snd", aria: "Sound" })),
+		h("div", { className: "rpk-board" }, board),
+		h("div", { className: "rpk-msg" + (s.good ? " good" : ""), "aria-live": "polite" }, s.msg || o.hint || "Place your bet"),
+		h("div", { className: "rpk-ctl" }, controls),
+		o.nobet ? null : h("div", { className: "rpk-chips" }, [10, 50, 100, 500, 1000].map((v) => btn(v === 1000 ? "1K" : v, () => { if (!s.live) { s.bet = v; g.redraw(); } }, { key: v, cls: "chip c" + v + (s.bet === v ? " sel" : ""), off: s.live, aria: "Bet " + v }))),
+		s.rules ? h("div", { className: "rpk-rules", onClick: () => { s.rules = false; g.redraw(); } }, h("h3", null, RPG[id].name), [...RPG[id].rules, rtpx().note(id), "Demo coins only. Tap to close."].filter(Boolean).map((x, i) => h("p", { key: i }, x))) : null);
+}
+/* canvas games: draw(ctx, dt) runs every frame on a 360 x 440 board */
+function Canvas({ draw, onDown, onMove, onUp }) {
+	const R = React, ref = R.useRef(null), fn = R.useRef(null); fn.current = draw;
+	R.useEffect(() => { const c = ref.current, x = c.getContext("2d"), k = Math.min(2, devicePixelRatio || 1); c.width = 360 * k; c.height = 440 * k; x.scale(k, k);
+		let raf, last = performance.now();
+		const loop = (t) => { const dt = Math.min(.034, (t - last) / 1000); last = t; x.clearRect(0, 0, 360, 440); x.textAlign = "center"; x.textBaseline = "middle"; fn.current(x, dt); raf = requestAnimationFrame(loop); };
+		raf = requestAnimationFrame(loop); return () => cancelAnimationFrame(raf); }, []);
+	const pt = (e) => { const r = ref.current.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 360, (e.clientY - r.top) / r.height * 440]; };
+	return h("canvas", { ref, className: "rpk-cv", onPointerDown: (e) => { e.currentTarget.setPointerCapture(e.pointerId); onDown && onDown(...pt(e)); }, onPointerMove: (e) => onMove && onMove(...pt(e)), onPointerUp: (e) => onUp && onUp(...pt(e)) });
+}
+/* 3d-looking ball, block and text used on the canvas boards */
+const ball = (x, cx, cy, r, color) => { const g = x.createRadialGradient(cx - r * .35, cy - r * .4, r * .1, cx, cy, r); g.addColorStop(0, "#fff"); g.addColorStop(.25, color); g.addColorStop(1, "#0b0614"); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); };
+const block = (x, a, b, w, hh, color) => { x.fillStyle = color; x.beginPath(); x.roundRect(a, b, w, hh, 5); x.fill(); x.fillStyle = "#ffffff55"; x.fillRect(a + 3, b + 2, w - 6, Math.max(2, hh * .22)); x.fillStyle = "#00000055"; x.fillRect(a + 3, b + hh - Math.max(2, hh * .18) - 1, w - 6, Math.max(2, hh * .18)); };
+const text = (x, t, a, b, size = 16, color = "#fff") => { x.font = "800 " + size + "px system-ui"; x.fillStyle = color; x.fillText(t, a, b); };
+const add = (id, name, category, C, tagline, rules) => { RPG[id] = { name, category, C, tagline, rules }; };
+return { h, rand, rnd, shuffle, range, RK, SU, deck, card, die, btn, useGame, Frame, Canvas, ball, block, text, add };
+})();
+
+
+/* ==========================================================================
+   THIS GAME / এই গেমের নিজের কোড
+   ========================================================================== */
+(() => {
+const { h, rand, range, shuffle, btn, useGame, Frame, add } = rp;
+const startBtn = (fn) => btn("START", fn, { cls: "go" });
+const PEG = ["#ff4151", "#3d8bff", "#2fd477", "#ffd32a", "#c45cff", "#ff8a2a"];
+const score4 = (code, gs) => { const exact = gs.filter((v, i) => v === code[i]).length; const all = range(6).reduce((n, c) => n + Math.min(code.filter((v) => v === c).length, gs.filter((v) => v === c).length), 0); return [exact, all - exact]; };
+add("code-breaker", "Code Breaker", "skill", function Code(props) {
+	const g = useGame(props, "code-breaker", () => ({ code: [], cur: [], rows: [] })), s = g.s;
+	g.value = () => 0;
+	const peg = (c, k) => h("i", { key: k, style: { width: "8cqw", height: "8cqw", borderRadius: "50%", display: "inline-block", background: c === undefined ? "#0008" : "radial-gradient(circle at 35% 30%,#fff," + PEG[c] + " 45%,#111)" } });
+	const start = () => { if (!g.start()) return; s.code = range(4).map(() => rand(6)); s.cur = []; s.rows = []; s.msg = "Guess the 4 colors"; g.redraw(); };
+	const tap = (c) => { if (!s.live || s.cur.length >= 4) return; s.cur.push(c); soundFX.tick(); g.redraw(); };
+	const check = () => { const [a, b] = score4(s.code, s.cur); s.rows.push({ g: s.cur, a, b }); s.cur = []; const n = s.rows.length; if (a === 4) return g.end(s.stake * [8, 8, 8, 6, 4, 3, 2, 1.5, 1][n], "Cracked in " + n); if (n === 8) return g.end(0, "Locked! Vault stays shut"); s.msg = "Try " + (n + 1) + " of 8"; g.redraw(); };
+	return Frame(g, "code-breaker", { theme: "teal", hint: "Break the color code" },
+		[h("div", { key: 1, style: { display: "grid", gap: "1cqw", width: "100%" } }, range(8).map((r) => { const row = s.rows[r], now = r === s.rows.length && s.live; return h("div", { key: r, className: "rpk-row", style: { background: now ? "#ffffff22" : "#0004", borderRadius: "2cqw", padding: ".6cqw" } }, range(4).map((k) => peg(row ? row.g[k] : now ? s.cur[k] : undefined, k)), h("small", { key: "r", style: { width: "22cqw", textAlign: "center" } }, row ? "⚫" + row.a + " ⚪" + row.b : "")); })),
+			h("div", { key: 2, className: "rpk-row" }, PEG.map((c, i) => h("button", { key: i, type: "button", "aria-label": "Color " + (i + 1), onClick: () => tap(i), style: { background: "none", border: 0, padding: "1cqw" } }, peg(i))))],
+		s.live ? [btn("⌫", () => { s.cur.pop(); g.redraw(); }, { key: 1, aria: "Delete" }), btn("CHECK", check, { key: 2, cls: "go", off: s.cur.length < 4 })] : startBtn(start));
+}, "Crack the four color vault code", ["⚫ right color and place. ⚪ right color, wrong place.", "Solve early for up to x8. Eight tries."]);
+})();
+
+
+/* ==========================================================================
+   START / চালু করা
+   ========================================================================== */
+TS99Kit.start({ game, component: RPG["code-breaker"].C });
+})();
+</script>

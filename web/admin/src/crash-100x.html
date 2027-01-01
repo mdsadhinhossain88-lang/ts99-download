@@ -1,0 +1,266 @@
+<!-- ts99-kit:1 game:crash-100x -->
+<!--
+  TS99 গেমের কোড: Crash Multiplier 100x
+  ১) পুরোটা কপি করুন, বদলান (নিজে বা AI দিয়ে), আবার এই ঘরে পেস্ট করে "গেম বদলান" চাপুন।
+  ২) একদম প্রথম লাইনটা (ts99-kit) রাখতেই হবে। ওটা থাকলে React, শব্দ, কয়েন, বাজির ঘর নিজে থেকেই কাজ করে।
+
+  For an AI tool: this is one game as an HTML fragment. Return the complete fragment and keep the first line.
+  - It runs in a sandboxed iframe after a kit that provides window.TS99Kit (React 19, jsx, icons, soundFX, ...).
+    No import, no fetch, no outside scripts. Pictures: assets/img/... (already online) or data: URLs.
+  - Coins belong to the app. The component gets these props:
+      game, balance, soundEnabled, onToggleSound()
+      onReserveWager(bet) -> true/false      takes the bet at the start of a round (false: not enough coins)
+      onSettleRound({ wager, payout, outcome: "win" | "loss" | "push", detail })   ends that round, payout includes the bet
+      onCompleteInstantRound({ wager, payout, outcome, detail })                   both steps in one, for instant games
+      onRefundWager(bet)                     gives a bet back
+  - Smallest bet is 10, the largest is the player's balance.
+  - rtpx() gives the average return that the admin chose (Win rate page). Keep these calls, then the setting works here too.
+  - New styles: add a second <style> without attributes below the first ones; it wins over them.
+-->
+<script>
+(function () {
+"use strict";
+if (!window.TS99Kit) { document.body.textContent = "অ্যাপ আপডেট করুন / Please update the app"; return; }
+const { React, jsx, jsxs, X, soundFX, usePending, rpL } = TS99Kit;
+
+/* ==========================================================================
+   SETTINGS / সেটিং: নাম, লেখা, শুরুর বাজি
+   ========================================================================== */
+const game = {
+	"id": "crash-100x",
+	"name": "Crash Multiplier 100x",
+	"category": "crash",
+	"categoryLabel": "Crash & Arcade",
+	"tagline": "Two bets on one rocket, up to 100x and beyond",
+	"instructions": "Place your bet, launch the rocket and cash out before it crashes.",
+	"rules": [
+		"Multiplier grows from 1.00x upward.",
+		"Auto cash out, live history and dual bets.",
+		"Provably fair, RTP 97%. Demo coins only."
+	],
+	"accentFrom": "#8E1C2E",
+	"accentTo": "#F6CB6E",
+	"glowColor": "#F6CB6E",
+	"defaultWager": 100,
+	"minWager": 10,
+	"maxWager": 1000000000
+};
+
+/* ==========================================================================
+   SHARED PARTS / অন্য গেমেও আছে এমন অংশের কপি (বদলালে শুধু এই গেম বদলাবে)
+   ========================================================================== */
+var RTP_OFF = { target: () => null, pick: (id, gen) => gen(), streak: (id, gen) => gen(), flag: () => 0, step: () => null, open: () => null, war: () => null, leave: (id, x) => x, boxOffer: () => .97, free: () => 0, text: (id, s) => s, note: () => null };
+
+var rtpx = () => window.TS99RTP || RTP_OFF, rtpOr = (id, x) => rtpx().target(id) ?? x;
+
+function sha256(str) {
+	const rot = (x, n) => x >>> n | x << 32 - n;
+	const K = [];
+	const H = [];
+	for (let n = 2, i = 0; i < 64; n++) {
+		let p = true;
+		for (let d = 2; d * d <= n; d++) if (n % d === 0) {
+			p = false;
+			break;
+		}
+		if (p) {
+			if (i < 8) H[i] = Math.sqrt(n) % 1 * 2 ** 32 | 0;
+			K[i++] = Math.cbrt(n) % 1 * 2 ** 32 | 0;
+		}
+	}
+	const b = [...new TextEncoder().encode(str)];
+	const len = b.length * 8;
+	b.push(128);
+	while (b.length % 64 !== 56) b.push(0);
+	for (let i = 7; i >= 0; i--) b.push(Math.floor(len / 2 ** (i * 8)) & 255);
+	for (let o = 0; o < b.length; o += 64) {
+		const w = [];
+		for (let i = 0; i < 64; i++) w[i] = i < 16 ? b[o + 4 * i] << 24 | b[o + 4 * i + 1] << 16 | b[o + 4 * i + 2] << 8 | b[o + 4 * i + 3] : (rot(w[i - 2], 17) ^ rot(w[i - 2], 19) ^ w[i - 2] >>> 10) + w[i - 7] + (rot(w[i - 15], 7) ^ rot(w[i - 15], 18) ^ w[i - 15] >>> 3) + w[i - 16] | 0;
+		let [a, c, d, e, f, g, h, j] = H;
+		for (let i = 0; i < 64; i++) {
+			const x = j + (rot(f, 6) ^ rot(f, 11) ^ rot(f, 25)) + (f & g ^ ~f & h) + K[i] + w[i] | 0;
+			const y = (rot(a, 2) ^ rot(a, 13) ^ rot(a, 22)) + (a & c ^ a & d ^ c & d) | 0;
+			j = h;
+			h = g;
+			g = f;
+			f = e + x | 0;
+			e = d;
+			d = c;
+			c = a;
+			a = x + y | 0;
+		}
+		[
+			a,
+			c,
+			d,
+			e,
+			f,
+			g,
+			h,
+			j
+		].forEach((v, i) => {
+			H[i] = H[i] + v | 0;
+		});
+	}
+	return H.map((v) => (v >>> 0).toString(16).padStart(8, "0")).join("");
+}
+
+function createRandomHex16() {
+	const bytes = new Uint8Array(16);
+	if (typeof crypto !== "undefined" && crypto.getRandomValues) crypto.getRandomValues(bytes);
+	else for (let i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256);
+	return Array.from(bytes, (x) => x.toString(16).padStart(2, "0")).join("");
+}
+
+
+/* ==========================================================================
+   THIS GAME / এই গেমের নিজের কোড
+   ========================================================================== */
+var C100_KEY = "rp_crash100_v1", C100_STAKES = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 50000, 100000];
+
+/* 97% return at every cash-out point: chance of reaching m is 0.97 / m */
+var c100Point = (seed, rate) => Math.min(1000, Math.max(1, Math.floor((rate ? Math.round(rate * 1e4) / 100 : 97) / (1 - parseInt(sha256(seed + ":crash100").slice(0, 13), 16) / 2 ** 52)) / 100));
+
+var c100Tier = (m) => m <= 1.5 ? "low" : m <= 5 ? "mid" : m <= 20 ? "high" : "mega";
+
+function c100Rocket(c, x, y, ang, k, t, fire) {
+	c.save(); c.translate(x, y); c.rotate(ang); c.scale(k, k);
+	if (fire) {
+		const len = 46 + Math.sin(t * 38) * 8 + Math.sin(t * 61) * 5;
+		const glow = c.createRadialGradient(0, 40, 2, 0, 44, 46); glow.addColorStop(0, "#ffb34799"); glow.addColorStop(1, "#ff5a1f00"); c.fillStyle = glow; c.beginPath(); c.arc(0, 44, 46, 0, 7); c.fill();
+		[["#ff5a1f", 13, 1], ["#ffb02e", 9, .74], ["#fff3c4", 5, .44]].forEach(([col, w, l]) => { c.fillStyle = col; c.beginPath(); c.moveTo(-w, 27); c.quadraticCurveTo(-w * .9, 27 + len * l * .5, 0, 27 + len * l); c.quadraticCurveTo(w * .9, 27 + len * l * .5, w, 27); c.fill(); });
+	}
+	const red = c.createLinearGradient(-32, 0, 32, 0); red.addColorStop(0, "#ff6a4d"); red.addColorStop(.5, "#e0301e"); red.addColorStop(1, "#8f1710");
+	c.fillStyle = red;
+	[-1, 1].forEach((s) => { c.beginPath(); c.moveTo(s * 14, 2); c.quadraticCurveTo(s * 34, 10, s * 31, 38); c.quadraticCurveTo(s * 24, 25, s * 10, 24); c.fill(); });
+	c.fillStyle = "#4b5570"; c.beginPath(); c.roundRect(-10, 21, 20, 8, 2); c.fill();
+	const body = c.createLinearGradient(-19, 0, 19, 0); body.addColorStop(0, "#b9c3d9"); body.addColorStop(.32, "#ffffff"); body.addColorStop(.7, "#d3dae9"); body.addColorStop(1, "#8391b0");
+	const hull = () => { c.beginPath(); c.moveTo(0, -50); c.bezierCurveTo(22, -28, 23, 4, 12, 23); c.lineTo(-12, 23); c.bezierCurveTo(-23, 4, -22, -28, 0, -50); };
+	c.fillStyle = body; hull(); c.fill(); c.save(); hull(); c.clip(); c.fillStyle = red; c.fillRect(-26, -52, 52, 23); c.fillStyle = "#ffffff55"; c.fillRect(-9, -52, 4, 80); c.restore();
+	c.fillStyle = "#e9b24a"; c.beginPath(); c.arc(0, -11, 10, 0, 7); c.fill();
+	const w = c.createRadialGradient(-3, -14, 1, 0, -11, 8); w.addColorStop(0, "#d6f0ff"); w.addColorStop(.5, "#4b9be8"); w.addColorStop(1, "#1b4d9b"); c.fillStyle = w; c.beginPath(); c.arc(0, -11, 7.4, 0, 7); c.fill();
+	c.fillStyle = red; c.beginPath(); c.moveTo(0, 6); c.quadraticCurveTo(5, 20, 3, 36); c.lineTo(-3, 36); c.quadraticCurveTo(-5, 20, 0, 6); c.fill();
+	c.restore();
+}
+
+function Crash100({ balance, soundEnabled, onToggleSound, onReserveWager, onSettleRound }) {
+	const R = React, h = R.createElement;
+	const [saved] = R.useState(() => { try { return JSON.parse(localStorage.getItem(C100_KEY)) || {}; } catch { return {}; } });
+	const [bets, setBets] = R.useState(() => [0, 1].map((i) => ({ amt: C100_STAKES.includes(saved.bets?.[i]?.amt) || (saved.bets?.[i]?.amt >= 10 && saved.bets?.[i]?.amt <= 1e9) ? saved.bets[i].amt : 100, on: !!saved.bets?.[i]?.on, at: saved.bets?.[i]?.at >= 1.01 ? Math.min(1000, saved.bets[i].at) : i ? 5 : 2 })));
+	const [dual, setDual] = R.useState(!!saved.dual), [auto, setAuto] = R.useState(false), [rules, setRules] = R.useState(false), [, draw] = R.useState(0);
+	const newSeed = () => createRandomHex16();
+	const s = R.useRef(null);
+	if (!s.current) { const seed = newSeed(); s.current = { phase: "idle", m: 1, t: 0, t0: 0, seed, hash: sha256(seed), crash: 2, live: [], hist: Array.isArray(saved.hist) ? saved.hist.filter(Number.isFinite).slice(0, 14) : [], last: null, marks: [], parts: [], endAt: 0 }; }
+	const g = s.current, cv = R.useRef(null), big = R.useRef(null), live = R.useRef({});
+	const redraw = () => draw((v) => v + 1), used = dual ? bets : bets.slice(0, 1), total = used.reduce((a, b) => a + b.amt, 0), fly = g.phase === "fly";
+	live.current = { bets, onSettleRound };
+	const cash = (i, m) => {
+		const b = g.live.find((x) => x.i === i && x.state === "in"); if (!b || m <= 1) return;
+		b.state = "won"; b.pay = Math.floor(b.amt * m); g.marks.push({ t: Math.log(m) / .15, m });
+		live.current.onSettleRound({ wager: b.amt, payout: b.pay, outcome: "win", detail: `Cashed out at ${m.toFixed(2)}x` }); redraw();
+	};
+	const cashNow = (i) => { if (g.phase !== "fly") return; const m = Math.floor(Math.exp(.15 * (performance.now() - g.t0) / 1000) * 100) / 100; if (m < g.crash) cash(i, m); };
+	const leaving = () => g.phase !== "fly" ? [] : g.live.filter((b) => b.state === "in").map((b) => ({ game: "crash-100x", wager: b.amt, payout: Math.floor(b.amt * g.m), detail: `Left at ${g.m.toFixed(2)}x`, paid: true }));
+	usePending("crash100", leaving);
+	R.useEffect(() => { try { localStorage.setItem(C100_KEY, JSON.stringify({ bets, dual, hist: g.hist })); } catch {} }, [bets, dual, g.hist]);
+	const launch = () => {
+		if (g.phase === "fly" || !onReserveWager(total)) { setAuto(false); return; }
+		Object.assign(g, { phase: "fly", m: 1, t: 0, t0: performance.now(), rate: rtpOr("crash-100x", .97), crash: c100Point(g.seed, rtpOr("crash-100x", .97)), live: used.map((b, i) => ({ i, amt: b.amt, state: "in", pay: 0 })), marks: [], parts: [] });
+		soundFX.tone(120, .7, "sawtooth", .045, 0, 420); redraw();
+	};
+	const finish = () => {
+		const lost = g.live.filter((b) => b.state === "in");
+		lost.forEach((b, k) => { b.state = "lost"; live.current.onSettleRound({ wager: b.amt, payout: 0, outcome: "loss", detail: `Crashed at ${g.crash.toFixed(2)}x`, silent: k > 0 }); });
+		g.phase = "crash"; g.m = g.crash; g.t = Math.log(g.crash) / .15; g.endAt = performance.now(); g.boom = true;
+		g.hist = [g.crash, ...g.hist].slice(0, 14); g.last = { seed: g.seed, hash: g.hash, m: g.crash, rate: g.rate };
+		g.seed = newSeed(); g.hash = sha256(g.seed); soundFX.pop(); redraw();
+	};
+	R.useEffect(() => {
+		let id = 0, prev = performance.now(), lastDraw = 0;
+		const loop = (now) => {
+			const dt = Math.min(.05, (now - prev) / 1000); prev = now;
+			if (g.phase === "fly") {
+				g.t = Math.max(0, (now - g.t0) / 1000);
+				const m = Math.floor(Math.exp(.15 * g.t) * 100) / 100, reach = Math.min(m, g.crash);
+				live.current.bets.forEach((b, i) => { if (b.on && b.at <= reach) cash(i, b.at); });
+				g.m = reach;
+				if (m >= g.crash) finish(); else if (now - lastDraw > 80) { lastDraw = now; redraw(); }
+			}
+			if (big.current) { const v = g.m.toFixed(2) + "x"; if (big.current.textContent !== v) big.current.textContent = v; }
+			paint(now / 1000, dt); id = requestAnimationFrame(loop);
+		};
+		id = requestAnimationFrame(loop);
+		return () => { cancelAnimationFrame(id); leaving().forEach((r) => live.current.onSettleRound({ wager: r.wager, payout: r.payout, outcome: r.payout > r.wager ? "win" : "push", detail: r.detail })); g.phase = "idle"; };
+	}, []);
+	R.useEffect(() => { if (!auto || fly) return; const id = setTimeout(launch, g.phase === "crash" ? 2400 : 500); return () => clearTimeout(id); }, [auto, g.phase, balance, bets, dual]);
+	function paint(t, dt) {
+		const el = cv.current, c = el && el.getContext("2d"); if (!c || !el.clientWidth) return;
+		const D = Math.min(devicePixelRatio || 1, 2), W = el.clientWidth, H = el.clientHeight;
+		if (el.width !== Math.round(W * D) || el.height !== Math.round(H * D)) { el.width = Math.round(W * D); el.height = Math.round(H * D); }
+		c.setTransform(D, 0, 0, D, 0, 0); c.clearRect(0, 0, W, H);
+		const L = 34, B = H - 24, RT = W - 10, T = 10, crashed = g.phase === "crash", tx = Math.max(6, g.t * 1.22), my = Math.max(2, 1 + (g.m - 1) * 1.38);
+		const X = (v) => L + v / tx * (RT - L), Y = (v) => B - (v - 1) / (my - 1) * (B - T);
+		c.font = "600 11px Outfit, sans-serif"; c.lineWidth = 1; c.strokeStyle = "#ffffff17"; c.fillStyle = "#c3cbe0";
+		const nice = (r) => { const p = 10 ** Math.floor(Math.log10(r)), q = r / p; return (q <= 1 ? 1 : q <= 2 ? 2 : q <= 5 ? 5 : 10) * p; };
+		const sy = nice((my - 1) / 5), sx = nice(tx / 6); c.textAlign = "right"; c.textBaseline = "middle";
+		for (let v = 1; v <= my + 1e-9; v += sy) { const y = Y(v); if (y < T) break; c.beginPath(); c.moveTo(L, y); c.lineTo(RT, y); c.stroke(); c.fillText((sy < 1 ? v.toFixed(1) : Math.round(v)) + "x", L - 5, y); }
+		c.textAlign = "center"; for (let v = 0; v <= tx; v += sx) { const x = X(v); c.beginPath(); c.moveTo(x, T); c.lineTo(x, B); c.stroke(); if (x < RT - 6) c.fillText((sx < 1 ? v.toFixed(1) : Math.round(v)) + "s", x, B + 13); }
+		c.strokeStyle = "#ffffff55"; c.beginPath(); c.moveTo(L, T); c.lineTo(L, B); c.lineTo(RT, B); c.stroke();
+		const N = 48, pts = Array.from({ length: N + 1 }, (_, i) => { const q = g.t * i / N; return [X(q), Y(Math.exp(.15 * q))]; }), [ex, ey] = pts[N];
+		if (g.t > 0) {
+			const f = c.createLinearGradient(L, 0, ex, 0); f.addColorStop(0, "#ff4a2e00"); f.addColorStop(1, crashed ? "#ff304a66" : "#ff4a2e5c");
+			c.fillStyle = f; c.beginPath(); c.moveTo(L, B); pts.forEach((p) => c.lineTo(...p)); c.lineTo(ex, B); c.fill();
+			const st = c.createLinearGradient(L, 0, ex, 0); st.addColorStop(0, "#ffb53d"); st.addColorStop(.6, "#ff7a4a"); st.addColorStop(1, crashed ? "#ff304a" : "#fff0dc");
+			c.lineCap = "round"; [[9, "#ff5a2e44"], [4, st]].forEach(([w, col]) => { c.lineWidth = w; c.strokeStyle = col; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(...p) : c.moveTo(...p)); c.stroke(); });
+		}
+		let lastX = -99;
+		[...g.marks].sort((a, b) => a.t - b.t).forEach((k) => { const x = X(k.t), y = Y(k.m); c.fillStyle = "#35d07f"; c.beginPath(); c.arc(x, y, 5, 0, 7); c.fill(); c.strokeStyle = "#fff"; c.lineWidth = 1.5; c.stroke(); c.fillStyle = "#a8f5cc"; c.textAlign = "center"; if (x - lastX > 34) { c.fillText(k.m.toFixed(2) + "x", Math.max(L + 18, x), y + 18 > B - 4 ? y - 14 : y + 16); lastX = x; } });
+		const slope = g.t > 0 ? Math.atan2(pts[N][1] - pts[N - 3][1], pts[N][0] - pts[N - 3][0]) : -.5, ang = slope + Math.PI / 2, k = Math.min(1, W / 390) * .82;
+		const rx = Math.min(W - 30, ex + 8), ry = Math.max(48, g.phase === "idle" ? B - 34 : ey - 12) + (g.phase === "idle" ? Math.sin(t * 2) * 3 : 0), quiet = window.rpFx?.still();
+		if (g.boom) { g.boom = false; if (!quiet) for (let i = 0; i < 54; i++) { const a = Math.random() * 6.28, v = 50 + Math.random() * 230; g.parts.push({ x: rx, y: ry, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 50, l: 1, r: 2 + Math.random() * 6, d: .9 + Math.random() * .8, c: ["#fff3c4", "#ffb02e", "#ff5a1f", "#ff304a"][i % 4] }); } }
+		if (fly2() && !quiet && g.parts.length < 70) g.parts.push({ x: ex - 8, y: ey + 8, vx: -40 - Math.random() * 60, vy: 10 + Math.random() * 50, l: 1, r: 1 + Math.random() * 2, d: 1.6, c: "#ffc56b" });
+		g.parts = g.parts.filter((p) => (p.l -= dt * p.d) > 0);
+		g.parts.forEach((p) => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 120 * dt; c.globalAlpha = p.l; c.fillStyle = p.c; c.beginPath(); c.arc(p.x, p.y, p.r * (.4 + p.l * .6), 0, 7); c.fill(); }); c.globalAlpha = 1;
+		if (!crashed) c100Rocket(c, rx, ry, g.phase === "idle" ? .55 : ang, k, t, g.phase === "fly");
+	}
+	function fly2() { return g.phase === "fly"; }
+	const upd = (i, p) => setBets((v) => v.map((b, k) => k === i ? { ...b, ...p } : b)), step = (i, d) => { soundFX.click(); upd(i, { amt: (d > 0 ? C100_STAKES.find((v) => v > bets[i].amt) : [...C100_STAKES].reverse().find((v) => v < bets[i].amt)) ?? bets[i].amt }); };
+	const btn = (cls, label, on, kids, extra) => h("button", { type: "button", className: cls, "aria-label": label, onClick: on, ...extra }, kids);
+	const svg = (d) => h("svg", { viewBox: "0 0 24 24", width: 24, height: 24, fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true }, d.map((p, i) => h("path", { key: i, d: p })));
+	const inPlay = fly ? g.live.filter((b) => b.state === "in") : [], won = g.live.reduce((a, b) => a + b.pay, 0), now = won + inPlay.reduce((a, b) => a + Math.floor(b.amt * g.m), 0);
+	const word = g.phase === "crash" ? rpL("রকেট ফেটে গেছে", "Crashed") : fly ? rpL("এখনকার জয়: ", "Current win: ") : rpL("বেট করে রকেট ছাড়ুন", "Place your bet and launch");
+	return h("div", { className: "c1" },
+		h("div", { className: "c1-top" },
+			btn("c1-ic", rpL("নিয়ম", "Rules"), () => { soundFX.click(); setRules(true); }, svg(["M4 6h16", "M4 12h16", "M4 18h16"])),
+			h("b", { className: "c1-name" }, "Crash Multiplier ", h("i", null, "100x")),
+			btn("c1-ic" + (soundEnabled ? "" : " off"), soundEnabled ? rpL("শব্দ বন্ধ করুন", "Mute sound") : rpL("শব্দ চালু করুন", "Turn sound on"), onToggleSound, svg(soundEnabled ? ["M4 9v6h4l5 4V5L8 9z", "M16.5 8.5a5 5 0 0 1 0 7", "M19 6a9 9 0 0 1 0 12"] : ["M4 9v6h4l5 4V5L8 9z", "M17 9l5 6", "M22 9l-5 6"]))),
+		h("div", { className: "c1-stage" + (g.phase === "crash" ? " boom" : "") }, h("canvas", { ref: cv }), h("div", { className: "c1-big " + (g.phase === "crash" ? "dead" : c100Tier(g.m)), ref: big }), h("div", { className: "c1-word", role: "status" }, word, fly ? h("b", null, now.toLocaleString()) : g.phase === "crash" && won ? h("b", null, " +" + won.toLocaleString()) : null)),
+		used.map((b, i) => { const r = g.live.find((x) => x.i === i); return h("div", { className: "c1-bet", key: i },
+			h("div", { className: "c1-step" }, btn("", rpL("বেট কমান", "Lower bet"), () => step(i, -1), "−", { disabled: fly || b.amt === 10 }), h("input", { key: b.amt, type: "number", inputMode: "numeric", className: "c1-amt", defaultValue: b.amt, disabled: fly, "aria-label": rpL("বাজির পরিমাণ", "Bet amount"), onBlur: (e) => { const v = Math.floor(+e.target.value); if (v > 0) upd(i, { amt: Math.max(10, v) }); else e.target.value = b.amt; }, onKeyDown: (e) => { if (e.key === "Enter") e.target.blur(); } }), btn("", rpL("বেট বাড়ান", "Raise bet"), () => step(i, 1), "+", { disabled: fly || b.amt === 5000 })),
+			h("div", { className: "c1-adds" }, [10, 50, 100, 500, 1000].map((v) => h("button", { key: v, type: "button", disabled: fly, onClick: () => upd(i, { amt: window.ts99Add ? window.ts99Add("c1-" + i, b.amt, v) : v }) }, v))), h("label", { className: "c1-auto" + (b.on ? " on" : "") }, h("input", { type: "checkbox", checked: b.on, disabled: fly, onChange: (e) => upd(i, { on: e.target.checked }) }), h("span", null, rpL("অটো", "Auto")),
+				h("input", { type: "number", inputMode: "decimal", min: 1.01, max: 1000, step: .1, defaultValue: b.at, disabled: fly, "aria-label": rpL("অটো ক্যাশআউট মাল্টিপ্লায়ার", "Auto cash out multiplier"), onChange: (e) => { const v = Math.round(+e.target.value * 100) / 100; if (v >= 1.01) upd(i, { at: Math.min(1000, v) }); }, onBlur: (e) => { e.target.value = b.at; } }), h("i", null, "x")),
+			h("div", { className: "c1-win" + (r?.state === "won" ? " won" : r?.state === "lost" ? " lost" : "") }, !r ? "0" : r.state === "won" ? "+" + r.pay.toLocaleString() : r.state === "lost" ? "−" + r.amt.toLocaleString() : Math.floor(r.amt * g.m).toLocaleString())); }),
+		h("div", { className: "c1-act" },
+			btn("c1-sq" + (dual ? " on" : ""), rpL("দ্বিতীয় বেট", "Second bet"), () => { soundFX.click(); setDual(!dual); }, [h("b", { key: 1 }, "×2"), h("small", { key: 2 }, rpL("২ বেট", "2 bets"))], { disabled: fly, "aria-pressed": dual }),
+			h("div", { className: "c1-main" }, fly && inPlay.length ? inPlay.map((b) => btn("c1-go cash", "", () => cashNow(b.i), [inPlay.length > 1 || g.live.length > 1 ? rpL("তুলুন ", "Cash out ") + (b.i + 1) : rpL("ক্যাশআউট", "CASH OUT"), h("small", { key: 1 }, Math.floor(b.amt * g.m).toLocaleString())], { key: b.i, "aria-label": undefined, disabled: g.m <= 1 }))
+				: btn("c1-go", "", launch, fly ? rpL("রকেট উড়ছে...", "In flight...") : [balance < total ? rpL("যথেষ্ট কয়েন নেই", "Not enough coins") : rpL("রকেট ছাড়ুন", "LAUNCH"), h("small", { key: 1 }, total.toLocaleString() + rpL(" কয়েন", " coins"))], { "aria-label": undefined, disabled: fly || balance < total })),
+			btn("c1-sq rep" + (auto ? " on" : ""), rpL("অটো প্লে", "Auto play"), () => { soundFX.click(); /* auto play needs a cash-out target, or every round would end in a crash */ if (!auto && !fly) setBets((v) => v.map((b) => ({ ...b, on: true }))); setAuto(!auto); }, [auto ? h("b", { key: 1 }, "■") : h("span", { key: 1 }, svg(["M20 11a8 8 0 0 0-14.5-3.5L4 9", "M4 4v5h5", "M4 13a8 8 0 0 0 14.5 3.5L20 15", "M20 20v-5h-5"])), h("small", { key: 2 }, rpL("অটো", "Auto"))], { "aria-pressed": auto })),
+		h("div", { className: "c1-hist" }, h("span", null, rpL("আগের রাউন্ড", "Live history")), h("div", null, g.hist.length ? g.hist.map((m, i) => h("b", { key: g.hist.length - i + "-" + m, className: c100Tier(m) }, m.toFixed(2) + "x")) : h("em", null, rpL("প্রথম রাউন্ড খেলুন", "Play your first round")))),
+		rules && h("div", { className: "c1-rules", role: "dialog", "aria-label": rpL("খেলার নিয়ম", "How to play and rules"), onClick: (e) => e.target === e.currentTarget && setRules(false) }, h("div", null,
+			h("h3", null, rpL("Crash Multiplier: খেলার নিয়ম", "Crash Multiplier: how to play & rules")),
+			h("h4", null, rpL("কীভাবে খেলবেন", "How to play")), h("ul", null, rpL(["বেট ঠিক করুন", "রকেট ছাড়ুন", "মাল্টিপ্লায়ার 1.00x থেকে বাড়তে থাকে", "রকেট ফাটার আগেই ক্যাশআউট চাপুন"], ["Place bet", "Watch the rocket take off", "Multiplier grows from 1.00x upward", "Press Cash Out before the rocket crashes"]).map((x) => h("li", { key: x }, x))),
+			h("h4", null, rpL("মাল্টিপ্লায়ার স্তর", "Multiplier tiers")), [["low", rpL("কম ঝুঁকি", "Low risk"), "1.1x–1.5x"], ["mid", rpL("মাঝারি ঝুঁকি", "Medium risk"), "1.6x–5x"], ["high", rpL("বেশি ঝুঁকি", "High risk"), "5.1x–20x"], ["mega", rpL("মেগা মাল্টিপ্লায়ার", "Mega multiplier"), "20x–100x+"]].map(([k, a, b]) => h("p", { key: k, className: "c1-tier" }, h("span", { className: k }, a), h("b", null, b))),
+			h("h4", null, rpL("বিশেষ সুবিধা", "Special features")), h("ul", null, rpL(["অটো ক্যাশআউট: লক্ষ্যে পৌঁছালে নিজে থেকেই তুলে নেয়", "আগের রাউন্ডের তালিকা", "এক রকেটে দুইটা বেট, আলাদা ক্যাশআউট"], ["Auto cash out at the multiplier you set", "Live history of your last rounds", "Dual bets: two bets on one rocket, cashed out separately"]).map((x) => h("li", { key: x }, x))),
+			h("p", { className: "c1-stats" }, rtpx().text("crash-100x", rpL("যাচাইযোগ্য ফল | RTP 97% | শুধু ডেমো কয়েন", "Provably fair | RTP 97.0% | Demo credits only"))),
+			h("details", null, h("summary", null, rpL("ফল যাচাই করুন", "Check the result")), h("p", null, rpL("রাউন্ড শুরুর আগেই এই হ্যাশ ঠিক হয়ে থাকে। রাউন্ড শেষে সিড দেখানো হয়, তাই ফল মাঝপথে বদলানো যায় না।", "This hash is fixed before the round starts. The seed is shown afterwards, so the result cannot change mid-flight.")),
+				h("p", null, rpL("পরের রাউন্ডের হ্যাশ: ", "Next round hash: "), h("code", null, g.hash)), g.last && h("p", null, rpL("শেষ সিড: ", "Last seed: "), h("code", null, g.last.seed), h("br"), "SHA-256: ", h("code", null, sha256(g.last.seed)), h("br"), sha256(g.last.seed) === g.last.hash && c100Point(g.last.seed, g.last.rate) === g.last.m ? rpL("✓ মিলেছে, ফল ", "✓ Matches, result ") + g.last.m.toFixed(2) + "x" : "✕")),
+			btn("c1-go", "", () => setRules(false), rpL("খেলায় ফিরে যান", "Back to game"), { "aria-label": undefined }))));
+}
+
+
+/* ==========================================================================
+   START / চালু করা
+   ========================================================================== */
+TS99Kit.start({ game, component: Crash100 });
+})();
+</script>

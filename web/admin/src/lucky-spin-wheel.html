@@ -1,0 +1,141 @@
+<!-- ts99-kit:1 game:lucky-spin-wheel -->
+<!--
+  TS99 গেমের কোড: Lucky Wheel
+  ১) পুরোটা কপি করুন, বদলান (নিজে বা AI দিয়ে), আবার এই ঘরে পেস্ট করে "গেম বদলান" চাপুন।
+  ২) একদম প্রথম লাইনটা (ts99-kit) রাখতেই হবে। ওটা থাকলে React, শব্দ, কয়েন, বাজির ঘর নিজে থেকেই কাজ করে।
+
+  For an AI tool: this is one game as an HTML fragment. Return the complete fragment and keep the first line.
+  - It runs in a sandboxed iframe after a kit that provides window.TS99Kit (React 19, jsx, icons, soundFX, ...).
+    No import, no fetch, no outside scripts. Pictures: assets/img/... (already online) or data: URLs.
+  - Coins belong to the app. The component gets these props:
+      game, balance, soundEnabled, onToggleSound()
+      onReserveWager(bet) -> true/false      takes the bet at the start of a round (false: not enough coins)
+      onSettleRound({ wager, payout, outcome: "win" | "loss" | "push", detail })   ends that round, payout includes the bet
+      onCompleteInstantRound({ wager, payout, outcome, detail })                   both steps in one, for instant games
+      onRefundWager(bet)                     gives a bet back
+  - Smallest bet is 10, the largest is the player's balance.
+  - rtpx() gives the average return that the admin chose (Win rate page). Keep these calls, then the setting works here too.
+  - New styles: add a second <style> without attributes below the first ones; it wins over them.
+-->
+<style data-ts99="wheel" data-before="ts99-kit">
+.lw{position:relative;width:100%;max-width:440px;margin:0 auto;aspect-ratio:756/1344;background-size:100% 100%;border-radius:18px;overflow:hidden;container-type:inline-size;color:#ffe9b0;font-weight:800;user-select:none}
+.lw button{cursor:pointer;font-weight:800;touch-action:manipulation}.lw button:disabled{opacity:.5;cursor:default}
+.lw>*{position:absolute}
+.lw-bal{left:32%;right:32%;top:4%;text-align:center;background:#150a1fd9;border:1px solid #d9ad55;border-radius:3cqw;padding:1cqw 0;line-height:1.2}.lw-bal small{display:block;font-size:2.4cqw;color:#c9a96a}.lw-bal b{font-size:4.6cqw}
+.lw-mini{top:4.4%;width:9cqw;height:9cqw;border-radius:50%;border:1px solid #d9ad55;background:radial-gradient(circle at 35% 30%,#4a2470,#170a26);color:#ffe9b0;font-size:4cqw}.lw-mini.left{left:5%}.lw-mini.right{right:5%}
+.lw .lw-rules{inset:8% 7% 2%;z-index:5;background:#120a18f7;border:1px solid #d9ad55;border-radius:4cqw;padding:5cqw;overflow:auto;font-weight:500}.lw-rules h3{font-size:5.5cqw;margin:0 0 3cqw}.lw-rules p{font-size:3.6cqw;margin:0 0 3cqw;line-height:1.5}
+.lw-stand{left:13%;width:74%;top:15.2%;aspect-ratio:1}.lw-stand svg{width:100%;height:100%;filter:drop-shadow(0 3cqw 3cqw #000a)}
+.lw-turn{transition:transform 4.5s cubic-bezier(.12,.7,.12,1)}.lw-turn text{font:800 9px system-ui;fill:#fff;text-anchor:middle;paint-order:stroke;stroke:#0008;stroke-width:2px}
+.lw-hub{font-size:17px;fill:#ffe29a;text-anchor:middle}
+.lw-bulb{fill:#fff6c9;animation:lw-blink .8s steps(1) infinite}.lw-bulb.b{animation-delay:.4s}
+.lw-pin{position:absolute;left:50%;top:-2%;margin-left:-4cqw;border:4cqw solid transparent;border-top:9cqw solid #ff4151;border-bottom:0;filter:drop-shadow(0 1cqw 1cqw #000c);transform-origin:50% 0}.lw-pin.tick{animation:lw-tick .14s ease-in-out infinite alternate}
+.lw-stand.won svg{animation:lw-win .5s ease-in-out infinite alternate}
+.lw-msg{left:6%;right:6%;top:58.5%;text-align:center;font-size:5cqw;text-shadow:0 2px 6px #000;white-space:pre}.lw-msg.good{color:#8dffb4}
+.lw-hist{left:6%;right:6%;top:64%;height:6cqw;display:flex;justify-content:center;gap:1cqw}.lw-hist b{width:7.6cqw;height:6cqw;border-radius:2cqw;display:grid;place-items:center;font-size:2.6cqw;color:#fff}
+.lw-bet{left:14%;right:14%;top:69.5%;display:flex;align-items:center;justify-content:space-between;background:#120a22d9;border:1px solid #d9ad55;border-radius:4cqw;padding:1.5cqw 2cqw;text-align:center}.lw-bet small{display:block;font-size:2.4cqw;color:#c9a96a}.lw-bet b{font-size:5cqw}.lw-bet button{width:13cqw;height:10cqw;border-radius:3cqw;border:1px solid #d9ad55;background:#3b1c63;color:#ffe9b0;font-size:4cqw}
+.lw-chips{left:8%;right:8%;top:78%;display:flex;justify-content:space-between}.lw-chips button{width:14cqw;height:9cqw;border-radius:3cqw;border:1px solid #d9ad55;background:linear-gradient(180deg,#3b1c63,#1a0b30);color:#ffe9b0;font-size:3.4cqw}.lw-chips .sel{background:linear-gradient(180deg,#fff0a5,#d99522);color:#351c04}
+.lw-spin{left:22%;right:22%;top:86%;height:15cqw;border-radius:99px;border:.8cqw solid #fff0a0;background:linear-gradient(180deg,#fff0a5,#efbd4e 50%,#b87518);color:#351c04;font-size:6.5cqw;letter-spacing:1cqw;box-shadow:0 2cqw 0 #75440f,0 3cqw 6cqw #000a}.lw-spin:active:not(:disabled){transform:translateY(1.5cqw);box-shadow:0 .5cqw 0 #75440f}
+@keyframes lw-blink{50%{fill:#8a5a10}}@keyframes lw-tick{to{transform:rotate(-16deg)}}@keyframes lw-win{to{filter:drop-shadow(0 0 5cqw #ffd35a) brightness(1.15)}}
+</style>
+<script>
+(function () {
+"use strict";
+if (!window.TS99Kit) { document.body.textContent = "অ্যাপ আপডেট করুন / Please update the app"; return; }
+const { React, jsx, jsxs, soundFX, usePending } = TS99Kit;
+
+/* ==========================================================================
+   SETTINGS / সেটিং: নাম, লেখা, শুরুর বাজি
+   ========================================================================== */
+const game = {
+	"id": "lucky-spin-wheel",
+	"name": "Lucky Wheel",
+	"category": "wheels",
+	"categoryLabel": "Wheels",
+	"tagline": "Spin the golden wheel up to 10x",
+	"instructions": "Set your bet and press SPIN.",
+	"rules": [
+		"You get bet times the number under the pointer.",
+		"Segments: 0x, 0.5x, 1.5x, 2x, 3x and 10x."
+	],
+	"accentFrom": "#4C1D95",
+	"accentTo": "#F59E0B",
+	"glowColor": "#F59E0B",
+	"defaultWager": 100,
+	"minWager": 10,
+	"maxWager": 1000000000
+};
+
+/* ==========================================================================
+   SHARED PARTS / অন্য গেমেও আছে এমন অংশের কপি (বদলালে শুধু এই গেম বদলাবে)
+   ========================================================================== */
+var RTP_OFF = { target: () => null, pick: (id, gen) => gen(), streak: (id, gen) => gen(), flag: () => 0, step: () => null, open: () => null, war: () => null, leave: (id, x) => x, boxOffer: () => .97, free: () => 0, text: (id, s) => s, note: () => null };
+
+var rtpx = () => window.TS99RTP || RTP_OFF, rtpOr = (id, x) => rtpx().target(id) ?? x;
+
+
+/* ==========================================================================
+   THIS GAME / এই গেমের নিজের কোড
+   ========================================================================== */
+var LW_BG="assets/img/92350c2afc40.webp";
+
+/* Lucky Wheel: demo coins only */
+var RoyalWheel = (() => {
+const SEG = [0,1.5,0,0.5,0,2,0,0.5,0,3,0,0.5,0,1.5,0,0.5,0,2,0,0.5,0,10,0,0.5];
+const COL = { 0: "#3a2a55", 0.5: "#2463b5", 1.5: "#1f9a5c", 2: "#d98612", 3: "#c62b6b", 10: "#f2c23b" };
+const rand = (n) => { const a = new Uint32Array(1), lim = 4294967296 - 4294967296 % n; do crypto.getRandomValues(a); while (a[0] >= lim); return a[0] % n; };
+const step = 360 / SEG.length;
+const pt = (r, d) => (r * Math.sin(d * Math.PI / 180)).toFixed(2) + " " + (-r * Math.cos(d * Math.PI / 180)).toFixed(2);
+return function RoyalWheel({ balance, onReserveWager, onSettleRound, soundEnabled, onToggleSound }) {
+	const R = React, h = R.createElement;
+	const [bet, setBet] = R.useState(100), ts99b7 = window.ts99Bet && window.ts99Bet(bet, setBet, 10, 1e9), [, draw] = R.useState(0), [rules, setRules] = R.useState(false);
+	const s = R.useRef({ rot: 0, busy: false, res: null, hist: [], pend: null, tm: [] }).current;
+	const settleRef = R.useRef(onSettleRound); settleRef.current = onSettleRound;
+	const redraw = () => draw((v) => v + 1);
+	const settle = () => { if (s.pend) { settleRef.current(s.pend); s.pend = null; } };
+	usePending("luckywheel", () => s.pend && { game: "lucky-spin-wheel", paid: true, ...s.pend });
+	R.useEffect(() => () => { s.tm.forEach(clearTimeout); settle(); }, []);
+	const spin = () => {
+		if (s.busy || !onReserveWager(bet)) return;
+		const i = rtpx().pick("lucky-spin-wheel", () => rand(SEG.length), (i) => SEG[i], () => SEG.map((v) => [1, v]), "wheel"), x = SEG[i], pay = Math.floor(bet * x);
+		s.pend = { wager: bet, payout: pay, outcome: pay > bet ? "win" : pay === bet ? "push" : "loss", detail: "Wheel x" + x };
+		const jitter = (rand(60) - 30) / 100 * step, target = (360 - i * step + jitter + 360) % 360;
+		s.rot += 360 * 6 + ((target - s.rot % 360) + 360) % 360; s.busy = true; s.res = null; soundFX.click(); redraw();
+		s.tm = []; for (let t = 100, gap = 80; t < 4300; t += gap, gap *= 1.09) s.tm.push(setTimeout(() => soundFX.tick(), t));
+		s.tm.push(setTimeout(() => { s.busy = false; s.res = { x, pay }; s.hist = [x, ...s.hist].slice(0, 10); settle(); redraw(); }, 4600));
+	};
+	const set = (v) => setBet(Math.max(10, Math.floor(v)));
+	return h("div", { className: "lw", style: { backgroundImage: "url(" + LW_BG + ")" } },
+		h("div", { className: "lw-bal" }, h("small", null, "DEMO COINS"), h("b", null, balance.toLocaleString())),
+		h("button", { type: "button", className: "lw-mini left", "aria-label": "Rules", onClick: () => setRules(!rules) }, "?"),
+		h("button", { type: "button", className: "lw-mini right", "aria-label": "Sound", onClick: onToggleSound }, soundEnabled ? "🔊" : "🔇"),
+		h("div", { className: "lw-stand" + (s.res && s.res.pay > bet ? " won" : "") },
+			h("svg", { viewBox: "-110 -110 220 220" },
+				h("circle", { r: 108, fill: "#7a4a0c" }), h("circle", { r: 104, fill: "#f0c35a" }),
+				h("g", { className: "lw-turn", style: { transform: "rotate(" + s.rot + "deg)" } },
+					SEG.map((x, i) => { const a = i * step - step / 2; return h("g", { key: i },
+						h("path", { d: "M0 0L" + pt(96, a) + "A96 96 0 0 1 " + pt(96, a + step) + "Z", fill: COL[x], stroke: "#ffe29a", strokeWidth: .7 }),
+						h("text", { transform: "rotate(" + i * step + ") translate(0 -76) rotate(90)", dy: "2.6" }, x + "x")); })),
+				Array.from({ length: 24 }, (_, i) => { const [cx, cy] = pt(100, i * step + step / 2).split(" "); return h("circle", { key: i, className: "lw-bulb" + (i % 2 ? " b" : ""), cx, cy, r: 2.4 }); }),
+				h("circle", { r: 24, fill: "#f0c35a" }), h("circle", { r: 19, fill: "#4a1d7a" }), h("text", { className: "lw-hub", dy: "5" }, "♛")),
+			h("i", { className: "lw-pin" + (s.busy ? " tick" : "") })),
+		h("div", { className: "lw-msg" + (s.res && s.res.pay > bet ? " good" : ""), "aria-live": "polite" },
+			s.busy ? "Spinning…" : s.res ? (s.res.pay ? "x" + s.res.x + "  +" + s.res.pay.toLocaleString() : "No win. Try again") : "Set your bet and spin"),
+		h("div", { className: "lw-hist" }, s.hist.map((x, i) => h("b", { key: s.hist.length - i, style: { background: COL[x] } }, x))),
+		h("div", { className: "lw-bet" },
+			h("button", { type: "button", "aria-label": "Half bet", onClick: () => set(bet / 2), disabled: s.busy }, "½"),
+			h("div", null, h("small", null, "BET"), h("b", null, bet.toLocaleString())),
+			h("button", { type: "button", "aria-label": "Double bet", onClick: () => set(bet * 2), disabled: s.busy }, "2×")),
+		h("div", { className: "lw-chips" }, [10, 50, 100, 500, 1000].map((v) => h("button", { key: v, type: "button", className: bet === v ? "sel" : "", "aria-label": "Bet " + v, onClick: () => set(v), disabled: s.busy }, v === 1000 ? "1K" : v))),
+		h("button", { type: "button", className: "lw-spin", onClick: spin, disabled: s.busy || balance < bet }, "SPIN"),
+		rules ? h("div", { className: "lw-rules", onClick: () => setRules(false) }, h("h3", null, "Lucky Wheel"),
+			["Set a bet and press SPIN.", "You get bet × the number under the pointer.", "The wheel has 24 equal parts: 0x, 0.5x, 1.5x, 2x, 3x and 10x.", rtpx().text("lucky-spin-wheel", "On average it returns about 96% of the bet."), "Demo coins only. Tap to close."].map((x, i) => h("p", { key: i }, x))) : null);
+};
+})();
+
+
+/* ==========================================================================
+   START / চালু করা
+   ========================================================================== */
+TS99Kit.start({ game, component: RoyalWheel });
+})();
+</script>

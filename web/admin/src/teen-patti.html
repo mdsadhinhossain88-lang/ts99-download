@@ -1,0 +1,140 @@
+<!-- ts99-kit:1 game:teen-patti -->
+<!--
+  TS99 গেমের কোড: Teen Patti Royale
+  ১) পুরোটা কপি করুন, বদলান (নিজে বা AI দিয়ে), আবার এই ঘরে পেস্ট করে "গেম বদলান" চাপুন।
+  ২) একদম প্রথম লাইনটা (ts99-kit) রাখতেই হবে। ওটা থাকলে React, শব্দ, কয়েন, বাজির ঘর নিজে থেকেই কাজ করে।
+
+  For an AI tool: this is one game as an HTML fragment. Return the complete fragment and keep the first line.
+  - It runs in a sandboxed iframe after a kit that provides window.TS99Kit (React 19, jsx, icons, soundFX, ...).
+    No import, no fetch, no outside scripts. Pictures: assets/img/... (already online) or data: URLs.
+  - Coins belong to the app. The component gets these props:
+      game, balance, soundEnabled, onToggleSound()
+      onReserveWager(bet) -> true/false      takes the bet at the start of a round (false: not enough coins)
+      onSettleRound({ wager, payout, outcome: "win" | "loss" | "push", detail })   ends that round, payout includes the bet
+      onCompleteInstantRound({ wager, payout, outcome, detail })                   both steps in one, for instant games
+      onRefundWager(bet)                     gives a bet back
+  - Smallest bet is 10, the largest is the player's balance.
+  - rtpx() gives the average return that the admin chose (Win rate page). Keep these calls, then the setting works here too.
+  - New styles: add a second <style> without attributes below the first ones; it wins over them.
+-->
+<style data-ts99="teen-patti" data-before="history-book">
+.tp{max-width:440px;margin:0 auto;padding:8px;border-radius:20px;background:#4a0d18;border:2px solid #c99a3b;color:#ffe9b0;text-align:center;font-weight:700}
+.tph{display:flex;justify-content:space-between;align-items:center;font-size:13px}.tph .q{width:30px;height:30px;border:1px solid #c99a3b;border-radius:50%}
+.tpp{margin:6px auto;padding:5px;width:70%;border-radius:8px;background:linear-gradient(#f5cf6a,#a8721d);color:#3b0a10}
+.tpr{font-size:12px;font-weight:400;text-align:left;padding:8px;background:#2c060e;border-radius:10px}.tpr p{margin:4px 0}
+.tpt{position:relative;height:400px;border-radius:120px/90px;border:8px solid #2a1410;outline:2px solid #c99a3b;outline-offset:-10px;background:radial-gradient(#8e1c2e,#56101d);margin:6px 0}
+.tps{position:absolute;display:flex;flex-direction:column;align-items:center;font-size:12px}.tps i{font-style:normal;font-size:28px;width:48px;height:48px;border-radius:50%;border:2px solid #e3b54f;background:#1d4a55;line-height:44px}
+.tps.a{left:50%;top:10px;transform:translateX(-50%)}.tps.b{right:8px;top:105px}.tps.d{left:12px;top:115px}.tps.on i{box-shadow:0 0 14px 5px #ffd75e}.tps.out{opacity:.4}
+.tpm{display:flex;gap:2px}.tpm .tpc{width:22px;height:30px;font-size:10px}.tpm .tpc b{font-size:11px}
+.tpmsg{position:absolute;left:8%;right:8%;top:215px;font-size:13px}.tpmsg img{width:130px;margin:-35px auto 0;border-radius:50%}.tpmsg.big{font-size:17px;text-shadow:0 0 12px #ffb300}
+.tph3{position:absolute;bottom:34px;left:0;right:0;display:flex;justify-content:center;gap:5px}.tpme{position:absolute;bottom:9px;left:0;right:0;font-size:13px}
+.tpc{width:58px;height:82px;border-radius:7px;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:20px}.tpc b{font-size:28px;line-height:1}
+.tpc.back{background:repeating-linear-gradient(45deg,#b3202f 0 4px,#8a1420 4px 8px);border:2px solid #f3d9a0}
+.tp button:disabled{opacity:.4}.tp .deal{width:100%;padding:11px;margin-bottom:6px;border-radius:10px;background:#e3a92f;color:#2b070d}
+.tpa,.tpl{display:flex;gap:4px;margin-bottom:5px}.tpa button,.tpl button{flex:1;border-radius:9px;padding:10px 2px;font-size:12px;border:1px solid #c99a3b}
+.tpa .r{background:#a5202c}.tpa .bl{background:#1c6a93}.tpa .y{background:#97701f}.tpa .o{background:#d98a12}.tpl .sel{background:#a5202c}
+</style>
+<script>
+(function () {
+"use strict";
+if (!window.TS99Kit) { document.body.textContent = "অ্যাপ আপডেট করুন / Please update the app"; return; }
+const { React, jsx, jsxs, usePending } = TS99Kit;
+
+/* ==========================================================================
+   SETTINGS / সেটিং: নাম, লেখা, শুরুর বাজি
+   ========================================================================== */
+const game = {
+	"id": "teen-patti",
+	"name": "Teen Patti Royale",
+	"category": "cards",
+	"categoryLabel": "Cards",
+	"tagline": "3-card Teen Patti against two computer players",
+	"instructions": "Press Deal, then play blind or see your cards.",
+	"rules": [
+		"Trail > Pure Sequence > Sequence > Color > Pair > High Card.",
+		"Demo coins only."
+	],
+	"accentFrom": "#8E1C2E",
+	"accentTo": "#F6CB6E",
+	"glowColor": "#F6CB6E",
+	"defaultWager": 200,
+	"minWager": 10,
+	"maxWager": 1000000000
+};
+
+/* ==========================================================================
+   SHARED PARTS / অন্য গেমেও আছে এমন অংশের কপি (বদলালে শুধু এই গেম বদলাবে)
+   ========================================================================== */
+var CUSTOM_GAME_DP = { "teen-patti": "assets/img/7dfef6d673df.webp" };
+
+var RTP_OFF = { target: () => null, pick: (id, gen) => gen(), streak: (id, gen) => gen(), flag: () => 0, step: () => null, open: () => null, war: () => null, leave: (id, x) => x, boxOffer: () => .97, free: () => 0, text: (id, s) => s, note: () => null };
+
+var rtpx = () => window.TS99RTP || RTP_OFF, rtpOr = (id, x) => rtpx().target(id) ?? x;
+
+
+/* ==========================================================================
+   THIS GAME / এই গেমের নিজের কোড
+   ========================================================================== */
+var TP_LOGO=CUSTOM_GAME_DP["teen-patti"];
+
+/* a winner takes from each player at most what he put in himself; the table keeps 13% */
+var tpWin=(g)=>Math.floor(g.p.reduce((t,p)=>t+Math.min(p.sum+(g.boot||200),g.paid),0)*.87);
+
+var TP_LV=[200,400,800,1600,2500];
+
+var tpScore=(c)=>{const r=c.map(x=>x.r).sort((a,b)=>b-a),fl=c.every(x=>x.s===c[0].s),low=r.join()==="14,3,2",sq=low||(r[0]-r[1]===1&&r[1]-r[2]===1),sv=low?[13.5,0,0]:r;
+let k,v=r;if(r[0]===r[2])k=6;else if(sq){k=fl?5:4;v=sv}else if(fl)k=3;else if(r[0]===r[1]||r[1]===r[2]){k=2;v=[r[1],r[0]===r[1]?r[2]:r[0]]}else k=1;
+return v.reduce((t,x,i)=>t+x*Math.pow(20,2-i),k*10000)};
+
+var TP_NAME=["","High Card","Pair","Color","Sequence","Pure Sequence","Trail / Trio"];
+
+function TeenPatti({balance,onReserveWager,onSettleRound}){
+const h=React.createElement,G=React.useRef(null),bal=React.useRef(balance),done=React.useRef(onSettleRound);bal.current=balance;done.current=onSettleRound;
+const [,setN]=React.useState(0),[lv,setLv]=React.useState(0),[info,setInfo]=React.useState(false),[boot,setBoot]=React.useState(200),g=G.current,draw=()=>setN(n=>n+1);
+const live=()=>g.p.filter(p=>!p.out),cost=(p,l)=>Math.round(TP_LV[l]*(g.boot||200)/200)*(p.seen?2:1),name=p=>TP_NAME[Math.floor(tpScore(p.c)/10000)];
+const pay=(p,a)=>{p.bet=a;p.sum+=a;g.pot+=a;if(p===g.p[0]){g.paid+=a;bal.current-=a}};
+const end=(w,why)=>{g.over=true;g.win=w;const me=w===g.p[0];g.msg=(me?"You win +"+tpWin(g).toLocaleString():w.n+" wins")+" • "+why;done.current({wager:g.paid,payout:me?tpWin(g):0,outcome:me?"win":"loss",detail:"Teen Patti: "+why})};
+/* tie: the player who asked for the show loses */
+const show=(asker)=>{g.reveal=true;const w=live().sort((a,b)=>tpScore(b.c)-tpScore(a.c)||(a===asker)-(b===asker))[0];end(w,name(w))};
+const next=()=>{if(g.over)return;if(live().length===1)return end(live()[0],"others packed");if(g.pot>=(g.boot||200)*150)return show();do{g.turn=(g.turn+1)%3}while(g.p[g.turn].out)};
+const bot=()=>{const p=g.p[g.turn];p.turns++;if(!p.seen&&p.turns>1&&Math.random()<.5)p.seen=true;const s=tpScore(p.c);
+if(!(g.hero&&p===g.p[g.hero])&&p.seen&&s<22000&&p.turns>1&&Math.random()<(s<12800?.6:.25)){p.out=true;g.msg=p.n+" packed";return next()}
+if(live().length===2&&p.turns>2){pay(p,cost(p,g.lv));return show(p)}
+if(s>=30000&&p.seen&&g.lv<4&&Math.random()<.5)g.lv++;pay(p,cost(p,g.lv));g.msg=p.n+" bet "+p.bet;next()};
+React.useEffect(()=>{if(g&&!g.over&&g.turn!==0){const t=setTimeout(()=>{bot();draw()},900);return()=>clearTimeout(t)}});
+usePending("teenpatti",()=>g&&!g.over?{game:"teen-patti",wager:g.paid,payout:0,detail:"Teen Patti: left table",paid:true}:null);
+/* leaving mid-hand counts as pack */
+React.useEffect(()=>()=>{const x=G.current;if(x&&!x.over){x.over=true;done.current({wager:x.paid,payout:0,outcome:"loss",detail:"Teen Patti: left table"})}},[]);
+const deal=()=>{if(!onReserveWager(boot))return;bal.current-=boot;const d=[];for(let s=0;s<4;s++)for(let r=2;r<15;r++)d.push({r,s});for(let i=51;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}
+const sc=i=>tpScore(d.slice(i*3,i*3+3));let hero=0;if(rtpx().flag("teen-patti")<0){while(Math.max(sc(1),sc(2))<=sc(0)){for(let i=51;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}}hero=sc(1)>=sc(2)?1:2}
+G.current={hero,p:["You","User_01","User_02"].map((n,i)=>({n,c:d.slice(i*3,i*3+3),seen:false,out:false,turns:0,sum:0,bet:boot})),boot,pot:3*boot,paid:boot,lv:0,turn:0,over:false,msg:"Boot "+boot+" • your turn"};setLv(0);draw()};
+if(window.ts99Bet&&(!g||g.over))window.ts99Bet(boot,setBoot,10,1e9);const me=g&&g.p[0],mine=g&&!g.over&&g.turn===0,use=g?me.seen?g.lv:Math.min(Math.max(lv,g.lv),g.lv+1,4):0,two=g&&live().length===2;
+const prev=g&&[2,1].map(i=>g.p[i]).find(p=>!p.out),side=mine&&!two&&me.seen&&prev&&prev.seen;
+const spend=a=>{if(!onReserveWager(a))return false;pay(me,a);return true};
+const chaal=()=>{const a=cost(me,use);if(!spend(a))return;g.lv=use;me.turns++;g.msg="You bet "+a;next();draw()};
+const act=(isSide)=>{if(!spend(cost(me,g.lv)))return;if(isSide){const lose=tpScore(me.c)>tpScore(prev.c)?prev:me;lose.out=true;g.msg="Side show: "+lose.n+" packed";next()}else show(me);draw()};
+const card=(c,open,i)=>h("div",{key:i,className:"tpc"+(open?"":" back"),style:open&&(c.s===1||c.s===2)?{color:"#c81e2b"}:null},open?[({11:"J",12:"Q",13:"K",14:"A"})[c.r]||c.r,h("b",{key:"s"},"♠♥♦♣"[c.s])]:null);
+const seat=(i,cls)=>{const p=g&&g.p[i];return h("div",{className:"tps "+cls+(p&&p.out?" out":"")+(g&&!g.over&&g.turn===i?" on":"")},h("i",null,i===1?"👨":"🧔"),h("span",null,"User_0"+i),p&&h("small",null,p.out?"PACKED":(p.seen?"SEEN":"BLIND")+" • Bet "+p.bet),p&&h("div",{className:"tpm"},p.c.map((c,k)=>card(c,g.reveal&&!p.out,k))))};
+const B=(t,c,on,dis)=>h("button",{type:"button",className:c,onClick:on,disabled:dis},t);
+return h("div",{className:"tp"},
+h("div",{className:"tph"},h("b",null,"🪙 "+balance.toLocaleString()),h("span",null,"TEEN PATTI ROYALE"),B("?","q",()=>setInfo(!info))),
+h("div",{className:"tpp"},"POT: "+(g?g.pot.toLocaleString():0)),
+info&&h("div",{className:"tpr"},["Ranking (high → low): Trail (A-A-A) > Pure Sequence (A-K-Q ♥) > Sequence > Color (K-8-3 ♥) > Pair > High Card.","A-K-Q is the top sequence, then A-2-3.","You choose the boot. Blind players bet half of seen players.","You can see your cards from your third turn. After seeing them you can call, not raise.","You win from each player at most what you put in yourself, minus a 13% table fee.","Side show: with 3 players, both seen. Lower hand packs; a tie packs the asker.","Show: when 2 players remain. A pot of 150 boots forces a show.","Demo coins only."].map(t=>h("p",{key:t},t))),
+h("div",{className:"tpt"},seat(1,"a"),seat(2,"b"),h("div",{className:"tps d"},h("i",null,"👩"),h("span",null,"Dealer")),
+h("div",{className:"tpmsg"+(g&&g.over?" big":"")},g?g.msg:h("img",{src:TP_LOGO,alt:"Teen Patti Royale"})),
+g&&h("div",{className:"tph3"},me.c.map((c,k)=>card(c,me.seen||g.over,k))),
+g&&h("div",{className:"tpme"},me.out?"PACKED":me.seen||g.over?name(me)+(me.seen?" (SEEN)":""):"BLIND")),
+!g||g.over?B(balance<boot?"Not enough coins":g?"NEW ROUND • Boot "+boot:"DEAL • Boot "+boot,"deal",deal,balance<boot):h(React.Fragment,null,
+!me.seen&&!me.out&&B(me.turns<2?"👁 SEE CARDS • after 2 bets":"👁 SEE CARDS","deal",()=>{me.seen=true;draw()},me.turns<2),
+h("div",{className:"tpa"},B("PACK","r",()=>{me.out=true;g.msg="You packed";next();draw()},!mine),B("SIDE SHOW","bl",()=>act(true),!side||balance<cost(me,g.lv)),B("SHOW","y",()=>act(false),!mine||!two||balance<cost(me,g.lv)),B("CHAAL "+cost(me,use),"o",chaal,!mine||balance<cost(me,use))),
+h("div",{className:"tpl"},TP_LV.map((v,i)=>B((v*(me.seen?2:1)).toLocaleString(),i===use?"sel":"",()=>setLv(i),!mine||i<g.lv||i>g.lv+(me.seen?0:1)))),
+mine&&balance<cost(me,g.lv)&&B("Coins low — free showdown","deal",()=>{show(me);draw()})));
+}
+
+
+/* ==========================================================================
+   START / চালু করা
+   ========================================================================== */
+TS99Kit.start({ game, component: TeenPatti });
+})();
+</script>

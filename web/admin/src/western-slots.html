@@ -1,0 +1,166 @@
+<!-- ts99-kit:1 game:western-slots -->
+<!--
+  TS99 গেমের কোড: Western Slots
+  ১) পুরোটা কপি করুন, বদলান (নিজে বা AI দিয়ে), আবার এই ঘরে পেস্ট করে "গেম বদলান" চাপুন।
+  ২) একদম প্রথম লাইনটা (ts99-kit) রাখতেই হবে। ওটা থাকলে React, শব্দ, কয়েন, বাজির ঘর নিজে থেকেই কাজ করে।
+
+  For an AI tool: this is one game as an HTML fragment. Return the complete fragment and keep the first line.
+  - It runs in a sandboxed iframe after a kit that provides window.TS99Kit (React 19, jsx, icons, soundFX, ...).
+    No import, no fetch, no outside scripts. Pictures: assets/img/... (already online) or data: URLs.
+  - Coins belong to the app. The component gets these props:
+      game, balance, soundEnabled, onToggleSound()
+      onReserveWager(bet) -> true/false      takes the bet at the start of a round (false: not enough coins)
+      onSettleRound({ wager, payout, outcome: "win" | "loss" | "push", detail })   ends that round, payout includes the bet
+      onCompleteInstantRound({ wager, payout, outcome, detail })                   both steps in one, for instant games
+      onRefundWager(bet)                     gives a bet back
+  - Smallest bet is 10, the largest is the player's balance.
+  - rtpx() gives the average return that the admin chose (Win rate page). Keep these calls, then the setting works here too.
+  - New styles: add a second <style> without attributes below the first ones; it wins over them.
+-->
+<style data-ts99="western-slots" data-before="history-book">
+.ws{position:relative;max-width:440px;margin:0 auto;padding:7px;border-radius:20px;border:3px solid #92591f;color:#fde9b0;text-align:center;background:linear-gradient(#7c4a63,#d98a4b 22%,#5a2e14 45%,#3b1d0c)}
+.ws-title{display:block;width:86%;margin:0 auto 6px;border-radius:8px;box-shadow:0 4px 10px #0007}
+.ws-board{display:flex;gap:4px}.ws-rail{display:flex;flex-direction:column;justify-content:space-between;padding:3px 2px;border:2px solid #b8862f;border-radius:8px;background:#4a2410}
+.ws-rail span{width:18px;height:18px;line-height:15px;border:2px solid #d9a441;border-radius:50%;font-size:10px;font-weight:800}.ws-rail span.on{background:#dc2626;box-shadow:0 0 8px 2px #fde047}
+.ws-reels{flex:1;display:grid;grid-template-columns:repeat(5,1fr);gap:3px;padding:4px;border:3px solid #b8862f;border-radius:10px;background:#6b6660}
+.ws-col{display:grid;gap:3px;overflow:hidden}.ws-cell{overflow:hidden;border:2px solid transparent;background:#3a1d0d}.ws-cell img{display:block;width:100%;aspect-ratio:1}
+.ws-col.is-spin img{animation:ws-roll .12s linear infinite;filter:blur(2px)}.ws-cell.is-win{border-color:#fde047;animation:ws-glow .5s ease-in-out infinite alternate}
+@keyframes ws-roll{from{transform:translateY(-70%)}to{transform:translateY(70%)}}@keyframes ws-glow{to{box-shadow:0 0 12px 3px #fbbf24;transform:scale(1.07)}}
+.ws-msg{margin-top:6px;padding:7px 4px;border:2px solid #b8862f;border-radius:8px;background:#4a2410;font-weight:800;font-size:13px}
+.ws-row{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:6px}.ws-box{display:grid;place-items:center;min-height:42px;border:2px solid #b8862f;border-radius:10px;background:#4a2410;font-weight:800;font-size:12px}
+.ws-step{display:flex;justify-content:space-between;padding:3px}.ws-step b{font-size:19px}.ws-step .ws-wood{width:40px;height:34px;font-size:11px}
+.ws-wood{min-height:38px;border:2px solid #d9a441;border-radius:9px;background:linear-gradient(#b45f14,#6b3208);font-weight:900;color:#fde9b0}.ws-wood[aria-pressed="true"]{background:#15803d;box-shadow:0 0 10px #fde047}
+.ws-big{height:68px;overflow:hidden;border-radius:12px}.ws-big img{width:100%;height:100%;object-fit:cover}.ws-spin{box-shadow:0 0 16px #22c55e}.ws-big:active{transform:scale(.95)}.ws button:disabled{opacity:.6}
+.ws-tools{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
+.ws-help{position:absolute;inset:0;z-index:20;overflow:auto;padding:14px;border-radius:17px;background:#2a1408fa;text-align:left;font-size:13px}.ws-help h3{text-align:center;font-weight:900;color:#fcd34d}.ws-help p{margin-top:7px}
+.ws-help table{width:100%;margin-top:8px;text-align:center}.ws-help td{padding:2px;border-top:1px solid #7c4a1d}.ws-help td:first-child{display:flex;align-items:center;gap:6px;text-align:left}.ws-help td img{width:28px;border-radius:6px}.ws-close{display:block;width:100%;margin-top:12px;text-align:center}
+@media (max-width:599.98px){.app-shell div:has(>.ws){padding:0;border:0;background:none;box-shadow:none}.app-shell div:has(>.ws)>.mb-4{display:none}}
+</style>
+<script>
+(function () {
+"use strict";
+if (!window.TS99Kit) { document.body.textContent = "অ্যাপ আপডেট করুন / Please update the app"; return; }
+const { React, jsx, jsxs, soundFX, usePending, rpL } = TS99Kit;
+
+/* ==========================================================================
+   SETTINGS / সেটিং: নাম, লেখা, শুরুর বাজি
+   ========================================================================== */
+const game = {
+	"id": "western-slots",
+	"name": "Western Slots",
+	"category": "slots",
+	"categoryLabel": "Slots",
+	"tagline": "9 paylines, Sheriff Wild and Dynamite free spins",
+	"instructions": "Set your virtual coins and press Spin.",
+	"rules": [
+		"Match 3, 4 or 5 symbols from left to right on 9 paylines.",
+		"3+ Dynamite gives 10 free spins with 3x wins."
+	],
+	"accentFrom": "#78350F",
+	"accentTo": "#F59E0B",
+	"glowColor": "#F59E0B",
+	"defaultWager": 100,
+	"minWager": 10,
+	"maxWager": 1000000000
+};
+
+/* ==========================================================================
+   SHARED PARTS / অন্য গেমেও আছে এমন অংশের কপি (বদলালে শুধু এই গেম বদলাবে)
+   ========================================================================== */
+var RTP_OFF = { target: () => null, pick: (id, gen) => gen(), streak: (id, gen) => gen(), flag: () => 0, step: () => null, open: () => null, war: () => null, leave: (id, x) => x, boxOffer: () => .97, free: () => 0, text: (id, s) => s, note: () => null };
+
+var rtpx = () => window.TS99RTP || RTP_OFF, rtpOr = (id, x) => rtpx().target(id) ?? x;
+
+/* paid coins are always rounded down */
+var rpCoins = (x) => Math.floor(x + 1e-6);
+
+
+/* ==========================================================================
+   THIS GAME / এই গেমের নিজের কোড
+   ========================================================================== */
+var WS_SYMS = ["assets/img/39902eaf26f4.jpg", "assets/img/bdcde3f3f696.jpg", "assets/img/997528b91009.jpg", "assets/img/2eaa05fc6a86.jpg", "assets/img/52c80d908f91.jpg", "assets/img/ac5d59ac9e84.jpg", "assets/img/1b27b10c0970.jpg", "assets/img/9d7d7ac03cbb.jpg"];
+
+var WS_ART = {"title": "assets/img/fb5eacf59dea.jpg", "coins": "assets/img/5c873e71499f.jpg", "play": "assets/img/dbadb0dfad7b.jpg"};
+
+var WesternSlotsGame = ({ game, balance, onCompleteInstantRound }) => {
+	const h = React.createElement, R = React;
+	const PAY = [[10, 50, 500], [5, 20, 100], [3, 15, 50], [2, 10, 30], [1.5, 6, 20], [1.2, 4, 15], [1, 3, 10], [1, 2, 8]];
+	const WEIGHT = [3, 80, 90, 100, 110, 115, 120, 13];
+	const LINES = [[1,1,1,1,1],[0,0,0,0,0],[2,2,2,2,2],[0,1,2,1,0],[2,1,0,1,2],[0,0,1,2,2],[2,2,1,0,0],[1,0,0,0,1],[1,2,2,2,1]];
+	const pickSym = () => { const sum = WEIGHT.reduce((a, b) => a + b), a = new Uint32Array(1); do crypto.getRandomValues(a); while (a[0] >= 4294967296 - 4294967296 % sum); let n = a[0] % sum; return WEIGHT.findIndex((w) => (n -= w) < 0); };
+	const load = () => { try { return JSON.parse(localStorage.getItem("rp_western_free")) || { n: 0, bet: 0 }; } catch (e) { return { n: 0, bet: 0 }; } };
+	const [free, setFree] = R.useState(load);
+	const [grid, setGrid] = R.useState([6, 3, 1, 3, 0, 2, 3, 3, 4, 5, 3, 7, 5, 4, 6]), [spin, setSpin] = R.useState(5), [win, setWin] = R.useState([]), [lines, setLines] = R.useState([]);
+	const [stake, setStake] = R.useState(game.defaultWager), ts99b41 = window.ts99Bet && window.ts99Bet(stake, setStake, 10, 1e9), [msg, setMsg] = R.useState('CLICK "SPIN" TO START THE GAME');
+	const [auto, setAuto] = R.useState(false), [turbo, setTurbo] = R.useState(false), [mute, setMute] = R.useState(false), [help, setHelp] = R.useState(false);
+	usePending("western", () => pending.current && { game: game.id, ...pending.current.round });
+	const busy = spin < 5, locked = busy || free.n > 0, bet = free.n > 0 ? free.bet : stake, timers = R.useRef([]), pending = R.useRef(null);
+	const settle = () => { const x = pending.current; if (!x) return; pending.current = null; setFree(x.free); onCompleteInstantRound(x.round); };
+	const play = () => {
+		if (busy) return;
+		const isFree = free.n > 0;
+		if (!isFree && balance < bet) { setAuto(false); setMsg("NOT ENOUGH COINS"); return; }
+		const draw = () => {
+		const g = Array.from({ length: 15 }, pickSym), cells = [], hits = []; let mult = 0;
+		LINES.forEach((line, li) => {
+			const at = line.map((row, c) => row * 5 + c), v = at.map((i) => g[i]);
+			let best = 0, len = 0, n = 0; while (n < 5 && v[n] === 0) n++;
+			if (n >= 3) { best = PAY[0][n - 3]; len = n; }
+			const base = v.find((x) => x !== 0);
+			if (base !== undefined && base !== 7) { let m = 0; while (m < 5 && (v[m] === 0 || v[m] === base)) m++; if (m >= 3 && PAY[base][m - 3] > best) { best = PAY[base][m - 3]; len = m; } }
+			if (best) { mult += best; hits.push(li + 1); cells.push(...at.slice(0, len)); }
+		});
+		const tnt = g.filter((x) => x === 7).length;
+		if (tnt >= 3) { mult += PAY[7][Math.min(tnt, 5) - 3]; g.forEach((x, i) => x === 7 && cells.push(i)); }
+		return { g, cells, hits, mult, tnt };
+		};
+		const { g, cells, hits, mult, tnt } = isFree ? draw() : rtpx().pick("western-slots", draw, (r) => Math.min(1000, r.mult) + (r.tnt >= 3 ? rtpx().free("western-slots") : 0));
+		const total = rpCoins(bet * Math.min(1000, mult * (isFree ? 3 : 1)));
+		const next = { n: free.n - (isFree ? 1 : 0) + (tnt >= 3 ? 10 : 0), bet };
+		pending.current = { free: next, round: { wager: isFree ? 0 : bet, payout: total, outcome: total ? "win" : "loss", detail: (isFree ? "Free spin: " : "") + (total ? `won ${total}` : "no winning line") } };
+		try { localStorage.setItem("rp_western_free", JSON.stringify(next)); } catch (e) {}
+		setSpin(0); setWin([]); setLines([]); setMsg("SPINNING..."); if (!mute) soundFX.tick();
+		timers.current = [0, 1, 2, 3, 4].map((c) => window.setTimeout(() => {
+			setGrid((old) => old.map((x, i) => i % 5 === c ? g[i] : x)); setSpin(c + 1); if (!mute) soundFX.click();
+			if (c === 4) { setWin(cells); setLines(hits); setMsg(tnt >= 3 ? `10 FREE SPINS! ${total ? "WIN " + total.toLocaleString() : ""}` : total ? `WIN ${total.toLocaleString()} COINS!` : "NO WIN · SPIN AGAIN"); settle(); }
+		}, turbo ? 200 + c * 70 : 600 + c * 250));
+	};
+	R.useEffect(() => () => { timers.current.forEach(window.clearTimeout); settle(); }, []);
+	R.useEffect(() => { if (!auto || busy) return; const t = window.setTimeout(play, turbo ? 500 : 1100); return () => window.clearTimeout(t); }, [auto, busy, balance, stake, free.n]);
+	const stakes = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000];
+	const step = (d) => { soundFX.click(); setStake(stakes[Math.max(0, Math.min(stakes.length - 1, stakes.indexOf(stake) + d))]); };
+	const img = (src, cls) => h("img", { src, alt: "", className: cls });
+	const btn = (label, cls, onClick, child, extra) => h("button", { type: "button", "aria-label": label, className: cls, onClick, ...extra }, child);
+	const names = ["Sheriff (Wild)", "Outlaw Bandit", "Bull Skull", "Money Bag", "Wagon", "Horseshoe", "Whiskey", "Dynamite"];
+	return h("div", { className: "ws" },
+		img(WS_ART.title, "ws-title"),
+		h("div", { className: "ws-board" },
+			h("div", { className: "ws-rail" }, [2, 6, 4, 9, 1, 8, 5, 7, 3].map((n) => h("span", { key: n, className: lines.includes(n) ? "on" : "" }, n))),
+			h("div", { className: "ws-reels" }, [0, 1, 2, 3, 4].map((c) => h("div", { key: c, className: "ws-col" + (spin <= c ? " is-spin" : "") },
+				[0, 1, 2].map((r) => h("div", { key: r, className: "ws-cell" + (win.includes(r * 5 + c) ? " is-win" : "") }, img(WS_SYMS[spin <= c ? (r * 3 + c) % 8 : grid[r * 5 + c]]))))))),
+		h("div", { className: "ws-msg", role: "status" }, msg),
+		h("div", { className: "ws-row" },
+			h("div", { className: "ws-box" }, free.n > 0 ? `FREE SPINS: ${free.n} · x3` : "TOTAL STAKE (COINS)"),
+			h("div", { className: "ws-box ws-step" }, btn("Less", "ws-wood", () => step(-1), "◀◀", { disabled: locked }), h("b", null, bet.toLocaleString()), btn("More", "ws-wood", () => step(1), "▶▶", { disabled: locked }))),
+		h("div", { className: "ws-row" },
+			btn("Max bet", "ws-big", () => { soundFX.click(); setStake(Math.max(...stakes.filter((v) => v <= Math.max(10, balance)))); }, img(WS_ART.coins), { disabled: locked }),
+			btn("Spin", "ws-big ws-spin", play, img(WS_ART.play), { disabled: busy })),
+		h("div", { className: "ws-tools" },
+			btn("Rules", "ws-wood", () => setHelp(true), "ℹ"),
+			btn("Sound", "ws-wood", () => setMute(!mute), mute ? "🔇" : "🔊"),
+			btn("Auto spin", "ws-wood", () => setAuto(!auto), auto ? "■" : "🔄", { "aria-pressed": auto }),
+			btn("Turbo", "ws-wood", () => setTurbo(!turbo), "⚡ TURBO", { "aria-pressed": turbo })),
+		help && h("div", { className: "ws-help", role: "dialog" },
+			h("h3", null, "GAME RULES & PAYOUT LOGIC"), h("p", null, rpL("গেমের নিয়মাবলী ও পয়েন্ট বৃদ্ধির লজিক", "Game rules and how wins grow")),
+			rpL(["1. ◀ ▶ বাটনে বেট ঠিক করুন (10 থেকে 5,000 কয়েন)।", "2. সবুজ SPIN চেপে 5x3 রিল ঘোরান।", "3. 9টি পেলাইনে বাম থেকে 3, 4 বা 5টি একই চিহ্ন মিললে জয়।", "4. Sheriff ওয়াইল্ড: Dynamite ছাড়া অন্য চিহ্নের জায়গা নেয়।", "5. যেকোনো জায়গায় 3+ Dynamite পড়লে 10টি ফ্রি স্পিন, জয় 3x।", "6. সব লাইনের জয় যোগ হয়। জয় = বেট × মাল্টিপ্লায়ার। সর্বোচ্চ 1000x।"], ["1. Set your bet with ◀ ▶ (10 to 5,000 coins).", "2. Press the green SPIN to spin the 5x3 reels.", "3. On 9 paylines, 3, 4 or 5 matching symbols from the left win.", "4. Sheriff is wild: it replaces every symbol except Dynamite.", "5. 3 or more Dynamite anywhere give 10 free spins with 3x wins.", "6. Wins on all lines add up. The most one spin can pay is 1000x."]).map((t) => h("p", { key: t }, t)),
+			h("table", null, h("tbody", null, h("tr", null, ["", "3", "4", "5"].map((t) => h("th", { key: t }, t))), PAY.map((row, n) => h("tr", { key: n }, h("td", null, img(WS_SYMS[n]), names[n]), row.map((m, i) => h("td", { key: i }, "x" + m)))))),
+			btn("Close", "ws-wood ws-close", () => setHelp(false), rpL("খেলায় ফিরে যান", "Back to game"))));
+};
+
+
+/* ==========================================================================
+   START / চালু করা
+   ========================================================================== */
+TS99Kit.start({ game, component: WesternSlotsGame });
+})();
+</script>

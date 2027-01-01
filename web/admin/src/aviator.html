@@ -1,0 +1,1324 @@
+<!-- ts99-kit:1 game:aviator -->
+<!--
+  TS99 গেমের কোড: Aviator
+  ১) পুরোটা কপি করুন, বদলান (নিজে বা AI দিয়ে), আবার এই ঘরে পেস্ট করে "গেম বদলান" চাপুন।
+  ২) একদম প্রথম লাইনটা (ts99-kit) রাখতেই হবে। ওটা থাকলে React, শব্দ, কয়েন, বাজির ঘর নিজে থেকেই কাজ করে।
+
+  For an AI tool: this is one game as an HTML fragment. Return the complete fragment and keep the first line.
+  - It runs in a sandboxed iframe after a kit that provides window.TS99Kit (React 19, jsx, icons, soundFX, ...).
+    No import, no fetch, no outside scripts. Pictures: assets/img/... (already online) or data: URLs.
+  - Coins belong to the app. The component gets these props:
+      game, balance, soundEnabled, onToggleSound()
+      onReserveWager(bet) -> true/false      takes the bet at the start of a round (false: not enough coins)
+      onSettleRound({ wager, payout, outcome: "win" | "loss" | "push", detail })   ends that round, payout includes the bet
+      onCompleteInstantRound({ wager, payout, outcome, detail })                   both steps in one, for instant games
+      onRefundWager(bet)                     gives a bet back
+  - Smallest bet is 10, the largest is the player's balance.
+  - rtpx() gives the average return that the admin chose (Win rate page). Keep these calls, then the setting works here too.
+  - New styles: add a second <style> without attributes below the first ones; it wins over them.
+-->
+<style data-ts99="aviator-one-screen" data-before="live-game-dp">
+/* Phones: Aviator plane + both bet panels on one screen */
+@media (max-width:599.98px){
+ main:has(.avi-root),.app-shell main:has(.avi-root){padding-top:8px}
+ .app-shell:has(.avi-root) .game-top{padding:6px 8px}
+ .app-shell:has(.avi-root) .space-y-6>:not([hidden])~:not([hidden]){margin-top:8px}
+ .app-shell .avi-root .avi-main{display:flex;flex-direction:column;padding:6px;gap:8px}
+ .app-shell .avi-root .avi-section{gap:6px}
+ .app-shell .avi-root .avi-hist{min-height:24px}
+ .app-shell .avi-root .avi-hist button{padding:2px 8px;font-size:12px}
+ .app-shell .avi-root .avi-stage{height:clamp(130px,calc(calc(var(--vh,1vh)*100) - 385px),340px);min-height:0}
+ @supports (height:calc(var(--vh,1vh)*100)){.app-shell .avi-root .avi-stage{height:clamp(130px,calc(calc(var(--vh,1vh)*100) - 385px),340px)}}
+ .app-shell .avi-root .avi-big{font-size:40px}
+ .app-shell .avi-root .avi-panels{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+ .app-shell .avi-root .avi-panels .avi-card{padding:6px;min-width:0;display:flex;flex-direction:column;gap:5px}
+ .app-shell .avi-root .avi-panels .avi-row{display:flex;flex-wrap:nowrap;align-items:center;gap:4px;margin:0;min-width:0;font-size:12px}
+ .app-shell .avi-root .avi-panels .avi-row button{flex:1 1 0;min-width:0;min-height:30px;padding:2px;font-size:13px}
+ .app-shell .avi-root .avi-panels .avi-row input[type=number],.app-shell .avi-root .avi-panels .avi-row input[type=text]{flex:1 1 0;width:100%;min-width:0;padding:3px 4px;text-align:center}
+ .app-shell .avi-root .avi-panels .avi-row label{display:flex;align-items:center;gap:3px;white-space:nowrap}
+ .app-shell .avi-root .avi-panels .avi-go{width:100%;min-height:52px;margin:auto 0 0;padding:4px;font-size:14px;line-height:1.25}
+}
+</style>
+<script>
+(function () {
+"use strict";
+if (!window.TS99Kit) { document.body.textContent = "অ্যাপ আপডেট করুন / Please update the app"; return; }
+const { React, jsx, jsxs, usePending, rpL } = TS99Kit;
+
+/* ==========================================================================
+   SETTINGS / সেটিং: নাম, লেখা, শুরুর বাজি
+   ========================================================================== */
+const game = {
+	"id": "aviator",
+	"name": "Aviator",
+	"category": "crash",
+	"categoryLabel": "Crash & Arcade",
+	"tagline": "Soar above the clouds and cash out before takeoff ends",
+	"instructions": "Select your virtual stake, launch the crimson aircraft, and press Cash Out before the plane flies away.",
+	"rules": [
+		"Multiplier begins at 1.00x and climbs exponentially as altitude rises.",
+		"Each flight has a randomly generated fly-away crash point.",
+		"Cash out before the fly-away to collect Stake × Live Multiplier in virtual coins.",
+		"Optional Auto Cash-Out lets you lock a target multiplier automatically."
+	],
+	"accentFrom": "#E11D48",
+	"accentTo": "#DB9A34",
+	"glowColor": "#DB9A34",
+	"defaultWager": 250,
+	"minWager": 10,
+	"maxWager": 1000000000
+};
+
+/* ==========================================================================
+   SHARED PARTS / অন্য গেমেও আছে এমন অংশের কপি (বদলালে শুধু এই গেম বদলাবে)
+   ========================================================================== */
+var RTP_OFF = { target: () => null, pick: (id, gen) => gen(), streak: (id, gen) => gen(), flag: () => 0, step: () => null, open: () => null, war: () => null, leave: (id, x) => x, boxOffer: () => .97, free: () => 0, text: (id, s) => s, note: () => null };
+
+var rtpx = () => window.TS99RTP || RTP_OFF, rtpOr = (id, x) => rtpx().target(id) ?? x;
+
+/* paid coins are always rounded down */
+var rpCoins = (x) => Math.floor(x + 1e-6);
+
+function sha256(str) {
+	const rot = (x, n) => x >>> n | x << 32 - n;
+	const K = [];
+	const H = [];
+	for (let n = 2, i = 0; i < 64; n++) {
+		let p = true;
+		for (let d = 2; d * d <= n; d++) if (n % d === 0) {
+			p = false;
+			break;
+		}
+		if (p) {
+			if (i < 8) H[i] = Math.sqrt(n) % 1 * 2 ** 32 | 0;
+			K[i++] = Math.cbrt(n) % 1 * 2 ** 32 | 0;
+		}
+	}
+	const b = [...new TextEncoder().encode(str)];
+	const len = b.length * 8;
+	b.push(128);
+	while (b.length % 64 !== 56) b.push(0);
+	for (let i = 7; i >= 0; i--) b.push(Math.floor(len / 2 ** (i * 8)) & 255);
+	for (let o = 0; o < b.length; o += 64) {
+		const w = [];
+		for (let i = 0; i < 64; i++) w[i] = i < 16 ? b[o + 4 * i] << 24 | b[o + 4 * i + 1] << 16 | b[o + 4 * i + 2] << 8 | b[o + 4 * i + 3] : (rot(w[i - 2], 17) ^ rot(w[i - 2], 19) ^ w[i - 2] >>> 10) + w[i - 7] + (rot(w[i - 15], 7) ^ rot(w[i - 15], 18) ^ w[i - 15] >>> 3) + w[i - 16] | 0;
+		let [a, c, d, e, f, g, h, j] = H;
+		for (let i = 0; i < 64; i++) {
+			const x = j + (rot(f, 6) ^ rot(f, 11) ^ rot(f, 25)) + (f & g ^ ~f & h) + K[i] + w[i] | 0;
+			const y = (rot(a, 2) ^ rot(a, 13) ^ rot(a, 22)) + (a & c ^ a & d ^ c & d) | 0;
+			j = h;
+			h = g;
+			g = f;
+			f = e + x | 0;
+			e = d;
+			d = c;
+			c = a;
+			a = x + y | 0;
+		}
+		[
+			a,
+			c,
+			d,
+			e,
+			f,
+			g,
+			h,
+			j
+		].forEach((v, i) => {
+			H[i] = H[i] + v | 0;
+		});
+	}
+	return H.map((v) => (v >>> 0).toString(16).padStart(8, "0")).join("");
+}
+
+function createRandomHex16() {
+	const bytes = new Uint8Array(16);
+	if (typeof crypto !== "undefined" && crypto.getRandomValues) crypto.getRandomValues(bytes);
+	else for (let i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256);
+	return Array.from(bytes, (x) => x.toString(16).padStart(2, "0")).join("");
+}
+
+
+/* ==========================================================================
+   THIS GAME / এই গেমের নিজের কোড
+   ========================================================================== */
+var DICT = {
+	bn: {
+		refill: "রিফিল",
+		fair: "ফেয়ারনেস",
+		all: "সব বেট",
+		mine: "আমার বেট",
+		top: "সেরা জয়",
+		bet: "বেট করুন",
+		next: "পরের রাউন্ডে বেট",
+		cancel: "বাতিল করুন",
+		cash: "ক্যাশআউট",
+		autobet: "অটো বেট",
+		autocash: "অটো ক্যাশআউট",
+		wait: "পরের ফ্লাইট আসছে",
+		crash: "উড়ে গেছে!",
+		low: "ব্যালেন্স যথেষ্ট নয়",
+		won: "আপনি জিতেছেন",
+		client: "ক্লায়েন্ট সিড",
+		verify: "যেকোনো রাউন্ড যাচাই করুন",
+		check: "যাচাই",
+		close: "বন্ধ",
+		hash: "পরের/চলতি রাউন্ডের সার্ভার সিড হ্যাশ",
+		user: "প্লেয়ার",
+		amt: "বেট",
+		win: "জয়",
+		empty: "এখনো কিছু নেই। একটি বেট করুন।",
+		you: "আপনি",
+		refillOk: "+১০,০০০ ফ্রি ভার্চুয়াল কয়েন যোগ হয়েছে",
+		refillFull: "আপনার ব্যালেন্স যথেষ্ট আছে (৫,০০০ এর নিচে হলে রিফিল হবে)"
+	},
+	en: {
+		refill: "Refill",
+		fair: "Fairness",
+		all: "All bets",
+		mine: "My bets",
+		top: "Top wins",
+		bet: "Place bet",
+		next: "Bet next round",
+		cancel: "Cancel",
+		cash: "Cash out",
+		autobet: "Auto bet",
+		autocash: "Auto cashout",
+		wait: "Next flight soon",
+		crash: "Flew away!",
+		low: "Not enough balance",
+		won: "You won",
+		client: "Client seed",
+		verify: "Verify any round",
+		check: "Verify",
+		close: "Close",
+		hash: "Server seed hash for this/next round",
+		user: "Player",
+		amt: "Bet",
+		win: "Win",
+		empty: "Nothing yet. Place a bet.",
+		you: "You",
+		refillOk: "+10,000 free virtual coins added",
+		refillFull: "Balance is already sufficient (free refill activates below 5,000)"
+	}
+};
+
+var BOT_NAMES = [
+	"Rafi",
+	"Mitu",
+	"Sakib",
+	"Nila",
+	"Arif",
+	"Tuli",
+	"Jony",
+	"Priya",
+	"Hasan",
+	"Riya",
+	"Emon",
+	"Sumi",
+	"Tanvir",
+	"Mim",
+	"Rakib",
+	"Sadia",
+	"Nayeem",
+	"Lamia",
+	"Shuvo",
+	"Anika"
+];
+
+var BOT_STAKES = [
+	10,
+	20,
+	50,
+	100,
+	200,
+	250,
+	500,
+	1e3
+];
+
+var QUICK_CHIPS = [
+	10,
+	50,
+	100,
+	500
+];
+
+var META_STORAGE_KEY = "royal_play_aviator_cinema_v1";
+
+var JET_SVG_DATA_URI = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="240" viewBox="0 0 300 120"><defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8eef5"/><stop offset=".35" stop-color="#9aa8b8"/><stop offset=".55" stop-color="#58677a"/><stop offset=".8" stop-color="#2b3545"/><stop offset="1" stop-color="#8a6a68"/></linearGradient><linearGradient id="w" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#8d9bac"/><stop offset=".5" stop-color="#465366"/><stop offset="1" stop-color="#1c2431"/></linearGradient><linearGradient id="r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0344f"/><stop offset="1" stop-color="#5c0718"/></linearGradient><linearGradient id="c" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset=".3" stop-color="#e8a23c"/><stop offset=".65" stop-color="#5a2c1c"/><stop offset="1" stop-color="#141a2c"/></linearGradient><linearGradient id="n" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d6f68"/><stop offset=".5" stop-color="#2a2628"/><stop offset="1" stop-color="#0e0d10"/></linearGradient></defs><path d="M92 52 L70 40 L90 39 L134 53Z" fill="#2a3342"/><path d="M52 55 L42 14 L62 13 L106 54Z" fill="url(#w)"/><path d="M45 26 L42 14 L62 13 L73 26Z" fill="url(#r)"/><path d="M50 30 L66 52 M62 13 L104 53" stroke="#c9d4e0" stroke-width=".6" fill="none"/><path d="M24 55 L44 53 L46 75 L24 73 L18 69 L22 64 L18 59Z" fill="url(#n)"/><path d="M28 55V73 M33 54V74 M38 54V74" stroke="#a89488" stroke-width=".7"/><path d="M40 53 C70 49 105 50 138 48 C160 36 188 37 204 47 C232 50 262 58 292 67 C265 72 236 77 200 78 C150 82 90 80 44 75Z" fill="url(#b)"/><path d="M262 60 C274 62 284 65 292 67 C283 69 272 71 262 72 C266 68 266 64 262 60Z" fill="#232b38"/><path d="M148 48 C162 34 190 36 206 49 C188 55 166 55 148 48Z" fill="url(#c)" stroke="#1a2130" stroke-width="1.4"/><path d="M158 44 C167 38 182 38 190 42" stroke="#fff" stroke-width="1.6" fill="none" opacity=".85"/><path d="M179 37 L183 53" stroke="#1a2130" stroke-width="1.2"/><path d="M150 62 L188 60 L180 80 L144 79Z" fill="#1b2330"/><path d="M152 64 L186 62" stroke="#b9c6d4" stroke-width="1.3"/><path d="M45 66 C110 70 200 68 280 67" stroke="#d6283f" stroke-width="2.4" fill="none"/><path d="M62 54V77 M96 52V79 M126 51V80 M214 50V77 M240 56V75 M70 60H140 M196 58H250" stroke="#131a26" stroke-width=".55" opacity=".7"/><path d="M70 51 C105 49 120 49 138 48 M208 49 C232 52 260 59 286 66" stroke="#fff" stroke-width=".9" fill="none" opacity=".8"/><path d="M50 72 L16 85 L24 90 L90 77Z" fill="url(#w)" stroke="#aab8c8" stroke-width=".5"/><path d="M92 70 L152 70 L96 108 L74 110 L80 98Z" fill="url(#w)"/><path d="M152 70 L96 108" stroke="#d3dee9" stroke-width="1"/><path d="M96 108 L74 110 L77 104 L103 102Z" fill="url(#r)"/><path d="M94 96 L118 82 M84 97 L120 74" stroke="#0f1520" stroke-width=".6"/><rect x="92" y="94" width="50" height="6" rx="3" fill="url(#b)"/><path d="M142 94 Q152 97 142 100Z" fill="#c22a3e"/><path d="M92 94 L86 89 L98 94Z M92 100 L86 105 L98 100Z" fill="#3a4556"/><circle cx="118" cy="62" r="7" fill="none" stroke="#d6283f" stroke-width="1.6"/><path d="M118 57 L122 65 H114Z" fill="#d6283f"/><circle cx="103" cy="107" r="1.8" fill="#6dff9a"/><circle cx="46" cy="14" r="1.8" fill="#ff5a5a"/></svg>`);
+
+function fmt(n) {
+	return n.toLocaleString("en-US", {
+		minimumFractionDigits: 2,
+		maximumFractionDigits: 2
+	});
+}
+
+function pillColor(p) {
+	return p < 2 ? "#2374d9" : p < 10 ? "#7a4fe0" : "#d9731a";
+}
+
+function crashPoint(s, c, n, rate) {
+	const r = parseInt(sha256(`${s}:${c}:${n}`).slice(0, 13), 16) / 2 ** 52;
+	return Math.max(1, Math.floor((rate ? Math.round(rate * 1e4) / 100 : 97) / (1 - r)) / 100);
+}
+
+function loadMeta() {
+	const fallback = {
+		lang: "bn",
+		client: "player-" + Math.random().toString(36).slice(2, 8),
+		nonce: 0,
+		hist: [],
+		mine: []
+	};
+	try {
+		const raw = localStorage.getItem(META_STORAGE_KEY);
+		if (!raw) return fallback;
+		const parsed = JSON.parse(raw);
+		return {
+			lang: parsed.lang === "en" ? "en" : "bn",
+			client: typeof parsed.client === "string" && parsed.client.trim() ? parsed.client : fallback.client,
+			nonce: typeof parsed.nonce === "number" && Number.isFinite(parsed.nonce) ? parsed.nonce : 0,
+			hist: Array.isArray(parsed.hist) ? parsed.hist.slice(0, 20) : [],
+			mine: Array.isArray(parsed.mine) ? parsed.mine.slice(0, 50) : []
+		};
+	} catch {
+		return fallback;
+	}
+}
+
+var AviatorCinemaGame = ({ balance, soundEnabled, onReserveWager, onRefundWager, onSettleRound, onFreeRefill }) => {
+	const initialMeta = React.useRef(loadMeta());
+	const [lang] = React.useState(() => rpL("bn", "en"));
+	const [tab, setTab] = React.useState("all");
+	const [hist, setHist] = React.useState(initialMeta.current.hist);
+	const [boardRows, setBoardRows] = React.useState([]);
+	const [toastMsg, setToastMsg] = React.useState(null);
+	const [slotInputs, setSlotInputs] = React.useState([{
+		amt: 10,
+		auto: false,
+		ac: false,
+		at: 2
+	}, {
+		amt: 10,
+		auto: false,
+		ac: false,
+		at: 2
+	}]);
+	const [fairOpen, setFairOpen] = React.useState(false);
+	const [clientSeed, setClientSeed] = React.useState(initialMeta.current.client);
+	const [serverHash, setServerHash] = React.useState("");
+	const [verifyS, setVerifyS] = React.useState("");
+	const [verifyC, setVerifyC] = React.useState("");
+	const [verifyN, setVerifyN] = React.useState("");
+	const [verifyResult, setVerifyResult] = React.useState("");
+	const canvasRef = React.useRef(null);
+	const bigRef = React.useRef(null);
+	const msgRef = React.useRef(null);
+	const barWrapRef = React.useRef(null);
+	const barFillRef = React.useRef(null);
+	const btnRefs = React.useRef([null, null]);
+	const propsRef = React.useRef({
+		balance,
+		soundEnabled,
+		onReserveWager,
+		onRefundWager,
+		onSettleRound,
+		onFreeRefill
+	});
+	propsRef.current = {
+		balance,
+		soundEnabled,
+		onReserveWager,
+		onRefundWager,
+		onSettleRound,
+		onFreeRefill
+	};
+	const langRef = React.useRef(lang);
+	langRef.current = lang;
+	const tabRef = React.useRef(tab);
+	tabRef.current = tab;
+	const fairOpenRef = React.useRef(fairOpen);
+	fairOpenRef.current = fairOpen;
+	const toastTimerRef = React.useRef(null);
+	const engineRef = React.useRef({
+		phase: "wait",
+		start: performance.now(),
+		flyAt: 0,
+		crash: 2,
+		mult: 1,
+		seed: "",
+		cur: {
+			s: "",
+			c: initialMeta.current.client,
+			n: initialMeta.current.nonce
+		},
+		client: initialMeta.current.client,
+		nonce: initialMeta.current.nonce,
+		hist: initialMeta.current.hist,
+		mine: initialMeta.current.mine,
+		bots: [],
+		slots: [{
+			amt: 10,
+			stake: 0,
+			state: "idle",
+			auto: false,
+			ac: false,
+			at: 2,
+			won: 0,
+			m: 0
+		}, {
+			amt: 10,
+			stake: 0,
+			state: "idle",
+			auto: false,
+			ac: false,
+			at: 2,
+			won: 0,
+			m: 0
+		}],
+		dirty: true,
+		lastBoardFlush: 0
+	});
+	usePending("aviator", () => {
+		const eng = engineRef.current;
+		return eng.slots.filter((s) => s.stake > 0 && (s.state === "active" || s.state === "queued")).map((s) => {
+			if (s.state === "queued" || eng.phase !== "fly") return { game: "aviator", wager: s.stake, payout: s.stake, paid: true, refund: true };
+			const m = Math.max(1, Math.floor(Math.min(eng.mult, eng.crash) * 100) / 100);
+			return { game: "aviator", wager: s.stake, payout: rpCoins(s.stake * m), detail: `Left at ${m.toFixed(2)}x`, paid: true };
+		});
+	});
+	const audioRef = React.useRef({
+		ac: null,
+		osc: null,
+		gain: null
+	});
+	const t = React.useCallback((k, overrideLang) => {
+		return DICT[overrideLang ?? langRef.current][k] ?? k;
+	}, []);
+	const showToast = React.useCallback((message) => {
+		setToastMsg(message);
+		if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+		toastTimerRef.current = window.setTimeout(() => {
+			setToastMsg(null);
+			toastTimerRef.current = null;
+		}, 2e3);
+	}, []);
+	const saveMeta = React.useCallback(() => {
+		const eng = engineRef.current;
+		try {
+			const payload = {
+				lang: langRef.current,
+				client: eng.client,
+				nonce: eng.nonce,
+				hist: eng.hist.slice(0, 20),
+				mine: eng.mine.slice(0, 50)
+			};
+			localStorage.setItem(META_STORAGE_KEY, JSON.stringify(payload));
+		} catch {}
+	}, []);
+	const unlockAudio = React.useCallback(() => {
+		if (typeof window === "undefined") return;
+		const AudioCtx = window.AudioContext || window.webkitAudioContext;
+		if (!AudioCtx) return;
+		if (!audioRef.current.ac) audioRef.current.ac = new AudioCtx();
+		if (audioRef.current.ac.state === "suspended") audioRef.current.ac.resume().catch(() => {});
+	}, []);
+	const playTone = React.useCallback((f, d, type = "sine", to = f) => {
+		if (!propsRef.current.soundEnabled) return;
+		if (window.ts99Sound) return window.ts99Sound.tone(f, d, type, to);
+		if (!audioRef.current.ac) return;
+		try {
+			const ac = audioRef.current.ac;
+			const o = ac.createOscillator();
+			const g = ac.createGain();
+			const n = ac.currentTime;
+			o.type = type;
+			o.frequency.setValueAtTime(f, n);
+			o.frequency.exponentialRampToValueAtTime(Math.max(1, to), n + d);
+			g.gain.setValueAtTime(.12, n);
+			g.gain.exponentialRampToValueAtTime(.001, n + d);
+			o.connect(g).connect(ac.destination);
+			o.start();
+			o.stop(n + d);
+		} catch {}
+	}, []);
+	const setEngineHum = React.useCallback((on) => {
+		if (audioRef.current.osc) {
+			try {
+				audioRef.current.osc.stop();
+				audioRef.current.osc.disconnect();
+			} catch {}
+			audioRef.current.osc = null;
+			audioRef.current.gain = null;
+		}
+		if (window.ts99Sound) return window.ts99Sound.engine(on && propsRef.current.soundEnabled);
+		if (!on || !propsRef.current.soundEnabled || !audioRef.current.ac) return;
+		try {
+			const ac = audioRef.current.ac;
+			const osc = ac.createOscillator();
+			const gain = ac.createGain();
+			osc.type = "triangle";
+			osc.frequency.value = 90;
+			gain.gain.value = .05;
+			osc.connect(gain).connect(ac.destination);
+			osc.start();
+			audioRef.current.osc = osc;
+			audioRef.current.gain = gain;
+		} catch {}
+	}, []);
+	React.useEffect(() => {
+		if (!soundEnabled) setEngineHum(false);
+		else if (engineRef.current.phase === "fly") {
+			unlockAudio();
+			setEngineHum(true);
+		}
+	}, [
+		soundEnabled,
+		setEngineHum,
+		unlockAudio
+	]);
+	const flushBoard = React.useCallback(() => {
+		const eng = engineRef.current;
+		const currentTab = tabRef.current;
+		const youLabel = DICT[langRef.current].you;
+		let rows;
+		if (currentTab === "all") {
+			const me = eng.slots.filter((s) => s.state === "active" || s.state === "done").map((s) => ({
+				user: youLabel,
+				amt: s.stake,
+				multText: s.state === "done" && s.won > 0 ? `${s.m.toFixed(2)}x` : "–",
+				win: s.state === "done" ? s.won : 0
+			}));
+			const bots = eng.bots.map((b) => ({
+				user: b.u,
+				amt: b.a,
+				multText: b.w ? `${b.m.toFixed(2)}x` : "–",
+				win: b.w
+			}));
+			rows = [...me, ...bots];
+		} else {
+			let list = eng.mine;
+			if (currentTab === "top") list = [...list].filter((x) => x.w > 0).sort((a, b) => b.m - a.m).slice(0, 10);
+			rows = list.map((x) => ({
+				user: youLabel,
+				amt: x.a,
+				multText: x.m ? `${x.m.toFixed(2)}x` : "–",
+				win: x.w
+			}));
+		}
+		setBoardRows(rows);
+	}, []);
+	const placeSlotBet = React.useCallback((slotIdx, targetState) => {
+		const eng = engineRef.current;
+		const s = eng.slots[slotIdx];
+		const cleanAmt = Math.max(1, Math.round(s.amt));
+		if (!Number.isFinite(cleanAmt) || cleanAmt < 1 || !propsRef.current.onReserveWager(cleanAmt)) {
+			showToast(t("low"));
+			s.auto = false;
+			setSlotInputs((prev) => prev.map((item, idx) => idx === slotIdx ? {
+				...item,
+				auto: false
+			} : item));
+			return;
+		}
+		s.amt = cleanAmt;
+		s.stake = cleanAmt;
+		s.won = 0;
+		s.m = 0;
+		s.state = targetState;
+		eng.dirty = true;
+	}, [showToast, t]);
+	const cashOutSlot = React.useCallback((slotIdx, multAtCash) => {
+		const eng = engineRef.current;
+		const s = eng.slots[slotIdx];
+		if (s.state !== "active") return;
+		const payoutExact = rpCoins(s.stake * multAtCash);
+		const payoutCoins = payoutExact;
+		s.won = payoutExact;
+		s.m = multAtCash;
+		s.state = "done";
+		eng.mine = [{
+			a: s.stake,
+			m: multAtCash,
+			w: payoutExact
+		}, ...eng.mine].slice(0, 50);
+		propsRef.current.onSettleRound({
+			wager: s.stake,
+			payout: payoutCoins,
+			outcome: "win",
+			detail: `Cashed out at ${multAtCash.toFixed(2)}x`,
+			silent: true
+		});
+		showToast(`${t("won")} ${fmt(payoutExact)}`);
+		playTone(660, .35, "sine", 1320);
+		eng.dirty = true;
+		saveMeta();
+	}, [
+		playTone,
+		saveMeta,
+		showToast,
+		t
+	]);
+	const handlePressSlot = React.useCallback((slotIdx) => {
+		unlockAudio();
+		const eng = engineRef.current;
+		const s = eng.slots[slotIdx];
+		if (s.state === "active") {
+			if (eng.phase === "fly") {
+				const m = Math.exp(.065 * (performance.now() - eng.start) / 1e3);
+				if (m < eng.crash) cashOutSlot(slotIdx, Math.floor(m * 100) / 100);
+			} else {
+				propsRef.current.onRefundWager?.(s.stake);
+				s.state = "idle";
+				s.stake = 0;
+			}
+		} else if (s.state === "queued") {
+			propsRef.current.onRefundWager?.(s.stake);
+			s.state = "idle";
+			s.stake = 0;
+		} else placeSlotBet(slotIdx, eng.phase === "wait" ? "active" : "queued");
+		eng.dirty = true;
+	}, [
+		cashOutSlot,
+		placeSlotBet,
+		unlockAudio
+	]);
+	const updateSlotAmt = React.useCallback((idx, rawVal) => {
+		const clean = Math.max(10, Math.round(Number.isFinite(rawVal) ? rawVal : 10));
+		engineRef.current.slots[idx].amt = clean;
+		setSlotInputs((prev) => prev.map((item, i) => i === idx ? {
+			...item,
+			amt: clean
+		} : item));
+	}, []);
+	const updateSlotAuto = React.useCallback((idx, checked) => {
+		engineRef.current.slots[idx].auto = checked;
+		setSlotInputs((prev) => prev.map((item, i) => i === idx ? {
+			...item,
+			auto: checked
+		} : item));
+	}, []);
+	const updateSlotAc = React.useCallback((idx, checked) => {
+		engineRef.current.slots[idx].ac = checked;
+		setSlotInputs((prev) => prev.map((item, i) => i === idx ? {
+			...item,
+			ac: checked
+		} : item));
+	}, []);
+	const updateSlotAt = React.useCallback((idx, rawVal) => {
+		const clean = Math.max(1.01, Number.isFinite(rawVal) ? rawVal : 2);
+		engineRef.current.slots[idx].at = clean;
+		setSlotInputs((prev) => prev.map((item, i) => i === idx ? {
+			...item,
+			at: clean
+		} : item));
+	}, []);
+	const openFairDialog = React.useCallback((prefill) => {
+		const eng = engineRef.current;
+		setServerHash(sha256(eng.cur.s || eng.seed));
+		setClientSeed(eng.client);
+		if (prefill) {
+			setVerifyS(prefill.s);
+			setVerifyC(prefill.c);
+			setVerifyN(String(prefill.n));
+			setVerifyResult(`${crashPoint(prefill.s, prefill.c, prefill.n, prefill.r).toFixed(2)}x | RTP ${+((prefill.r || .97) * 100).toFixed(1)}% | SHA-256: ${sha256(`${prefill.s}:${prefill.c}:${prefill.n}`)}`);
+		}
+		setFairOpen(true);
+	}, []);
+	const runVerify = React.useCallback(() => {
+		if (!verifyS.trim()) {
+			setVerifyResult("");
+			return;
+		}
+		const old = engineRef.current.hist.find((x) => x.s === verifyS && x.c === verifyC && String(x.n) === String(verifyN)), rate = old ? old.r || .97 : rtpOr("aviator", .97), p = crashPoint(verifyS, verifyC, verifyN, rate);
+		setVerifyResult(`${p.toFixed(2)}x | RTP ${+(rate * 100).toFixed(1)}% | SHA-256: ${sha256(`${verifyS}:${verifyC}:${verifyN}`)}`);
+	}, [
+		verifyC,
+		verifyN,
+		verifyS
+	]);
+	React.useEffect(() => {
+		engineRef.current.dirty = true;
+		flushBoard();
+	}, [
+		tab,
+		lang,
+		flushBoard
+	]);
+	React.useEffect(() => {
+		const cv = canvasRef.current;
+		if (!cv) return;
+		const g = cv.getContext("2d");
+		if (!g) return;
+		let W = 0;
+		let H = 0;
+		let D = 1;
+		let JW = 180;
+		let sky = null;
+		let hills = [];
+		let cloud = null;
+		let jet = null;
+		let puffs = [];
+		let scroll = 0;
+		let lastTime = performance.now();
+		let rafId = 0;
+		let alive = true;
+		const createLayer = (w, h, fn) => {
+			const c = document.createElement("canvas");
+			c.width = Math.max(1, Math.round(w * D));
+			c.height = Math.max(1, Math.round(h * D));
+			const x = c.getContext("2d");
+			if (x) {
+				x.scale(D, D);
+				fn(x);
+			}
+			return {
+				canvas: c,
+				w,
+				h
+			};
+		};
+		const grad = (x, y0, y1, stops) => {
+			const q = x.createLinearGradient(0, y0, 0, y1);
+			stops.forEach((c, i) => q.addColorStop(i / (stops.length - 1), c));
+			return q;
+		};
+		const glow = (x, cx, cy, r, c0, c1) => {
+			const q = x.createRadialGradient(cx, cy, 0, cx, cy, r);
+			q.addColorStop(0, c0);
+			q.addColorStop(1, c1);
+			x.fillStyle = q;
+			x.fillRect(cx - r, cy - r, 2 * r, 2 * r);
+		};
+		const art = new Image();
+		const buildSprite = () => {
+			if (!art.complete || !W) return;
+			JW = Math.min(230, W * .48);
+			jet = createLayer(JW, JW * .4, (x) => {
+				x.drawImage(art, 0, 0, JW, JW * .4);
+			});
+		};
+		art.onload = buildSprite;
+		art.src = JET_SVG_DATA_URI;
+		const buildLayers = () => {
+			if (!W || !H) return;
+			sky = createLayer(W, H, (x) => {
+				x.fillStyle = grad(x, 0, H, [
+					"#0b1038",
+					"#28286b",
+					"#6f3f86",
+					"#d9607a",
+					"#ffa45c",
+					"#ffd58a"
+				]);
+				x.fillRect(0, 0, W, H);
+				for (let i = 0; i < 90; i++) {
+					x.globalAlpha = Math.random() * .8;
+					x.fillStyle = "#fff";
+					x.fillRect(Math.random() * W, Math.random() ** 2 * H * .5, 1.4, 1.4);
+				}
+				x.globalAlpha = 1;
+				glow(x, W * .72, H * .77, H * .6, "#ffd9a0cc", "#ff9a5a00");
+				glow(x, W * .72, H * .77, 34, "#fffdf0", "#ffe2a000");
+			});
+			hills = [
+				[
+					.22,
+					"#8a4a7e",
+					"#c96a7c",
+					8
+				],
+				[
+					.15,
+					"#452a62",
+					"#7a4272",
+					18
+				],
+				[
+					.08,
+					"#130f30",
+					"#2a1c48",
+					40
+				]
+			].map(([k, top, bot, v], n) => {
+				const layerH = H * k * 1.3;
+				const c = createLayer(W, layerH, (x) => {
+					x.fillStyle = grad(x, 0, layerH, [top, bot]);
+					x.beginPath();
+					x.moveTo(0, layerH);
+					for (let i = 0; i <= W; i += 4) {
+						const a = i / W * Math.PI * 2;
+						x.lineTo(i, layerH - H * k * (.7 + .22 * Math.sin(a * (3 + n) + n) + .12 * Math.sin(a * (7 + 2 * n))));
+					}
+					x.lineTo(W, layerH);
+					x.fill();
+				});
+				c.v = v;
+				return c;
+			});
+			cloud = createLayer(220, 90, (x) => {
+				[
+					[
+						60,
+						55,
+						45
+					],
+					[
+						105,
+						40,
+						40
+					],
+					[
+						150,
+						55,
+						48
+					],
+					[
+						105,
+						60,
+						55
+					]
+				].forEach(([a, b, r]) => {
+					glow(x, a, b, Math.min(r, 90 - b + 5), "#ffd2c870", "#ffb0b000");
+				});
+			});
+			buildSprite();
+		};
+		const resizeCanvas = () => {
+			D = Math.min(window.devicePixelRatio || 1, 2);
+			W = cv.clientWidth;
+			H = cv.clientHeight;
+			if (W > 0 && H > 0) {
+				cv.width = Math.round(W * D);
+				cv.height = Math.round(H * D);
+				g.setTransform(D, 0, 0, D, 0, 0);
+				buildLayers();
+			}
+		};
+		const ro = new ResizeObserver(resizeCanvas);
+		ro.observe(cv);
+		resizeCanvas();
+		const blit = (c, x, y) => {
+			g.drawImage(c.canvas, x, y, c.w, c.h);
+		};
+		const enterWaitPhase = () => {
+			const eng = engineRef.current;
+			eng.phase = "wait";
+			eng.start = performance.now();
+			eng.mult = 1;
+			eng.seed = createRandomHex16();
+			eng.nonce += 1;
+			eng.cur = {
+				s: eng.seed,
+				c: eng.client,
+				n: eng.nonce
+			};
+			eng.cur.r = rtpOr("aviator", .97);
+			eng.crash = crashPoint(eng.cur.s, eng.cur.c, eng.cur.n, eng.cur.r);
+			eng.slots.forEach((s, idx) => {
+				if (s.state === "queued") s.state = "active";
+				else if (s.state !== "active") {
+					s.state = "idle";
+					s.stake = 0;
+					if (s.auto) placeSlotBet(idx, "active");
+				}
+			});
+			const count = 120 + (Math.random() * 31 | 0);
+			eng.bots = Array.from({ length: count }, () => ({
+				u: `${BOT_NAMES[Math.random() * BOT_NAMES.length | 0]}***${10 + (Math.random() * 90 | 0)}`,
+				a: BOT_STAKES[Math.random() * BOT_STAKES.length | 0],
+				x: Math.floor((1.05 + Math.random() ** 2 * 6) * 100) / 100,
+				m: 0,
+				w: 0
+			})).sort((p, q) => q.a - p.a);
+			eng.dirty = true;
+			saveMeta();
+		};
+		const enterFlyPhase = () => {
+			const eng = engineRef.current;
+			eng.phase = "fly";
+			eng.start = performance.now();
+			setEngineHum(true);
+			eng.dirty = true;
+		};
+		const enterCrashPhase = () => {
+			const eng = engineRef.current;
+			eng.phase = "crash";
+			eng.flyAt = eng.start = performance.now();
+			eng.mult = eng.crash;
+			setEngineHum(false);
+			playTone(500, .7, "sawtooth", 50);
+			eng.slots.forEach((s) => {
+				if (s.state === "active") {
+					eng.mine = [{
+						a: s.stake,
+						m: 0,
+						w: 0
+					}, ...eng.mine].slice(0, 50);
+					propsRef.current.onSettleRound({
+						wager: s.stake,
+						payout: 0,
+						outcome: "loss",
+						detail: `Flew away at ${eng.crash.toFixed(2)}x`,
+						silent: true
+					});
+					s.state = "done";
+				}
+			});
+			const nextHist = [{
+				...eng.cur,
+				p: eng.crash
+			}, ...eng.hist].slice(0, 20);
+			eng.hist = nextHist;
+			setHist(nextHist);
+			eng.dirty = true;
+			saveMeta();
+		};
+		const putText = (el, value) => {
+			if (el && el.textContent !== value) el.textContent = value;
+		};
+		const drawScene = (now) => {
+			if (!sky || !cloud) return;
+			const eng = engineRef.current;
+			const dt = Math.min(.05, Math.max(0, (now - lastTime) / 1e3));
+			lastTime = now;
+			scroll += dt * (eng.phase === "fly" ? 4 + Math.min(eng.mult, 6) : 1);
+			blit(sky, 0, 0);
+			for (let i = 0; i < 5; i++) blit(cloud, W - (scroll * (10 + i * 3) + i * W / 3.3) % (W + 220), H * (.1 + i * .23 % .55));
+			hills.forEach((c) => {
+				const x = -(scroll * (c.v || 8) % W);
+				g.drawImage(c.canvas, x, H - c.h, W + 1, c.h);
+				g.drawImage(c.canvas, x + W, H - c.h, W + 1, c.h);
+			});
+			const p = eng.phase === "wait" ? 0 : Math.min(1, Math.log(Math.max(1, eng.mult)) / .9);
+			const M = JW / 2 + 8;
+			let x = eng.phase === "wait" ? M : M + (W - 2 * M) * (.15 + .85 * p);
+			let y = eng.phase === "wait" ? H - 36 : H - 36 - (H - 120) * p * (2 - p) * .85 + (eng.phase === "fly" ? Math.sin(now / 300) * 6 : 0);
+			if (eng.phase === "fly") {
+				g.beginPath();
+				g.moveTo(0, H);
+				g.quadraticCurveTo(x * .6, H - 8, x - JW * .42, y);
+				g.lineTo(x - JW * .42, H);
+				g.fillStyle = grad(g, y, H, ["#ffc45366", "#ff4d6d00"]);
+				g.fill();
+				g.beginPath();
+				g.moveTo(0, H);
+				g.quadraticCurveTo(x * .6, H - 8, x - JW * .42, y);
+				g.lineWidth = 10;
+				g.strokeStyle = "#ffc45340";
+				g.stroke();
+				g.lineWidth = 3;
+				g.strokeStyle = "#fff1c9";
+				g.stroke();
+				if (puffs.length < 40) puffs.push({
+					x: x - JW * .55,
+					y,
+					a: 1,
+					r: 4
+				});
+			}
+			if (eng.phase === "crash") {
+				const k = (now - eng.flyAt) / 1e3;
+				x += k * k * W * 1.2;
+				y -= k * k * H * .8;
+			}
+			puffs = puffs.filter((q) => (q.a -= dt * 1.4) > 0);
+			puffs.forEach((q) => {
+				q.x -= dt * 140;
+				q.r += dt * 18;
+				g.fillStyle = `rgba(255,225,215,${q.a * .3})`;
+				g.beginPath();
+				g.arc(q.x, q.y, q.r, 0, Math.PI * 2);
+				g.fill();
+			});
+			g.save();
+			g.translate(x, y);
+			g.rotate(eng.phase === "wait" ? 0 : -.12 - .2 * (1 - p) + Math.sin(now / 420) * .025);
+			const fl = (eng.phase === "wait" ? 8 : 34) + Math.random() * 10;
+			g.globalCompositeOperation = "lighter";
+			[
+				[
+					fl,
+					7,
+					"#ff6a2a99"
+				],
+				[
+					fl * .6,
+					4,
+					"#ffd45acc"
+				],
+				[
+					fl * .3,
+					2,
+					"#ffffff"
+				]
+			].forEach(([l, h, col]) => {
+				g.fillStyle = col;
+				g.beginPath();
+				g.moveTo(-JW * .43, -h);
+				g.quadraticCurveTo(-JW * .43 - l, 0, -JW * .43, h);
+				g.fill();
+			});
+			g.globalCompositeOperation = "source-over";
+			if (jet) blit(jet, -JW / 2, -JW * 64 / 300);
+			if (now % 900 < 120) glow(g, -JW * .35, -JW * .17, 9, "#fff", "#ff4d6d00");
+			g.restore();
+		};
+		const tick = (now) => {
+			if (!alive) return;
+			const eng = engineRef.current;
+			const el = (performance.now() - eng.start) / 1e3;
+			if (eng.phase === "wait") {
+				putText(bigRef.current, `${Math.max(0, 5 - el).toFixed(1)}s`);
+				putText(msgRef.current, DICT[langRef.current].wait);
+				if (barFillRef.current) barFillRef.current.style.transform = `scaleX(${Math.max(0, 1 - el / 5)})`;
+				if (el >= 5) enterFlyPhase();
+			} else if (eng.phase === "fly") {
+				eng.mult = Math.exp(.065 * el);
+				const m = Math.min(eng.mult, eng.crash);
+				eng.slots.forEach((s, idx) => {
+					if (s.ac && s.state === "active" && s.at <= m) cashOutSlot(idx, s.at);
+				});
+				eng.bots.forEach((b) => {
+					if (!b.w && b.x <= m) {
+						b.m = b.x;
+						b.w = b.a * b.x;
+						eng.dirty = true;
+					}
+				});
+				putText(bigRef.current, `${m.toFixed(2)}x`);
+				putText(msgRef.current, "");
+				if (audioRef.current.osc) audioRef.current.osc.frequency.value = Math.min(600, 90 + m * 40);
+				if (eng.mult >= eng.crash) enterCrashPhase();
+			} else {
+				putText(bigRef.current, `${eng.crash.toFixed(2)}x`);
+				putText(msgRef.current, DICT[langRef.current].crash);
+				if (el >= 3.5) enterWaitPhase();
+			}
+			if (bigRef.current) bigRef.current.classList.toggle("crashed", eng.phase === "crash");
+			if (barWrapRef.current) barWrapRef.current.style.visibility = eng.phase === "wait" ? "visible" : "hidden";
+			const dict = DICT[langRef.current];
+			eng.slots.forEach((s, idx) => {
+				const btn = btnRefs.current[idx];
+				if (!btn) return;
+				let k = "bet";
+				let cl = "avi-go";
+				let v = fmt(s.amt);
+				if (s.state === "queued" || s.state === "active" && eng.phase === "wait") {
+					k = "cancel";
+					cl = "avi-go cancel";
+					v = fmt(s.stake);
+				} else if (s.state === "active") {
+					k = "cash";
+					cl = "avi-go cash";
+					v = fmt(s.stake * Math.min(eng.mult, eng.crash));
+				} else if (eng.phase !== "wait") k = "next";
+				putText(btn, `${dict[k]} ${v}`);
+				if (btn.className !== cl) btn.className = cl;
+			});
+			if (eng.dirty && now - eng.lastBoardFlush > 250) {
+				flushBoard();
+				eng.dirty = false;
+				eng.lastBoardFlush = now;
+			}
+			drawScene(now);
+			rafId = requestAnimationFrame(tick);
+		};
+		const onKeyDown = (e) => {
+			const target = e.target;
+			if (e.code === "Space" && !e.repeat && !fairOpenRef.current && target && !/INPUT|BUTTON|TEXTAREA|SELECT/.test(target.tagName)) {
+				e.preventDefault();
+				handlePressSlot(0);
+			}
+		};
+		const onPointerDown = () => unlockAudio();
+		window.addEventListener("keydown", onKeyDown);
+		window.addEventListener("pointerdown", onPointerDown, { passive: true });
+		enterWaitPhase();
+		flushBoard();
+		rafId = requestAnimationFrame(tick);
+		return () => {
+			alive = false;
+			cancelAnimationFrame(rafId);
+			ro.disconnect();
+			window.removeEventListener("keydown", onKeyDown);
+			window.removeEventListener("pointerdown", onPointerDown);
+			setEngineHum(false);
+			if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+			const eng = engineRef.current;
+			eng.slots.forEach((s) => {
+				if (s.state === "active" && eng.phase === "fly" && s.stake > 0) {
+					const m = Math.max(1, Math.floor(Math.min(eng.mult, eng.crash) * 100) / 100);
+					propsRef.current.onSettleRound({ wager: s.stake, payout: rpCoins(s.stake * m), outcome: m > 1 ? "win" : "push", detail: `Left at ${m.toFixed(2)}x`, silent: true });
+					s.state = "done";
+				} else if (s.state === "queued" || s.state === "active" && eng.phase === "wait") {
+					if (s.stake > 0) propsRef.current.onRefundWager?.(s.stake);
+					s.state = "idle";
+					s.stake = 0;
+				}
+			});
+		};
+	}, [
+		cashOutSlot,
+		flushBoard,
+		handlePressSlot,
+		placeSlotBet,
+		playTone,
+		saveMeta,
+		setEngineHum,
+		unlockAudio
+	]);
+	const labels = DICT[lang];
+	const winCount = boardRows.filter((r) => r.win > 0).length;
+	return jsxs("div", {
+		className: "avi-root",
+		lang,
+		children: [
+			jsxs("div", {
+				className: "avi-main",
+				children: [jsxs("section", {
+					className: "avi-section",
+					children: [
+						jsx("div", {
+							className: "avi-hist no-scrollbar",
+							children: hist.map((h, i) => jsxs("button", {
+								type: "button",
+								onClick: () => openFairDialog(h),
+								style: { backgroundColor: pillColor(h.p) },
+								children: [h.p.toFixed(2), "x"]
+							}, `${h.n}-${i}`))
+						}),
+						jsxs("div", {
+							className: "avi-stage",
+							children: [jsx("canvas", { ref: canvasRef }), jsxs("div", {
+								className: "avi-mid",
+								children: [
+									jsx("div", {
+										ref: bigRef,
+										className: "avi-big",
+										children: "5.0s"
+									}),
+									jsx("div", {
+										ref: msgRef,
+										className: "avi-msg",
+										children: labels.wait
+									}),
+									jsx("div", {
+										ref: barWrapRef,
+										className: "avi-bar",
+										children: jsx("i", { ref: barFillRef })
+									})
+								]
+							})]
+						}),
+						jsx("div", {
+							className: "avi-panels",
+							children: [0, 1].map((idx) => {
+								const slot = slotInputs[idx];
+								return jsxs("div", {
+									className: "avi-card",
+									children: [
+										jsxs("div", {
+											className: "avi-row",
+											children: [
+												jsx("button", {
+													type: "button",
+													onClick: () => updateSlotAmt(idx, slot.amt - 10),
+													children: "−"
+												}),
+												jsx("input", {
+													type: "number",
+													min: 1,
+													value: slot.amt,
+													"aria-label": `Bet ${idx + 1}`,
+													onChange: (e) => updateSlotAmt(idx, Number(e.target.value))
+												}),
+												jsx("button", {
+													type: "button",
+													onClick: () => updateSlotAmt(idx, slot.amt + 10),
+													children: "+"
+												})
+											]
+										}),
+										jsx("div", {
+											className: "avi-row",
+											children: QUICK_CHIPS.map((v) => jsx("button", {
+												type: "button",
+												onClick: () => updateSlotAmt(idx, window.ts99Add ? window.ts99Add("avi" + idx, slot.amt, v) : v),
+												children: v
+											}, v))
+										}),
+										jsx("div", {
+											className: "avi-row",
+											children: jsxs("label", { children: [jsx("input", {
+												type: "checkbox",
+												checked: slot.auto,
+												onChange: (e) => updateSlotAuto(idx, e.target.checked)
+											}), jsx("span", { children: labels.autobet })] })
+										}),
+										jsxs("div", {
+											className: "avi-row",
+											children: [jsxs("label", { children: [jsx("input", {
+												type: "checkbox",
+												checked: slot.ac,
+												onChange: (e) => updateSlotAc(idx, e.target.checked)
+											}), jsx("span", { children: labels.autocash })] }), jsx("input", {
+												type: "number",
+												min: 1.01,
+												step: .1,
+												value: slot.at,
+												"aria-label": `Auto cashout ${idx + 1}`,
+												onChange: (e) => updateSlotAt(idx, Number(e.target.value))
+											})]
+										}),
+										jsxs("button", {
+											ref: (el) => {
+												btnRefs.current[idx] = el;
+											},
+											type: "button",
+											className: "avi-go",
+											onClick: () => handlePressSlot(idx),
+											children: [
+												labels.bet,
+												" ",
+												fmt(slot.amt)
+											]
+										})
+									]
+								}, idx);
+							})
+						})
+					]
+				}), jsxs("aside", {
+					className: "avi-card avi-aside",
+					children: [
+						jsx("div", {
+							className: "avi-tabs",
+							children: [
+								"all",
+								"mine",
+								"top"
+							].map((tKey) => jsx("button", {
+								type: "button",
+								className: tab === tKey ? "on" : "",
+								onClick: () => setTab(tKey),
+								children: labels[tKey]
+							}, tKey))
+						}),
+						jsx("div", {
+							className: "avi-count",
+							children: tab === "all" ? `👥 ${boardRows.length} ${labels.user} · ${labels.win}: ${winCount}` : ""
+						}),
+						jsx("div", {
+							className: "avi-board",
+							children: boardRows.length > 0 ? jsxs("table", { children: [jsx("thead", { children: jsxs("tr", { children: [
+								jsx("th", { children: labels.user }),
+								jsx("th", { children: labels.amt }),
+								jsx("th", { children: "x" }),
+								jsx("th", { children: labels.win })
+							] }) }), jsx("tbody", { children: boardRows.map((row, idx) => jsxs("tr", {
+								className: row.win > 0 ? "win" : "",
+								children: [
+									jsx("td", { children: row.user }),
+									jsx("td", { children: row.amt }),
+									jsx("td", { children: row.multText }),
+									jsx("td", { children: row.win > 0 ? fmt(row.win) : "–" })
+								]
+							}, `${row.user}-${idx}`)) })] }) : jsx("p", {
+								className: "text-sm opacity-80 py-3",
+								children: labels.empty
+							})
+						})
+					]
+				})]
+			}),
+			toastMsg && jsx("div", {
+				className: "avi-toast",
+				children: toastMsg
+			}),
+			fairOpen && jsx("div", {
+				className: "avi-dialog-backdrop",
+				role: "dialog",
+				"aria-modal": "true",
+				onClick: (e) => {
+					if (e.target === e.currentTarget) setFairOpen(false);
+				},
+				children: jsxs("div", {
+					className: "avi-dialog",
+					children: [
+						jsx("h3", { children: labels.fair }),
+						jsxs("p", { children: [
+							labels.hash,
+							": ",
+							serverHash
+						] }),
+						jsx("label", {
+							className: "block text-sm font-semibold mt-2",
+							children: labels.client
+						}),
+						jsx("input", {
+							type: "text",
+							value: clientSeed,
+							onChange: (e) => {
+								const val = e.target.value;
+								setClientSeed(val);
+								if (val.trim()) {
+									engineRef.current.client = val.trim();
+									saveMeta();
+								}
+							}
+						}),
+						jsx("p", {
+							className: "mt-3 font-semibold",
+							children: labels.verify
+						}),
+						jsx("input", {
+							type: "text",
+							value: verifyS,
+							onChange: (e) => setVerifyS(e.target.value),
+							placeholder: "Server seed"
+						}),
+						jsx("input", {
+							type: "text",
+							value: verifyC,
+							onChange: (e) => setVerifyC(e.target.value),
+							placeholder: "Client seed"
+						}),
+						jsx("input", {
+							type: "number",
+							value: verifyN,
+							onChange: (e) => setVerifyN(e.target.value),
+							placeholder: "Nonce"
+						}),
+						jsxs("div", {
+							className: "avi-row mt-3",
+							children: [jsx("button", {
+								type: "button",
+								onClick: runVerify,
+								children: labels.check
+							}), jsx("button", {
+								type: "button",
+								onClick: () => setFairOpen(false),
+								children: labels.close
+							})]
+						}),
+						verifyResult && jsx("p", {
+							className: "text-[#ffc453] font-mono",
+							children: verifyResult
+						})
+					]
+				})
+			})
+		]
+	});
+};
+
+
+/* ==========================================================================
+   START / চালু করা
+   ========================================================================== */
+TS99Kit.start({ game, component: AviatorCinemaGame });
+})();
+</script>

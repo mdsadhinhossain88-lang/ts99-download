@@ -1,0 +1,221 @@
+<!-- ts99-kit:1 game:blackjack -->
+<!--
+  TS99 গেমের কোড: Blackjack 21
+  ১) পুরোটা কপি করুন, বদলান (নিজে বা AI দিয়ে), আবার এই ঘরে পেস্ট করে "গেম বদলান" চাপুন।
+  ২) একদম প্রথম লাইনটা (ts99-kit) রাখতেই হবে। ওটা থাকলে React, শব্দ, কয়েন, বাজির ঘর নিজে থেকেই কাজ করে।
+
+  For an AI tool: this is one game as an HTML fragment. Return the complete fragment and keep the first line.
+  - It runs in a sandboxed iframe after a kit that provides window.TS99Kit (React 19, jsx, icons, soundFX, ...).
+    No import, no fetch, no outside scripts. Pictures: assets/img/... (already online) or data: URLs.
+  - Coins belong to the app. The component gets these props:
+      game, balance, soundEnabled, onToggleSound()
+      onReserveWager(bet) -> true/false      takes the bet at the start of a round (false: not enough coins)
+      onSettleRound({ wager, payout, outcome: "win" | "loss" | "push", detail })   ends that round, payout includes the bet
+      onCompleteInstantRound({ wager, payout, outcome, detail })                   both steps in one, for instant games
+      onRefundWager(bet)                     gives a bet back
+  - Smallest bet is 10, the largest is the player's balance.
+  - rtpx() gives the average return that the admin chose (Win rate page). Keep these calls, then the setting works here too.
+  - New styles: add a second <style> without attributes below the first ones; it wins over them.
+-->
+<style data-ts99="css-15" data-before="css-16">
+.st{position:relative;width:100%;max-width:440px;margin:0 auto;background-size:100% 100%;container-type:inline-size;color:#fff;font-weight:700;border-radius:14px;overflow:hidden;touch-action:manipulation}
+.st>*{position:absolute;box-sizing:border-box}
+.st .t,.st .sign,.st .banner,.st .big,.st .tog,.st .ins{display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;font-size:3.2cqw;line-height:1.15;border-radius:1cqw}
+.st .t b{font-size:4cqw}.st small{display:block;font-size:2.4cqw;opacity:.85}.st .left{align-items:flex-start}.st .gold{color:#ffd45c}.st .foot{font-size:2.2cqw;opacity:.9}
+.st .hot{background:transparent;border:0;border-radius:2cqw;padding:0;cursor:pointer}.st .round{border-radius:50%}.st .hot:active{background:#fff3}.st .sel{box-shadow:0 0 0 .7cqw #ffe27a,0 0 3cqw #ffd04a}.st .dim{background:#0008}
+.st .rb{background:#000a;border:1px solid #f3c354;border-radius:2cqw;font-size:2.4cqw;font-weight:800;z-index:4}.st .rov{inset:0;width:100%;height:100%;object-fit:contain;background:#000e;z-index:9}
+.reels{display:grid;grid-template-columns:repeat(5,1fr);background:#33124f;overflow:hidden}.reels>div{overflow:hidden;position:relative;border-right:1px solid #f3c35466}.reels>div>div{position:absolute;top:0;width:100%;height:100%}
+.reels p{margin:0;height:33.333%;display:flex;align-items:center;justify-content:center;position:relative}.reels img{width:86%}.reels em{position:absolute;bottom:4%;font:900 2.4cqw sans-serif;color:#ffe27a}.reels .on{animation:rp-win .5s infinite alternate;box-shadow:inset 0 0 3cqw #ffd04a}
+.reels .roll>div{height:300%;animation:rp-roll .3s linear infinite}.reels .roll p{height:11.111%}
+@keyframes rp-roll{from{transform:translateY(-33.333%)}to{transform:translateY(0)}}@keyframes rp-win{to{transform:scale(1.1)}}
+.st .big{font-size:9cqw;color:#ffd449;text-shadow:0 .6cqw 0 #7a3d00,0 0 4cqw #000;animation:rp-win .5s infinite alternate;pointer-events:none}
+.st .spinlbl{color:#4a2500;font-size:4cqw}
+.st .hist{display:flex;align-items:center;justify-content:space-around;font-size:3.2cqw;color:#5ef08c}.st .hist b{min-width:7cqw;text-align:center;border-radius:1cqw;padding:.6cqw}.st .low,.st .low b{color:#ff6b78}
+.graph{background:linear-gradient(#7fa0ff26 1px,transparent 1px) 0 0/100% 11cqw,linear-gradient(90deg,#7fa0ff26 1px,transparent 1px) 0 0/10cqw 100%,#202556}
+.graph svg{position:absolute;width:92%;height:100%;overflow:visible}.graph polyline{fill:none;stroke:#e58bff;stroke-width:5;filter:drop-shadow(0 0 6px #b35cff)}
+.graph u{position:absolute;right:1%;text-decoration:none;font-size:2.8cqw;opacity:.7}.graph img{position:absolute;width:17cqw;transform:translate(-35%,-70%);mix-blend-mode:lighten;-webkit-mask:radial-gradient(closest-side,#000 75%,transparent);mask:radial-gradient(closest-side,#000 75%,transparent)}.graph img.fly{animation:rp-shake .15s infinite alternate}
+@keyframes rp-shake{to{margin-top:.9cqw;margin-left:.5cqw}}
+.graph>div{position:absolute;inset:18% 0 auto;text-align:center;color:#a9ecff;z-index:2;font-size:3.6cqw}.graph>div b{display:block;font:900 14cqw/1.1 sans-serif;text-shadow:0 0 4cqw #9d6bff}
+.st .cash{background:#4cf58a;color:#0c2b1a;border:0;border-radius:2cqw;font-size:5cqw;font-weight:900}.st .cash small{font-size:3cqw}.st .cash:disabled{opacity:.6}
+.st .autoin{background:#1b2548;border:0;font-size:3.6cqw;font-weight:800}.st .tog{background:#4a5578;border-radius:9cqw}.st .tog.on{background:#35b866}
+.st .wheel .turn{transition:transform 4s cubic-bezier(.15,.6,.15,1)}.wheel text{fill:#fff;font:800 19px sans-serif;text-anchor:middle}.wheel .ball circle{fill:#fff;stroke:#999;stroke-width:3}
+.st .sign{background:#111;border:.6cqw solid #e0b04a;font-size:2.8cqw}.st .sign b{font-size:7cqw}
+.st .table{cursor:pointer}.table text{fill:#fff;font:700 22px sans-serif;text-anchor:middle;pointer-events:none}.table .chip{pointer-events:none}.table .chip circle{stroke:#fff;stroke-width:4;stroke-dasharray:6 5}.table .chip text{font-size:14px}
+.st .banner{background:#000c;color:#ffd45c;font-size:4cqw;pointer-events:none;animation:rp-win .6s infinite alternate}
+.st .cards,.st .hands{display:flex;justify-content:center;align-items:center;gap:2cqw}.st .hands>div{display:flex;flex-direction:column;align-items:center;gap:1cqw;padding:1cqw;border-radius:2cqw}.hands .cur{box-shadow:0 0 0 2px #ffe27a}.hands p{display:flex;margin:0}.hands p .cd+.cd{margin-left:-7cqw}.hands b{background:#1d1a0e;border:1px solid #e0b04a;border-radius:1.5cqw;padding:.5cqw 2cqw;color:#ffe9a8;font-size:3.6cqw}
+.cd{width:15cqw;height:21cqw;flex:none;background:#fff;color:#151515;border-radius:1.4cqw;font-style:normal;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 1cqw 2cqw #0008;animation:rp-deal .35s ease-out}.cd b{font-size:5.5cqw;color:inherit;background:none;border:0;padding:0}.cd span{font-size:8cqw;line-height:1}.cd.red{color:#c8202c}.cd.back{background:repeating-linear-gradient(45deg,#2c4f86 0 1cqw,#dfe6f5 1cqw 1.4cqw);border:1cqw solid #fff;font-size:8cqw}
+@keyframes rp-deal{from{transform:translate(30cqw,-20cqw) rotate(30deg);opacity:0}}
+.arc text{fill:#d9c27a;font:700 15px sans-serif;text-anchor:middle;dominant-baseline:middle}
+.st .deal,.st .ins button{background:linear-gradient(#ffe38a,#e58a0b);color:#3a2000;border:0;border-radius:2cqw;font-weight:900;font-size:4cqw}.st .ins{flex-direction:row;gap:3cqw;background:#000d}.ins button{padding:1cqw 5cqw}
+.st .msg b{font-size:4.2cqw}
+.dp-live>svg{animation:dp-zoom 3.2s ease-in-out infinite alternate}
+@media (prefers-reduced-motion:reduce){.dp-live>img,.dp-live>svg,.dp-live::before{animation:none!important}}
+</style>
+<script>
+(function () {
+"use strict";
+if (!window.TS99Kit) { document.body.textContent = "অ্যাপ আপডেট করুন / Please update the app"; return; }
+const { React, jsx, jsxs, soundFX, usePending, rpIcons } = TS99Kit;
+
+/* ==========================================================================
+   SETTINGS / সেটিং: নাম, লেখা, শুরুর বাজি
+   ========================================================================== */
+const game = {
+	"id": "blackjack",
+	"name": "Blackjack 21",
+	"category": "cards",
+	"categoryLabel": "Cards",
+	"tagline": "Beat the dealer to 21 with Hit, Stand, and Double Down",
+	"instructions": "Place your virtual stake to deal 2 cards each. Hit for another card, Stand to hold, or Double Down to double your stake for one card.",
+	"rules": [
+		"Face cards count as 10; Aces count as 11 or 1 automatically to avoid busting.",
+		"Natural 21 on your opening two cards pays 2.5x (3:2 Blackjack).",
+		"Dealer must draw until reaching 17 or higher; ties return your stake (Push)."
+	],
+	"accentFrom": "#059669",
+	"accentTo": "#10B981",
+	"glowColor": "#27C48F",
+	"defaultWager": 250,
+	"minWager": 10,
+	"maxWager": 1000000000
+};
+
+/* ==========================================================================
+   SHARED PARTS / অন্য গেমেও আছে এমন অংশের কপি (বদলালে শুধু এই গেম বদলাবে)
+   ========================================================================== */
+var RTP_OFF = { target: () => null, pick: (id, gen) => gen(), streak: (id, gen) => gen(), flag: () => 0, step: () => null, open: () => null, war: () => null, leave: (id, x) => x, boxOffer: () => .97, free: () => 0, text: (id, s) => s, note: () => null };
+
+var rtpx = () => window.TS99RTP || RTP_OFF, rtpOr = (id, x) => rtpx().target(id) ?? x;
+
+var RPX={"logoS": "assets/img/c64ad99e9bc5.webp", "logoC": "assets/img/5c96ff0b5e5d.webp", "title": "assets/img/1e48c3f459d9.webp", "rocket": "assets/img/5dc712e100ef.webp", "rulesS": "assets/img/2268daeb16bf.webp", "rulesC": "assets/img/b602174f2222.webp", "sym": ["assets/img/abc2d93b480e.webp", "assets/img/c01d723ed343.webp", "assets/img/e744e04fd278.webp", "assets/img/7cab550daf0e.webp", "assets/img/9714750176c3.webp", "assets/img/f2bd07db69f4.webp", "assets/img/17a796a40a72.webp", "assets/img/2b03b1d8d063.webp"], "bg": {"slot": "assets/img/fde329f1f02d.webp", "crash": "assets/img/8e6a3d123d09.webp", "roulette": "assets/img/0a3cf8ce4e6d.webp", "blackjack": "assets/img/ced5af8917f9.webp"}, "rulesR": "assets/img/5e6749c22490.webp", "rulesB": "assets/img/4616a57850dd.webp", "logoR": "assets/img/fd8ddade0ed9.webp", "logoB": "assets/img/5c4326df6b84.webp"};
+Object.assign(RPX.bg,{"dice": "assets/img/ed68e304c4d0.webp", "plinko": "assets/img/d8a2f26645b3.webp", "mines": "assets/img/1cac3db2c039.webp"});
+RPX.rules={"dice": "assets/img/57aef6dc9eac.webp", "plinko": "assets/img/bd3124cb7386.webp", "mines": "assets/img/440a7def274a.webp"};
+Object.assign(RPX,{"tile": "assets/img/e6692c7a29ff.webp", "gem": "assets/img/14339ddf0831.webp", "bomb": "assets/img/f4b4a863636d.webp"});
+
+var rtpNote;
+
+
+/* ==========================================================================
+   THIS GAME / এই গেমের নিজের কোড
+   ========================================================================== */
+var RANKS = [
+	"2",
+	"3",
+	"4",
+	"5",
+	"6",
+	"7",
+	"8",
+	"9",
+	"10",
+	"J",
+	"Q",
+	"K",
+	"A"
+];
+
+var { Blackjack21 } =(()=>{
+const rnd01 = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
+function at(c) {
+	const [x0,y0,x1,y1] = c, W = x1-x0, H = y1-y0, h = React.createElement;
+	const sty = ([a,b,d,e]) => ({ left: (a-x0)/W*100+"%", top: (b-y0)/H*100+"%", width: (d-a)/W*100+"%", height: (e-b)/H*100+"%" });
+	const P = (cls, box, bg, kids) => h("div", { className: cls, style: { ...sty(box), background: bg || undefined } }, kids);
+	P.s = sty;
+	P.b = (label, box, fn, off, cls) => h("button", { key: label, type: "button", "aria-label": label, className: "hot " + (cls || ""), style: sty(box), disabled: off, onClick: () => { soundFX.click(); fn(); } });
+	return P;
+}
+const stage = (key, [a,b,c,d], ...kids) => React.createElement("div", { className: "st " + key, style: { aspectRatio: (c-a)+"/"+(d-b), backgroundImage: "url(" + RPX.bg[key] + ")" } }, ...kids);
+rtpNote = (id) => { const t = rtpx().note(id, true); return t ? React.createElement("div", { className: "rtp-note", style: { position: "absolute", left: "4%", right: "4%", bottom: "1.5%", zIndex: 99, padding: "10px 12px", borderRadius: 12, background: "#0b0a1ff2", color: "#ffe9b0", border: "1px solid #e8bd62", font: "600 13px/1.45 system-ui", textAlign: "center", pointerEvents: "none" } }, t) : null; };
+const rulesUI = (P, open, set, src, box) => React.createElement(React.Fragment, null,
+	React.createElement("button", { type: "button", className: "rb", style: P.s(box), onClick: () => set(!open) }, "RULES"),
+	open ? React.createElement("img", { className: "rov", src, alt: "Game rules. Tap to close", onClick: () => set(false) }) : null,
+	open ? rtpNote({ [RPX.rulesS]: "royal-spin-777", [RPX.rulesC]: "crash-multiplier", [RPX.rulesR]: "roulette", [RPX.rulesB]: "blackjack" }[src]) : null);
+const RANKS = ["A","2","3","4","5","6","7","8","9","10","J","Q","K"], cardVal = (c) => Math.min(10, c.r + 1);
+function handInfo(cs) { let t = cs.reduce((a, c) => a + cardVal(c), 0); const soft = cs.some((c) => c.r === 0) && t <= 11; return { total: soft ? t + 10 : t, soft }; }
+const isNatural = (cs) => cs.length === 2 && handInfo(cs).total === 21;
+const dealerHits = (cs) => { const v = handInfo(cs); return v.total < 17 || (v.total === 17 && v.soft); };
+// Amount returned for one hand, stake included.
+function handReturn(hand, dealer, split) {
+	const p = handInfo(hand.cards).total, d = handInfo(dealer).total, pn = !split && isNatural(hand.cards), dn = isNatural(dealer);
+	if (p > 21) return 0; if (pn) return dn ? hand.bet : hand.bet * 2.5; if (dn) return 0;
+	return d > 21 || p > d ? hand.bet * 2 : p === d ? hand.bet : 0;
+};
+/* the dealer plays the hand out; `fate` < 0: with cards that beat the table when there are any */
+function dealerPlay(d, shoe, hands, split, fate) {
+	const out = (c, take) => { while (dealerHits(c)) c.push(take()); return c; };
+	if (!(fate < 0) || isNatural(d)) return out([...d], () => shoe.pop());
+	let best = null, used = null, low = Infinity;
+	for (let k = 0; k < 400 && low > 0; k++) {
+		const at = new Set(), take = () => { let i; do i = Math.floor(rnd01() * shoe.length); while (at.has(i)); at.add(i); return shoe[i]; };
+		const c = [d[0], take()]; if (isNatural(c)) continue; out(c, take);
+		const pay = hands.reduce((a, x) => a + handReturn(x, c, split), 0); if (pay < low) { low = pay; best = c; used = at; }
+	}
+	shoe.splice(0, shoe.length, ...shoe.filter((_, i) => !used.has(i))); return best;
+};
+function newShoe() { const s = []; for (let d = 0; d < 6; d++) for (let su = 0; su < 4; su++) for (let r = 0; r < 13; r++) s.push({ r, s: su }); for (let i = s.length - 1; i > 0; i--) { const a = new Uint32Array(1); crypto.getRandomValues(a); const j = a[0] % (i + 1); [s[i], s[j]] = [s[j], s[i]]; } return s; }
+function Blackjack21({ balance, onReserveWager, onSettleRound, soundEnabled, onToggleSound }) {
+	const R = React, h = R.createElement, P = at([104,105,652,1300]);
+	const [, draw] = R.useState(0), [chip, setChip] = R.useState(100), ts99b50 = window.ts99Bet && window.ts99Bet(chip, setChip, 10, 1e9), [rules, setRules] = R.useState(false), tm = R.useRef(0);
+	const s = R.useRef({ shoe: [], phase: "bet", hands: [], dealer: [], i: 0, ins: 0, msg: "PLACE YOUR BET" }).current;
+	const redraw = () => draw((v) => v + 1), take = () => s.shoe.pop(), settleRef = R.useRef(onSettleRound); settleRef.current = onSettleRound;
+	/* page closed mid-hand: the player stands and the dealer plays the hand out */
+	usePending("blackjack", () => {
+		if (s.phase === "bet") return null;
+		let d = [...s.dealer]; const shoe = [...s.shoe], split = s.hands.length > 1;
+		if (s.hands.some((x) => handInfo(x.cards).total <= 21 && !(!split && isNatural(x.cards)))) d = dealerPlay(d, shoe, s.hands, split, s.fate);
+		return { game: "blackjack", wager: s.hands.reduce((a, x) => a + x.bet, 0) + s.ins, payout: s.hands.reduce((a, x) => a + handReturn(x, d, split), 0) + (isNatural(d) ? s.ins * 3 : 0), detail: "Left table: hand stood", paid: true };
+	});
+	const finish = () => {
+		if (s.phase === "bet") return;
+		if (s.hands.some((x) => handInfo(x.cards).total <= 21 && !(s.hands.length === 1 && isNatural(x.cards)))) s.dealer = dealerPlay(s.dealer, s.shoe, s.hands, s.hands.length > 1, s.fate);
+		const split = s.hands.length > 1, wager = s.hands.reduce((a, x) => a + x.bet, 0) + s.ins;
+		const payout = s.hands.reduce((a, x) => a + handReturn(x, s.dealer, split), 0) + (isNatural(s.dealer) ? s.ins * 3 : 0);
+		s.phase = "bet"; s.msg = payout > wager ? "WINNER! +" + (payout - wager).toLocaleString() : payout === wager ? "PUSH" : "DEALER WINS −" + (wager - payout).toLocaleString();
+		settleRef.current({ wager, payout, outcome: payout > wager ? "win" : payout === wager ? "push" : "loss", detail: s.msg }); redraw();
+	};
+	R.useEffect(() => () => { clearTimeout(tm.current); finish(); }, []);
+	const next = () => { while (s.i < s.hands.length && (s.hands[s.i].done || handInfo(s.hands[s.i].cards).total >= 21)) s.i++; if (s.i >= s.hands.length) { s.phase = "dealer"; tm.current = setTimeout(finish, 700); } redraw(); };
+	const afterPeek = () => { if (isNatural(s.dealer) || isNatural(s.hands[0].cards)) { s.phase = "dealer"; tm.current = setTimeout(finish, 700); redraw(); } else { s.phase = "play"; next(); } };
+	const deal = () => {
+		if (s.phase !== "bet" || !onReserveWager(chip)) return;
+		if (s.shoe.length < 78) s.shoe = newShoe();
+		s.fate = rtpx().flag("blackjack"); const a = take(), d1 = take(); let b = take(); while (s.fate < 0 && isNatural([a, b])) b = take(); const d2 = take();
+		Object.assign(s, { hands: [{ cards: [a, b], bet: chip }], dealer: [d1, d2], i: 0, ins: 0, msg: "" });
+		if (d1.r === 0) { s.phase = "insure"; redraw(); } else afterPeek();
+	};
+	const insure = (yes) => { const half = Math.floor(chip / 2); if (yes && onReserveWager(half)) s.ins = half; afterPeek(); };
+	const cur = s.phase === "play" ? s.hands[s.i] : null, two = cur && cur.cards.length === 2;
+	const hit = () => { cur.cards.push(take()); next(); };
+	const stand = () => { cur.done = true; next(); };
+	const dbl = () => { if (!onReserveWager(cur.bet)) return; cur.bet *= 2; cur.cards.push(take()); cur.done = true; next(); };
+	const split = () => { if (!onReserveWager(cur.bet)) return; const [a, b] = cur.cards, aces = a.r === 0; s.hands = [{ cards: [a, take()], bet: cur.bet, done: aces }, { cards: [b, take()], bet: cur.bet, done: aces }]; next(); };
+	const canSplit = two && s.hands.length === 1 && cur.cards[0].r === cur.cards[1].r && balance >= cur.bet;
+	const card = (c, i, hidden) => h("i", { key: i + (hidden ? "h" : "f"), className: "cd" + (hidden ? " back" : c.s % 2 ? " red" : "") }, hidden ? "♠" : [h("b", { key: 1 }, RANKS[c.r]), h("span", { key: 2 }, "♠♥♣♦"[c.s])]);
+	const hide = s.phase === "play" || s.phase === "insure";
+	const acts = [["Hit", 123, 237, hit, !cur], ["Stand", 255, 369, stand, !cur], ["Double", 387, 501, dbl, !two || balance < cur.bet], ["Split", 519, 633, split, !canSplit]];
+	return stage("blackjack", [104,105,652,1300],
+		P("t left", [180,145,360,170], "#112a1f", balance.toLocaleString() + " CREDITS"),
+		...rpIcons(P, [589,122,636,170], [528,122,575,170], soundEnabled, onToggleSound, () => setRules(!rules)),
+		P("cards", [150,284,505,426], null, s.dealer.map((c, i) => card(c, i, hide && i === 1))),
+		P("t left", [505,318,645,380], null, s.dealer.length ? "DEALER: " + handInfo(hide ? [s.dealer[0]] : s.dealer).total : "DEALER"),
+		h("svg", { className: "arc", viewBox: "125 570 506 115", style: P.s([125,570,631,685]) }, h("path", { id: "bjarc", d: "M148 596Q378 706 608 596", fill: "none", stroke: "#165a3c", strokeWidth: 36 }), h("text", null, h("textPath", { href: "#bjarc", startOffset: "50%" }, "PAYS 3 TO 2 • DEALER MUST HIT SOFT 17"))),
+		P("hands", [125,690,630,868], null, s.hands.map((x, k) => h("div", { key: k, className: cur === x ? "cur" : "" }, h("p", null, x.cards.map((c, i) => card(c, i))), h("b", null, isNatural(x.cards) && s.hands.length === 1 ? "BLACKJACK! 21" : handInfo(x.cards).total)))),
+		P("t", [352,888,406,936], "#2a2a2a", s.hands.length ? s.hands.reduce((a, x) => a + x.bet, 0) : chip),
+		acts.map(([n, a, b, fn, off]) => P.b(n, [a,1039,b,1127], fn, off, off ? "dim" : "")),
+		[[10,258],[50,337],[100,418],[500,498]].map(([v, x]) => P.b("Chip " + v, [x-36,1154,x+36,1224], () => { setChip(v); s.hands = []; s.dealer = []; }, s.phase !== "bet", "round " + (chip === v ? "sel" : ""))),
+		P.b("Clear table", [119,1166,167,1214], () => { s.hands = []; s.dealer = []; s.msg = "PLACE YOUR BET"; redraw(); }, s.phase !== "bet"),
+		s.phase === "bet" ? h("button", { type: "button", className: "deal", style: P.s([300,948,456,1000]), onClick: deal, disabled: balance < chip }, "DEAL") : null,
+		s.phase === "insure" ? P("ins", [190,930,566,1020], null, ["Insurance?", h("button", { key: 1, onClick: () => insure(true), disabled: balance < chip / 2 }, "YES"), h("button", { key: 2, onClick: () => insure(false) }, "NO")]) : null,
+		P("t gold msg", [150,1232,606,1290], "#17120f", [h("b", { key: 1 }, s.msg), h("small", { key: 2 }, "DEMO PLAY ONLY • BAL: " + balance.toLocaleString())]),
+		rulesUI(P, rules, setRules, RPX.rulesB, [540,205,640,245]));
+}
+return { Blackjack21 };
+})();
+
+
+/* ==========================================================================
+   START / চালু করা
+   ========================================================================== */
+TS99Kit.start({ game, component: Blackjack21 });
+})();
+</script>

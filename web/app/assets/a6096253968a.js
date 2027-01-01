@@ -133,6 +133,8 @@ window.ts99App=1;/* Screens show the coin symbol instead of the word "coins", wi
 // TS99 app shell: login screen, cloud sync, ban / maintenance / announcement / game control.
 (function () {
 	"use strict";
+	// never run inside another site's frame
+	if (window.top !== window.self) { document.body.textContent = "TS99"; return; }
 	var VERSION = window.TS99_VERSION || "1.0.0";
 	var STATE_KEY = "royal_play_50_state_v1";
 	var gate = document.getElementById("tsGate"), block = document.getElementById("tsBlock"), root = document.getElementById("root");
@@ -747,7 +749,7 @@ window.ts99App=1;/* Screens show the coin symbol instead of the word "coins", wi
 	var API = window.TS99;
 	if (!API || !API.vip) return;
 	var NAMES = { bkash: "বিকাশ", nagad: "নগদ", rocket: "রকেট" };
-	var panel = null, off = null, uid = "", sub = null, loaded = false, method = "", note = "", sending = false;
+	var panel = null, off = null, uid = "", sub = null, loaded = false, method = "", note = "", sending = false, amount = 0;
 	function el(tag, cls, text) {
 		var e = document.createElement(tag);
 		if (cls) e.className = cls;
@@ -774,29 +776,43 @@ window.ts99App=1;/* Screens show the coin symbol instead of the word "coins", wi
 			b.onclick = function () { method = m; note = ""; draw(); };
 			tabs.appendChild(b);
 		});
-		var num = el("b", "ts-vnum", c[method]), cp = el("button", "ts-vcopy", "নম্বর কপি");
-		cp.type = "button";
+		if (!amount) amount = Math.max(10, c.price);
+		var pick = el("input"), quick = el("div", "ts-vamounts");
+		pick.name = "amount"; pick.type = "number"; pick.inputMode = "numeric"; pick.min = 10; pick.max = 100000; pick.value = amount;
+		var pickLabel = el("label", null, "কত টাকা দেবেন (কমপক্ষে ৳১০)");
+		pickLabel.appendChild(pick);
+		function estimate() { amount = Math.floor(+pick.value) || 0; }
+		[10, 15, 20, 50, 100].forEach(function (a) {
+			var b = el("button", null, "৳" + a); b.type = "button";
+			b.onclick = function () { pick.value = a; estimate(); };
+			quick.appendChild(b);
+		});
+		pick.oninput = estimate;
+		var num = el("b", "ts-vnum", c[method] || "নম্বর এখনো দেওয়া হয়নি"), cp = el("button", "ts-vcopy", "নম্বর কপি");
+		cp.type = "button"; cp.hidden = !c[method];
+		if (!c[method]) num.classList.add("none");
 		cp.onclick = function () { window.ts99Copy(c[method]).then(function (ok) { if (ok) cp.textContent = "কপি হয়েছে ✓"; }); };
 		var steps = el("ol", "ts-vsteps");
-		[NAMES[method] + " অ্যাপে “Send Money” বেছে নিন।", "ওপরের নম্বরে ঠিক ৳" + c.price + " পাঠান।", "যে নম্বর থেকে পাঠালেন আর TrxID নিচে লিখুন।"].forEach(function (s) { steps.appendChild(el("li", null, s)); });
+		[NAMES[method] + " অ্যাপে “Send Money” বেছে নিন।", "যে নম্বর থেকে পাঠালেন আর TrxID নিচে লিখুন।"].forEach(function (s) { steps.appendChild(el("li", null, s)); });
 		function field(label, name, extra) {
 			var l = el("label", null, label), i = el("input");
 			i.name = name; i.autocomplete = "off"; Object.assign(i, extra);
 			l.appendChild(i); return l;
 		}
 		var go = el("button", "ts-vgo", sending ? "পাঠানো হচ্ছে…" : "VIP অনুরোধ পাঠান");
-		go.type = "submit"; go.disabled = sending;
-		f.append(tabs, num, cp, steps, field("আপনার " + NAMES[method] + " নম্বর", "sender", { inputMode: "numeric", maxLength: 14, placeholder: "01XXXXXXXXX" }),
+		go.type = "submit"; go.disabled = sending || !c[method];
+		f.append(pickLabel, quick, tabs, num, cp, steps, field("আপনার " + NAMES[method] + " নম্বর", "sender", { inputMode: "numeric", maxLength: 14, placeholder: "01XXXXXXXXX" }),
 			field("ট্রানজেকশন আইডি (TrxID)", "trx", { maxLength: 20, placeholder: "যেমন 9A7B6C5D4E", autocapitalize: "characters" }), go);
+		estimate();
 		f.onsubmit = function (e) {
 			e.preventDefault();
 			if (sending) return;
 			var sender = f.elements.sender.value.replace(/[\s-]/g, ""), trx = f.elements.trx.value.trim().toUpperCase();
-			var bad = !/^01[0-9]{9,10}$/.test(sender) ? "সঠিক মোবাইল নম্বর দিন।" : !/^[A-Z0-9]{8,20}$/.test(trx) ? "সঠিক TrxID দিন (৮-২০ অক্ষর, ইংরেজি)।" : "";
+			var bad = !(amount >= 10 && amount <= 100000) ? "টাকার অঙ্ক ১০ থেকে ১ লাখের মধ্যে দিন।" : !/^01[0-9]{9,10}$/.test(sender) ? "সঠিক মোবাইল নম্বর দিন।" : !/^[A-Z0-9]{8,20}$/.test(trx) ? "সঠিক TrxID দিন (৮-২০ অক্ষর, ইংরেজি)।" : "";
 			var msg = f.querySelector(".ts-vmsg");
 			if (bad) { msg.textContent = bad; return; }
 			sending = true; go.disabled = true; go.textContent = "পাঠানো হচ্ছে…"; msg.textContent = "";
-			API.vip.request({ method: method, sender: sender, trx: trx }).then(function () {
+			API.vip.request({ method: method, sender: sender, trx: trx, amount: amount }).then(function () {
 				sending = false; note = ""; draw();
 			}, function (err) {
 				sending = false; go.disabled = false; go.textContent = "VIP অনুরোধ পাঠান";
@@ -810,15 +826,11 @@ window.ts99App=1;/* Screens show the coin symbol instead of the word "coins", wi
 	function draw() {
 		if (!panel) return;
 		var c = conf(), body = panel.querySelector(".ts-vbody");
-		var methods = Object.keys(NAMES).filter(function (m) { return c[m]; });
+		var methods = Object.keys(NAMES);
 		var pending = !!sub && sub.status === "pending";
 		body.textContent = "";
 		var card = el("section", "ts-vcard");
-		card.append(el("b", "ts-vcrown", "👑"), el("h3", null, active() ? "আপনি VIP সদস্য" : "TS99 VIP"),
-			el("p", null, active() ? "মেয়াদ: " + day(sub.until) + " পর্যন্ত" : "৳" + c.price + " · " + c.days + " দিন"));
-		var list = el("ul");
-		["নামের পাশে 👑 VIP ব্যাজ", "প্রোফাইলে সোনালি ফ্রেম", "নামের সোনালি রং", "রয়্যাল গোল্ড থিম"].forEach(function (t) { list.appendChild(el("li", null, t)); });
-		card.append(list, el("small", null, "VIP শুধু সাজের সুবিধা। এতে কোনো কয়েন বা জেতার বাড়তি সুযোগ নেই।"));
+		card.append(el("b", "ts-vcrown", "👑"), el("h3", null, active() ? "আপনি VIP সদস্য" : "TS99 VIP"));
 		body.appendChild(card);
 		if (active()) {
 			var lab = el("label", "ts-vtoggle"), box = el("input");
@@ -831,8 +843,8 @@ window.ts99App=1;/* Screens show the coin symbol instead of the word "coins", wi
 		else if (pending) body.appendChild(el("p", "ts-vnote", "আপনার অনুরোধ যাচাই হচ্ছে (৳" + sub.price + ", TrxID " + sub.trx + ")। টাকা মিলিয়ে অনুমোদন হলে VIP চালু হবে।"));
 		else {
 			if (sub && sub.status === "rejected") body.appendChild(el("p", "ts-vnote bad", "আগের অনুরোধটি বাতিল হয়েছে। টাকা পাঠিয়ে থাকলে অ্যাডমিনকে জানান।"));
-			if (!c.enabled || !methods.length) body.appendChild(el("p", "ts-vnote", "VIP কেনা এখনো চালু হয়নি।"));
-			else { body.appendChild(el("h4", null, active() ? "মেয়াদ বাড়ান (৳" + c.price + " · " + c.days + " দিন)" : "VIP কিনুন")); body.appendChild(form(c, methods)); }
+			if (!c.enabled) body.appendChild(el("p", "ts-vnote", "VIP কেনা এখনো চালু হয়নি।"));
+			else { body.appendChild(el("h4", null, active() ? "মেয়াদ বাড়ান" : "VIP কিনুন")); body.appendChild(form(c, methods)); }
 		}
 	}
 	function close() {
@@ -866,6 +878,17 @@ window.ts99App=1;/* Screens show the coin symbol instead of the word "coins", wi
 			sub = v; loaded = true; paint(); draw();
 		});
 	}
+	// The "+" beside the coin balance is the way in to the subscription page.
+	setInterval(function () {
+		var pill = document.querySelector(".coin-pill");
+		if (!pill || (pill.nextElementSibling && pill.nextElementSibling.id === "tsVipPlus")) return;
+		var old = document.getElementById("tsVipPlus");
+		var plus = old || el("button", null, "+");
+		plus.id = "tsVipPlus"; plus.type = "button";
+		plus.setAttribute("aria-label", "VIP সাবস্ক্রিপশন"); plus.title = "VIP সাবস্ক্রিপশন";
+		plus.onclick = function () { window.ts99Vip(); };
+		pill.parentElement.insertBefore(plus, pill.nextSibling);
+	}, 500);
 	addEventListener("ts99-user", follow);
 	addEventListener("ts99-vipconfig", draw);
 	addEventListener("ts99-home", close);
@@ -954,10 +977,10 @@ window.ts99App=1;/* Screens show the coin symbol instead of the word "coins", wi
 	var API = window.TS99;
 	if (API && API.config && window.ts99SetLabels) API.config.watch(function (c) { if (c) window.ts99SetLabels(c.labels); });
 })();
-// Betting: every tap on a number adds it (50, 100, 150 …) and the amount can also be typed.
+// Betting bar inside every game: every tap on a number adds it (50, 100, 150 …) and the amount can be typed.
 (function () {
 	"use strict";
-	var cur = null, fresh = {}, panel = null, button = null;
+	var cur = null, fresh = {};
 	function el(tag, cls, text) {
 		var e = document.createElement(tag);
 		if (cls) e.className = cls;
@@ -966,11 +989,12 @@ window.ts99App=1;/* Screens show the coin symbol instead of the word "coins", wi
 	}
 	function balance() { var s = window.ts99Arcade && window.ts99Arcade.get(); return s ? s.balance : 0; }
 	function limit(v) {
-		var min = cur.min || 10, max = Math.max(min, Math.min(cur.max || 5000, balance()));
+		// At least 10 coins, and as much as the player has.
+		var min = 10, max = Math.max(min, balance());
 		return Math.max(min, Math.min(max, Math.floor(v)));
 	}
 	// Each game hands over its bet and the way to change it, every time it draws.
-	window.ts99Bet = function (value, set, min, max) { cur = { value: value, set: set, min: min, max: max }; show(); };
+	window.ts99Bet = function (value, set, min, max) { cur = { value: value, set: set, min: min, max: max }; later(); };
 	// The first tap after a round takes the number, the next taps add to it.
 	window.ts99Add = function (key, value, v) {
 		var out = fresh[key] === false ? value + v : v;
@@ -978,79 +1002,82 @@ window.ts99App=1;/* Screens show the coin symbol instead of the word "coins", wi
 		return out;
 	};
 	// A round started: the next tap starts from the number again.
-	window.ts99RoundStart = function () { window.ts99Round = 1; fresh = {}; close(); show(); };
-	window.ts99RoundEnd = function () { window.ts99Round = 0; show(); };
+	window.ts99RoundStart = function () { window.ts99Round = 1; fresh = {}; later(); };
+	window.ts99RoundEnd = function () { window.ts99Round = 0; later(); };
 
-	function show() {
-		var on = !!(cur && window.ts99InGame);
-		if (!button) {
-			if (!on || !document.body) return;
-			button = el("button", null);
-			button.id = "tsBetBtn"; button.type = "button"; button.onclick = open;
-			document.body.appendChild(button);
-		}
-		button.hidden = !on;
-		button.disabled = !!window.ts99Round;
-		var label = on ? "✎ বাজি " + Number(cur.value).toLocaleString("en-US") : "";
-		if (button.textContent !== label) button.textContent = label;
-		if (on) dodge();
-	}
-	// Move out of the way when the button would sit on one of the game's own controls.
-	var spots = [["right", 74], ["left", 74], ["right", 140], ["left", 140], ["right", 210], ["left", 210], ["right", 280]];
-	function free() {
-		var r = button.getBoundingClientRect();
-		return [[r.left + 3, r.top + 3], [r.right - 3, r.top + 3], [r.left + r.width / 2, r.top + r.height / 2], [r.left + 3, r.bottom - 3], [r.right - 3, r.bottom - 3]].every(function (p) {
-			return !document.elementsFromPoint(p[0], p[1]).some(function (e) { return e !== button && e.closest("button,input,select,label,a"); });
-		});
-	}
-	function put(spot) {
-		button.style.left = spot[0] === "left" ? "10px" : "auto";
-		button.style.right = spot[0] === "right" ? "10px" : "auto";
-		button.style.bottom = "calc(" + spot[1] + "px + env(safe-area-inset-bottom))";
-	}
-	function dodge() {
-		for (var i = 0; i < spots.length; i++) { put(spots[i]); if (free()) return; }
-		put(spots[0]);
-	}
-	var waiting = 0;
-	addEventListener("scroll", function () { if (!waiting) waiting = setTimeout(function () { waiting = 0; if (button) show(); }, 120); }, true);
-	function close() { if (panel) panel.remove(); panel = null; }
-	function open() {
-		if (!cur || window.ts99Round) return;
-		close();
-		panel = el("div"); panel.id = "tsBetPanel";
-		panel.setAttribute("role", "dialog"); panel.setAttribute("aria-label", "বাজির পরিমাণ");
-		var box = el("form", "ts-betbox"), input = el("input"), chips = el("div", "ts-betchips"), row = el("div", "ts-betrow");
-		box.noValidate = true;
-		input.type = "number"; input.inputMode = "numeric"; input.min = 0; input.placeholder = "পরিমাণ লিখুন";
-		input.setAttribute("aria-label", "বাজির পরিমাণ");
+	var bar = null, waiting = 0;
+	function later() { if (!waiting) waiting = setTimeout(function () { waiting = 0; show(); }, 0); }
+	function make() {
+		bar = el("div"); bar.id = "tsBar";
+		var chips = el("div", "tsb-chips"), row = el("div", "tsb-row"), input = el("input");
 		[10, 50, 100, 500, 1000].forEach(function (v) {
-			var b = el("button", null, "+" + v); b.type = "button";
-			b.onclick = function () { input.value = (Math.max(0, Math.floor(+input.value || 0)) + v); };
+			var b = el("button", null, v.toLocaleString("en-US")); b.type = "button";
+			b.setAttribute("aria-label", "বাজিতে " + v + " যোগ করুন");
+			b.onclick = function () {
+				if (!cur || window.ts99Round) return;
+				cur.set(limit(window.ts99Add("game", Number(cur.value), v)));
+			};
 			chips.appendChild(b);
 		});
-		var clear = el("button", "ts-betclear", "মুছুন"), no = el("button", "ts-betno", "বাতিল"), ok = el("button", "ts-betok", "বাজি ঠিক করুন");
-		clear.type = no.type = "button"; ok.type = "submit";
-		clear.onclick = function () { input.value = ""; };
-		no.onclick = close;
-		row.append(clear, no, ok);
-		box.append(el("b", null, "বাজির পরিমাণ (এখন " + Number(cur.value).toLocaleString("en-US") + ")"), input, chips,
-			el("small", null, "কমপক্ষে " + (cur.min || 10) + ", সর্বোচ্চ " + Math.max(cur.min || 10, Math.min(cur.max || 5000, balance())).toLocaleString("en-US")), row);
-		box.onsubmit = function (e) {
-			e.preventDefault();
-			var v = Number(input.value);
-			if (v > 0 && !window.ts99Round) { cur.set(limit(v)); fresh = { game: false }; }
-			close();
-		};
-		panel.onclick = function (e) { if (e.target === panel) close(); };
-		panel.appendChild(box);
-		document.body.appendChild(panel);
+		var clear = el("button", "tsb-clear", "মুছুন"); clear.type = "button";
+		clear.onclick = function () { if (!cur || window.ts99Round) return; fresh = {}; cur.set(limit(10)); };
+		input.type = "number"; input.inputMode = "numeric"; input.min = 10; input.step = 1;
+		input.setAttribute("aria-label", "বাজির পরিমাণ");
+		function apply() {
+			var v = Math.floor(Number(input.value));
+			input.blur();
+			if (cur && !window.ts99Round && v > 0) { fresh = { game: false }; cur.set(limit(v)); }
+			later();
+		}
+		input.onchange = apply;
+		input.onfocus = function () { input.select(); };
+		input.onkeydown = function (e) { if (e.key === "Enter") apply(); };
+		row.append(el("span", "tsb-label", "বাজি"), input, clear);
+		bar.append(chips, row, el("small", null, "কমপক্ষে ১০"));
+	}
+	// The bar sits where the game's own number chips were, otherwise right under the game.
+	function place() {
+		var column = document.querySelector("main .xl\\:col-span-12");
+		var game = column && column.lastElementChild;
+		if (game && game === bar) game = bar.previousElementSibling; // measure the game, not the bar itself
+		if (!game) return false;
+		var after = game.querySelector(".rpk-chips,.dt-chips,.lw-chips,.ab-chips,select.dk-amount,.cr-bet"), hide = [];
+		if (after && !after.matches(".cr-bet")) hide = [after];
+		if (!after) {
+			var numbers = Array.prototype.filter.call(game.querySelectorAll("button"), function (b) {
+				return !b.closest("#tsBar") && /^\d{2,4}$/.test(b.textContent.trim()) && !b.closest(".rpk-board,.st,.tp,.c1");
+			});
+			if (numbers.length >= 4 && numbers.every(function (b) { return b.parentElement === numbers[0].parentElement; })) {
+				hide = numbers; after = numbers[0].parentElement;
+			}
+		}
+		if (!after && game.matches(".tp")) { var deal = game.querySelector("button.deal"); if (deal) after = deal.previousElementSibling; }
+		hide.forEach(function (e) { e.setAttribute("data-tsb-hide", ""); });
+		var under = !after;
+		if (under) after = game;
+		if (after.nextElementSibling !== bar) after.parentElement.insertBefore(bar, after.nextSibling);
+		bar.classList.toggle("under", under);
+		if (under) {
+			var style = getComputedStyle(game), dark = game.matches(".space-y-4") ? "" : "dark";
+			bar.classList.toggle("dark", !!dark);
+			bar.style.maxWidth = game.offsetWidth ? game.offsetWidth + "px" : "";
+			bar.style.background = dark && style.backgroundColor !== "rgba(0, 0, 0, 0)" ? style.backgroundColor : "";
+		} else { bar.classList.remove("dark"); bar.style.maxWidth = bar.style.background = ""; }
+		return true;
+	}
+	function show() {
+		if (!cur || !window.ts99InGame) { if (bar) bar.remove(); return; }
+		if (!bar) make();
+		if (!place()) return;
+		var input = bar.querySelector("input"), locked = !!window.ts99Round;
+		if (document.activeElement !== input && input.value !== String(cur.value)) input.value = cur.value;
+		Array.prototype.forEach.call(bar.querySelectorAll("button,input"), function (e) { if (e.disabled !== locked) e.disabled = locked; });
 	}
 	// The games' own number chips add as well. Only chip rows, never number boards such as roulette.
 	document.addEventListener("click", function (e) {
 		if (!cur || !window.ts99InGame) return;
 		var b = e.target.closest && e.target.closest("button");
-		if (!b || b.disabled) return;
+		if (!b || b.disabled || b.closest("#tsBar")) return;
 		var label = b.getAttribute("aria-label") || "", m = label.match(/^(?:Chip|Bet) ([\d,]+)$/);
 		var row = b.parentElement && /(^|[\s-])(chips|dk-quick)($|\s)|-chips/.test(b.parentElement.className);
 		if (!m && !row) return;
@@ -1061,7 +1088,341 @@ window.ts99App=1;/* Screens show the coin symbol instead of the word "coins", wi
 		if (fresh.game !== false) { fresh.game = false; return; } // first tap: the game takes the number itself
 		setTimeout(function () { if (cur && cur.set && !window.ts99Round) { cur = cur || game; cur.set(limit(before + v)); } }, 0);
 	}, true);
-	addEventListener("ts99-home", function () { cur = null; fresh = {}; window.ts99Round = 0; close(); show(); });
-	// Leaving a game by its own back button also removes the bet button.
-	setInterval(function () { if (!window.ts99InGame) { cur = null; fresh = {}; window.ts99Round = 0; close(); } if (button) show(); }, 500);
+	addEventListener("ts99-home", function () { cur = null; fresh = {}; window.ts99Round = 0; show(); });
+	setInterval(function () { if (!window.ts99InGame) { cur = null; fresh = {}; window.ts99Round = 0; } show(); }, 400);
+})();
+// TS99 sounds: everything is synthesized with Web Audio (no files, works offline).
+// build.py exposes the app's own sound object as window.ts99SoundFX; its methods are replaced here,
+// so the mute button and the "Sound" setting keep working.
+(function () {
+	"use strict";
+	var AC = window.AudioContext || window.webkitAudioContext;
+	if (!AC) return;
+	var fx = window.ts99SoundFX, ctx = null, live = null, loop = null, last = {};
+	function on() { return !fx || fx.isEnabled(); }
+
+	// ---------------------------------------------------------------- output bus
+	// voices -> compressor -> level -> soft clipper (can never pass 0.97) -> speaker
+	function makeRig(ac) {
+		var inp = ac.createGain(), comp = ac.createDynamicsCompressor(), level = ac.createGain(), clip = ac.createWaveShaper();
+		comp.threshold.value = -12; comp.knee.value = 10; comp.ratio.value = 8;
+		comp.attack.value = .003; comp.release.value = .18;
+		level.gain.value = 1;
+		var curve = new Float32Array(1025);
+		for (var i = 0; i < 1025; i++) {
+			var x = i / 512 - 1, a = Math.abs(x);
+			curve[i] = (x < 0 ? -1 : 1) * (a < .7 ? a : .7 + .27 * Math.tanh((a - .7) / .27));
+		}
+		clip.curve = curve;
+		inp.connect(comp); comp.connect(level); level.connect(clip); clip.connect(ac.destination);
+		var noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), d = noise.getChannelData(0);
+		for (var k = 0; k < d.length; k++) d[k] = Math.random() * 2 - 1;
+		return { ac: ac, inp: inp, noise: noise };
+	}
+	function rig() {
+		try {
+			if (!ctx) { ctx = new AC(); live = makeRig(ctx); }
+			if (ctx.state !== "running" && ctx.state !== "closed" && !document.hidden) ctx.resume().catch(function () {});
+			return live;
+		} catch (e) { return null; }
+	}
+
+	// ---------------------------------------------------------------- building blocks
+	// o: g = loudness 0..1, type, to = pitch slide, a = attack, out = target node, keep = list for stopping
+	function env(r, t, dur, o) {
+		var g = r.ac.createGain(), p = o.g == null ? .4 : o.g;
+		g.gain.setValueAtTime(.0001, t);
+		g.gain.exponentialRampToValueAtTime(p, t + (o.a || .004));
+		g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+		g.connect(o.out || r.inp);
+		return g;
+	}
+	function run(src, nodes, t, dur, o) {
+		src.onended = function () { src.disconnect(); nodes.forEach(function (n) { n.disconnect(); }); };
+		src.start(t); src.stop(t + dur + .02);
+		if (o.keep) o.keep.push(src);
+	}
+	function tone(r, t, f, dur, o) {
+		o = o || {};
+		var s = r.ac.createOscillator(), g = env(r, t, dur, o);
+		s.type = o.type || "sine";
+		s.frequency.setValueAtTime(f, t);
+		if (o.to) s.frequency.exponentialRampToValueAtTime(Math.max(20, o.to), t + dur);
+		s.connect(g);
+		run(s, [g], t, dur, o);
+	}
+	function noise(r, t, dur, o) {
+		var s = r.ac.createBufferSource(), fl = r.ac.createBiquadFilter(), g = env(r, t, dur, o);
+		s.buffer = r.noise; s.loop = true;
+		fl.type = o.type || "bandpass";
+		fl.frequency.setValueAtTime(o.f || 2000, t);
+		if (o.to) fl.frequency.exponentialRampToValueAtTime(o.to, t + dur);
+		fl.Q.value = o.q || 1;
+		s.connect(fl); fl.connect(g);
+		run(s, [fl, g], t, dur, o);
+	}
+
+	// ---------------------------------------------------------------- one instrument per kind of game
+	function partials(list, type) {
+		return function (r, t, f, dur, g, o) {
+			list.forEach(function (p) { tone(r, t, f * p[0], dur * p[2], { g: g * p[1], type: type || "sine", out: o && o.out, keep: o && o.keep }); });
+		};
+	}
+	var INST = {
+		bell: partials([[1, .75, 1], [2.76, .3, .55], [5.4, .12, .3]]),          // slots
+		chime: partials([[1, .8, 1], [2, .3, .7], [3, .16, .45]]),               // wheels
+		marimba: partials([[1, .9, 1], [4, .25, .25]]),                          // cards, physics
+		wood: partials([[1, .8, .8], [2.4, .35, .3]], "triangle"),               // dice
+		glock: partials([[2, .7, 1], [5.43, .2, .4]]),                           // numbers
+		chip: function (r, t, f, dur, g) { tone(r, t, f, dur, { g: g * .45, type: "square" }); tone(r, t, f / 2, dur, { g: g * .5, type: "triangle" }); }, // skill
+		brass: function (r, t, f, dur, g) { tone(r, t, f, dur, { g: g * .45, type: "sawtooth", a: .03 }); tone(r, t, f * 1.006, dur, { g: g * .35, type: "square", a: .03 }); tone(r, t, f / 2, dur, { g: g * .4, type: "triangle" }); }, // special
+		crystal: function (r, t, f, dur, g) { [0, .11].forEach(function (d, i) { tone(r, t + d, f, dur, { g: g * (i ? .3 : .65), a: .012 }); tone(r, t + d, f * 1.007, dur, { g: g * (i ? .2 : .45), a: .02 }); }); }, // mystery
+		laser: function (r, t, f, dur, g) { tone(r, t, f * .75, dur, { g: g * .6, type: "triangle", to: f * 1.01 }); tone(r, t, f * 1.5, dur * .8, { g: g * .25, type: "sawtooth" }); } // crash
+	};
+	var PAL = { // instrument, root note, win steps (semitones), speed
+		crash: ["laser", 523, [0, 7, 12, 19], .065], slots: ["bell", 784, [0, 4, 7, 12, 16], .075], wheels: ["chime", 659, [0, 4, 7, 12], .09],
+		cards: ["marimba", 523, [0, 4, 9, 12], .085], dice: ["wood", 587, [0, 5, 7, 12], .07], physics: ["marimba", 659, [0, 2, 7, 12], .065],
+		numbers: ["glock", 523, [0, 4, 7, 11, 12], .08], mystery: ["crystal", 587, [0, 3, 7, 14], .1], skill: ["chip", 659, [0, 7, 12, 16], .06],
+		special: ["brass", 392, [0, 4, 7, 12], .1], ui: ["chime", 659, [0, 7, 12], .07]
+	};
+	function hz(root, semi) { return root * Math.pow(2, semi / 12); }
+
+	// ---------------------------------------------------------------- one-shot sounds: (rig, time, category)
+	function coins(r, t, n, g) {
+		for (var i = 0; i < n; i++) {
+			var at = t + i * .055 + Math.random() * .03, f = 2100 + Math.random() * 1400;
+			tone(r, at, f, .09, { g: g }); tone(r, at, f * 1.5, .06, { g: g * .5 });
+		}
+	}
+	function boom(r, t) {
+		noise(r, t, .7, { type: "lowpass", f: 3000, to: 90, g: .9 });
+		tone(r, t, 150, .5, { g: .85, to: 32 });
+		tone(r, t, 95, .35, { g: .4, type: "sawtooth", to: 30 });
+	}
+	var SFX = {
+		click: function (r, t, c) {
+			var p = PAL[c];
+			noise(r, t, .025, { type: "highpass", f: 3500, g: .35 });
+			if (c === "crash") tone(r, t, 700, .07, { g: .5, type: "triangle", to: 1400 });
+			else if (c === "skill") tone(r, t, 880, .06, { g: .25, type: "square" });
+			else INST[p[0]](r, t, p[1], .09, .75);
+		},
+		chip: function (r, t) { // a coin put down on the bet
+			noise(r, t, .03, { f: 5200, q: 3, g: .5 });
+			tone(r, t, 2350, .09, { g: .35 }); tone(r, t + .035, 3130, .11, { g: .3 }); tone(r, t, 620, .04, { g: .25, type: "triangle" });
+		},
+		tick: function (r, t, c) {
+			if (c === "slots") { tone(r, t, 210, .08, { g: .6, type: "triangle", to: 90 }); noise(r, t, .04, { f: 1800, q: 2, g: .4 }); }
+			else if (c === "wheels") { noise(r, t, .03, { f: 2600, q: 5, g: 1 }); tone(r, t, 1150, .045, { g: .55, type: "triangle" }); }
+			else if (c === "numbers") tone(r, t, 520, .07, { g: .55, to: 1250 });
+			else if (c === "skill") tone(r, t, 1200, .05, { g: .45, type: "square" });
+			else { noise(r, t, .02, { f: 3200, q: 3, g: .5 }); tone(r, t, 900, .055, { g: .65, type: "triangle", to: 600 }); }
+		},
+		coin: function (r, t, c) { INST.bell(r, t, 1318, .16, .45); INST.bell(r, t + .07, 1760, .28, .5); if (c === "slots") coins(r, t + .1, 3, .16); },
+		win: function (r, t, c) {
+			var p = PAL[c];
+			p[2].forEach(function (s, i) { INST[p[0]](r, t + i * p[3], hz(p[1], s), .32, .5); });
+			coins(r, t + p[2].length * p[3], c === "slots" ? 6 : 2, .14);
+		},
+		bigWin: function (r, t, c) {
+			var p = PAL[c], I = INST[p[0]], n = p[2].length;
+			[0, 12].forEach(function (oct, k) { p[2].forEach(function (s, i) { I(r, t + (k * n + i) * p[3], hz(p[1], s + oct), .3, .45); }); });
+			var end = t + 2 * n * p[3] + .05;
+			[0, 4, 7, 12].forEach(function (s) { I(r, end, hz(p[1], s), .9, .32); });
+			tone(r, t, p[1] / 4, .5, { g: .5, type: "triangle" }); tone(r, end, p[1] / 4, .8, { g: .55, type: "triangle" });
+			noise(r, end, .8, { type: "highpass", f: 6000, g: .2, a: .05 });
+			coins(r, t + .25, c === "slots" ? 20 : 11, .15);
+		},
+		lose: function (r, t, c) {
+			if (c === "crash") { tone(r, t, 440, .55, { g: .5, type: "sawtooth", to: 70 }); noise(r, t, .4, { type: "lowpass", f: 1400, to: 150, g: .4 }); return; }
+			var p = PAL[c], root = p[1] / 2;
+			[3, 0, -5].forEach(function (s, i) { INST[p[0]](r, t + i * .14, hz(root, s), i === 2 ? .45 : .2, .55); });
+			tone(r, t + .28, root / 2, .4, { g: .35, type: "triangle", to: root / 2.6 });
+		},
+		start: function (r, t, c) {
+			if (c === "slots") { tone(r, t, 120, .12, { g: .6, type: "triangle", to: 60 }); noise(r, t, .14, { f: 900, to: 2500, g: .45 }); }
+			else if (c === "cards") [0, .09, .18].forEach(function (d) { SFX.card(r, t + d); });
+			else if (c === "dice") SFX.dice(r, t);
+			else if (c === "crash") noise(r, t, .6, { f: 300, to: 3200, q: 1.5, g: .5, a: .25 });
+			else if (c === "wheels") noise(r, t, .3, { f: 500, to: 2000, g: .45, a: .08 });
+			else if (c === "mystery") [0, 7, 14].forEach(function (s, i) { INST.crystal(r, t + i * .09, hz(440, s), .45, .3); });
+			else if (c === "physics") tone(r, t, 240, .16, { g: .55, to: 720 });
+			else { var p = PAL[c]; INST[p[0]](r, t, p[1], .1, .45); INST[p[0]](r, t + .09, hz(p[1], 7), .16, .5); }
+		},
+		card: function (r, t) {
+			noise(r, t, .075, { type: "bandpass", f: 6500, to: 1800, q: .8, g: .75, a: .012 });
+			noise(r, t + .065, .02, { f: 1400, q: 2, g: .5 });
+		},
+		dice: function (r, t) {
+			var at = t;
+			for (var i = 0; i < 7; i++) {
+				noise(r, at, .03, { f: 1500 + Math.random() * 2200, q: 4, g: .9 - i * .05 });
+				tone(r, at, 300 + Math.random() * 260, .035, { g: .35, type: "triangle" });
+				at += .035 + i * .008 + Math.random() * .02;
+			}
+		},
+		bounce: function (r, t) {
+			var f = hz(523, [0, 2, 4, 7, 9, 12, 14, 16][Math.random() * 8 | 0]);
+			INST.marimba(r, t, f, .14, .55); noise(r, t, .012, { type: "highpass", f: 4000, g: .25 });
+		},
+		pump: function (r, t, c, step) { noise(r, t, .16, { f: 800, to: 2600, q: 2, g: .55, a: .03 }); tone(r, t, 190 + step * 35, .14, { g: .55, type: "triangle", to: 290 + step * 45 }); },
+		pop: function (r, t, c) {
+			if (c === "physics" || c === "skill") { noise(r, t, .08, { f: 1800, g: .9 }); tone(r, t, 500, .09, { g: .6, to: 90 }); }
+			else boom(r, t);
+		},
+		sonar: function (r, t) { [0, .16, .32].forEach(function (d, i) { tone(r, t + d, 1150, .3, { g: .5 / (i * 1.6 + 1), to: 960, a: .008 }); }); },
+		unlock: function (r, t, c) {
+			noise(r, t, .03, { f: 2400, q: 6, g: .8 }); noise(r, t + .08, .04, { f: 1500, q: 6, g: .9 });
+			var I = INST[PAL[c === "ui" ? "mystery" : c][0]];
+			I(r, t + .14, 880, .2, .45); I(r, t + .23, 1318, .4, .5);
+		}
+	};
+
+	// ---------------------------------------------------------------- loops (all scheduled ahead, stoppable)
+	var LOOP = {
+		// engine: two detuned saws and air noise, climbing as the flight goes on
+		engine: { max: 60, make: function (r, out, t, keep, len) {
+			var lp = r.ac.createBiquadFilter(), g = r.ac.createGain();
+			lp.type = "lowpass"; lp.frequency.setValueAtTime(320, t); lp.frequency.exponentialRampToValueAtTime(2400, t + 25);
+			g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.11, t + .4);
+			lp.connect(g); g.connect(out);
+			[[62, "sawtooth"], [63.5, "sawtooth"], [124, "triangle"]].forEach(function (v) {
+				var o = r.ac.createOscillator();
+				o.type = v[1]; o.frequency.setValueAtTime(v[0], t); o.frequency.exponentialRampToValueAtTime(v[0] * 4, t + 30);
+				o.connect(lp); o.start(t); o.stop(t + len); keep.push(o);
+			});
+			var n = r.ac.createBufferSource(), ng = r.ac.createGain();
+			n.buffer = r.noise; n.loop = true; ng.gain.value = .35; n.connect(ng); ng.connect(lp); n.start(t); n.stop(t + len); keep.push(n);
+		} },
+		reels: { max: 3, make: function (r, out, t, keep, len) {
+			for (var x = .05, i = 0; x < len; x += .075, i++) {
+				noise(r, t + x, .045, { f: 1500 + (i % 3) * 500, q: 3, g: .45, out: out, keep: keep });
+				tone(r, t + x, [392, 494, 587][i % 3], .05, { g: .22, type: "triangle", out: out, keep: keep });
+			}
+		} },
+		wheel: { max: 6, make: function (r, out, t, keep, len) {
+			for (var x = .05, gap = .055; x < len; x += gap, gap *= 1.032) {
+				noise(r, t + x, .025, { f: 2600, q: 5, g: .6, out: out, keep: keep });
+				tone(r, t + x, 1150, .025, { g: .18, type: "triangle", out: out, keep: keep });
+			}
+		} },
+		tumbler: { max: 4, make: function (r, out, t, keep, len) {
+			for (var x = .05; x < len; x += .06 + Math.random() * .07)
+				tone(r, t + x, 300 + Math.random() * 500, .05, { g: .28, to: 900 + Math.random() * 600, out: out, keep: keep });
+		} }
+	};
+	var LOOPS = { slots: "reels", wheels: "wheel", numbers: "tumbler" };
+	var FLIGHT = { "rocket-run": 1, "lucky-jet": 1 }; // other crash games start and stop the engine themselves
+	function startLoop(name) {
+		stopLoop();
+		var r = on() && !document.hidden && rig();
+		if (!r) return;
+		var out = r.ac.createGain(), keep = [], t = r.ac.currentTime, len = LOOP[name].max;
+		out.connect(r.inp);
+		LOOP[name].make(r, out, t, keep, len);
+		var me = loop = { name: name, game: window.ts99Game, out: out, keep: keep };
+		me.timer = setTimeout(function () { if (loop === me) stopLoop(); }, len * 1000 + 100);
+	}
+	function stopLoop() {
+		var l = loop;
+		if (!l) return;
+		loop = null;
+		clearTimeout(l.timer);
+		var t = ctx.currentTime;
+		l.out.gain.setValueAtTime(1, t);
+		l.out.gain.linearRampToValueAtTime(0, t + .08);
+		l.keep.forEach(function (s) { try { s.stop(t + .1); } catch (e) {} });
+		setTimeout(function () { l.out.disconnect(); }, 200);
+	}
+	function engine(onOff) {
+		if (!onOff) { if (loop && loop.name === "engine") stopLoop(); }
+		else if (!loop || loop.name !== "engine") startLoop("engine");
+	}
+
+	// ---------------------------------------------------------------- playing
+	function cat() { return window.ts99InGame && PAL[window.ts99Cat] ? window.ts99Cat : "ui"; }
+	var GAP = { tick: 35, bounce: 40, click: 40, chip: 50, card: 50, win: 120, bigWin: 300, lose: 150, coin: 60 };
+	function play(name, arg, delay) {
+		if (!on() || document.hidden) return;
+		var now = performance.now();
+		if (!delay && now - (last[name] || -1e4) < (GAP[name] || 60)) return;
+		last[name] = now;
+		var r = rig();
+		if (r) SFX[name](r, r.ac.currentTime + .008 + (delay || 0), cat(), arg == null ? 1 : arg);
+	}
+
+	if (fx) {
+		["click", "tick", "coin", "card", "dice", "bounce", "sonar", "unlock"].forEach(function (n) { fx[n] = function () { play(n); }; });
+		["win", "bigWin", "lose"].forEach(function (n) { fx[n] = function () { play(n); }; });
+		fx.pump = function (step) { play("pump", step || 1); };
+		fx.pop = function () { engine(false); play("pop"); };
+		// the only direct tone() call in the app is the Crash 100x take-off
+		fx.tone = function () { play("start"); engine(true); };
+		var set = fx.setEnabled;
+		fx.setEnabled = function (v) { set.call(fx, v); if (!v) stopLoop(); };
+	}
+
+	window.ts99Sound = {
+		engine: engine,
+		// Aviator's own take-off / cash-out / crash tones
+		tone: function (f, d, type, to) {
+			if (!on()) return;
+			var r = rig();
+			if (!r) return;
+			var t = r.ac.currentTime + .008;
+			if (type === "sawtooth" && to < f / 3) boom(r, t);
+			else if (to > f * 1.5) { tone(r, t, f, d, { g: .55, type: "triangle", to: to }); noise(r, t, d, { f: 500, to: 3500, g: .35, a: .1 }); }
+			else { tone(r, t, f, Math.max(.08, d), { g: .5, type: type || "sine", to: to }); tone(r, t, f * 2, Math.max(.08, d), { g: .2 }); }
+		},
+		// a round was settled (also silent ones)
+		settle: function () { if (loop && loop.name !== "engine") stopLoop(); else if (loop && FLIGHT[window.ts99Game]) stopLoop(); },
+		// for measuring: draw one sound into any AudioContext, e.g. an OfflineAudioContext
+		render: function (ac, name, category) {
+			var r = ac.ts99Rig || (ac.ts99Rig = makeRig(ac));
+			if (LOOP[name]) LOOP[name].make(r, r.inp, .01, [], Math.min(LOOP[name].max, ac.length / ac.sampleRate - .02));
+			else SFX[name](r, .01, category || "ui", 2);
+		},
+		state: function () { return { ctx: ctx && ctx.state, loop: loop && loop.name }; }
+	};
+
+	// ---------------------------------------------------------------- hooks
+	// bet.js calls this when a bet is taken
+	var begin = window.ts99RoundStart;
+	window.ts99RoundStart = function () {
+		if (begin) begin.apply(this, arguments);
+		var c = cat(), id = window.ts99Game;
+		if (c === "ui" || id === "aviator") return;
+		if (id === "crash-100x") return; // starts at take-off
+		if (loop && loop.name === "engine") return;
+		play("start");
+		if (FLIGHT[id]) startLoop("engine");
+		else if (LOOPS[c]) startLoop(LOOPS[c]);
+	};
+	// chips of the betting bar and of Crash 100x
+	document.addEventListener("click", function (e) {
+		var b = e.target.closest && e.target.closest("#tsBar button, .c1-adds button, .c1-step button");
+		if (b && !b.disabled) play("chip");
+	}, true);
+	// Android WebView: the context may only start from a touch
+	function wake() { if (on()) rig(); }
+	["pointerdown", "touchend", "keydown"].forEach(function (ev) { document.addEventListener(ev, wake, { capture: true, passive: true }); });
+	addEventListener("ts99-home", stopLoop);
+	document.addEventListener("click", function () { if (loop) setTimeout(function () { if (loop && (!window.ts99InGame || loop.game !== window.ts99Game)) stopLoop(); }, 60); }, true);
+	document.addEventListener("visibilitychange", function () {
+		if (!ctx) return;
+		if (document.hidden) { stopLoop(); ctx.suspend().catch(function () {}); }
+		else ctx.resume().catch(function () {});
+	});
+
+	// Login screen tune (its own speaker button, off until tapped): same soft tune, through the new bus.
+	var btn = document.getElementById("tsSound"), gate = btn && (btn.closest("#tsGate") || document.getElementById("tsGate")), timer = 0, step = 0;
+	if (btn) btn.onclick = function () {
+		if (timer) { clearInterval(timer); timer = 0; }
+		else timer = setInterval(function () {
+			if ((gate && gate.hidden) || document.hidden) return;
+			var r = rig();
+			if (r) INST.chime(r, r.ac.currentTime + .01, [523, 659, 784, 1047, 880, 784, 659, 587][step++ % 8], .6, .22);
+		}, 300);
+		btn.setAttribute("aria-pressed", String(!!timer));
+	};
 })();

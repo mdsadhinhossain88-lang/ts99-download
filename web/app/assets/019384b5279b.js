@@ -131,7 +131,7 @@
 		"xm-frost-angler": { r0: 0.96829, rl: 0.05794, rmin: 0, rw: 2.05299, cap: 5 },
 		"western-slots": { r0: 0.95259, rl: 0.00000, rmin: 0, rw: 2.13117, cap: 5, v: 26.70836 },
 		"royal-spin-777": { r0: 0.96332, rl: 0.18457, rmin: 0, rw: 1.90775, cap: 5, v: 9.67059 },
-		"xm-nutcracker": { r0: 1.10601, rl: 0.11896, rmin: 0, rw: 2.16563, cap: 5 },
+		"xm-nutcracker": { r0: 0.94621, rl: 0.12650, rmin: 0, rw: 2.30146, cap: 5 },
 		"xm-gift-dawn": { r0: 0.95974, rl: 0.12735, rmin: 0, rw: 2.16343, cap: 5 },
 		"xm-golden-tide": { r0: 0.96620, rl: 0.08405, rmin: 0, rw: 2.12963, cap: 5 },
 		"xm-crab-pier": { r0: 0.96052, rl: 0.11376, rmin: 0, rw: 2.17563, cap: 5 },
@@ -150,9 +150,9 @@
 		"three-doors": [.96667, 0, 1.45],
 		"deal-boxes": [.94167, 0, 4],
 		"video-poker": [.975, 0, 0],
-		"poker-dice": [4.3, 0, 0],
+		"poker-dice": [.9485, 0, 0],
 		"blackjack": [.993, .07, 0],
-		"teen-patti": [1.05, 0, 0, 1.19],
+		"teen-patti": [.9, 0, 0, 1.19],
 		"pig-dice": [.947, 0, 0]
 	};
 

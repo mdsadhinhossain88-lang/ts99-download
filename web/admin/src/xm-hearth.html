@@ -1,0 +1,416 @@
+<!-- ts99-kit:1 game:xm-hearth -->
+<!--
+  TS99 গেমের কোড: Hearthside Wilds
+  ১) পুরোটা কপি করুন, বদলান (নিজে বা AI দিয়ে), আবার এই ঘরে পেস্ট করে "গেম বদলান" চাপুন।
+  ২) একদম প্রথম লাইনটা (ts99-kit) রাখতেই হবে। ওটা থাকলে React, শব্দ, কয়েন, বাজির ঘর নিজে থেকেই কাজ করে।
+
+  For an AI tool: this is one game as an HTML fragment. Return the complete fragment and keep the first line.
+  - It runs in a sandboxed iframe after a kit that provides window.TS99Kit (React 19, jsx, icons, soundFX, ...).
+    No import, no fetch, no outside scripts. Pictures: assets/img/... (already online) or data: URLs.
+  - Coins belong to the app. The component gets these props:
+      game, balance, soundEnabled, onToggleSound()
+      onReserveWager(bet) -> true/false      takes the bet at the start of a round (false: not enough coins)
+      onSettleRound({ wager, payout, outcome: "win" | "loss" | "push", detail })   ends that round, payout includes the bet
+      onCompleteInstantRound({ wager, payout, outcome, detail })                   both steps in one, for instant games
+      onRefundWager(bet)                     gives a bet back
+  - Smallest bet is 10, the largest is the player's balance.
+  - rtpx() gives the average return that the admin chose (Win rate page). Keep these calls, then the setting works here too.
+  - New styles: add a second <style> without attributes below the first ones; it wins over them.
+-->
+<style data-ts99="rpk" data-before="ts99-kit">
+.rpk{position:relative;width:100%;max-width:440px;margin:0 auto;border-radius:18px;overflow:hidden;isolation:isolate;container-type:inline-size;color:#ffe9b0;font-weight:800;user-select:none;display:flex;flex-direction:column;gap:2.4cqw;padding:3cqw;--a:#4a1d7a;--b:#12061f}
+.rpk-teal{--a:#0f6b5c;--b:#04201c}.rpk-red{--a:#8a1c2c;--b:#22060c}.rpk-blue{--a:#1c4a8a;--b:#06122a}.rpk-green{--a:#1f7a3a;--b:#052312}.rpk-gold{--a:#8a5a10;--b:#231503}
+.rpk{background:radial-gradient(ellipse at 50% 35%,var(--a),var(--b) 75%)}
+.rpk-art{position:absolute;inset:-20px;background-size:cover;background-position:center;filter:blur(14px);opacity:.28;z-index:-1}
+.rpk button{cursor:pointer;font-weight:800;touch-action:manipulation;font-family:inherit}.rpk button:disabled{opacity:.45;cursor:default}
+.rpk-top{display:flex;justify-content:space-between;align-items:center}.rpk-bal{background:#0d0714d9;border:1px solid #d9ad55;border-radius:3cqw;padding:1cqw 7cqw;text-align:center;line-height:1.2}.rpk-bal small{display:block;font-size:2.4cqw;color:#c9a96a}.rpk-bal b{font-size:4.6cqw}
+.rpk-btn{border:.4cqw solid #e8bd62;border-radius:3cqw;background:linear-gradient(180deg,#4a2a5c,#1b0d26);color:#ffe9b0;font-size:3.8cqw;min-height:10cqw;padding:1.5cqw 3cqw;box-shadow:0 1.2cqw 0 #0008,inset 0 1px #fff3;transition:transform .08s}.rpk-btn:active:not(:disabled){transform:translateY(1cqw);box-shadow:0 .2cqw 0 #0008}
+.rpk-btn.go{background:linear-gradient(180deg,#fff0a5,#efbd4e 50%,#b87518);color:#351c04;font-size:4.8cqw;min-width:40cqw}.rpk-btn.red{background:linear-gradient(170deg,#d8383f,#6d0f1c);color:#fff}.rpk-btn.blue{background:linear-gradient(170deg,#3579d0,#0f2d66);color:#fff}.rpk-btn.green{background:linear-gradient(170deg,#1f9a5c,#0a4429);color:#fff}.rpk-btn.sel{outline:.8cqw solid #fff;box-shadow:0 0 4cqw 1cqw #ffd35a}
+.rpk-btn.mini{width:10cqw;height:10cqw;min-height:0;padding:0;border-radius:50%}
+.rpk-board{min-height:92cqw;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3cqw;background:#0006;border:.5cqw solid #d9ad5588;border-radius:4cqw;padding:2.5cqw;box-shadow:inset 0 0 8cqw #000a}
+.rpk-msg{text-align:center;font-size:4.4cqw;min-height:6cqw;white-space:pre-wrap;text-shadow:0 2px 6px #000}.rpk-msg.good{color:#8dffb4;animation:rpk-pop .5s ease-in-out infinite alternate}
+.rpk-ctl{display:flex;flex-wrap:wrap;justify-content:center;gap:2cqw;min-height:12cqw}
+.rpk-chips{display:flex;justify-content:space-between;padding:1cqw 2cqw}.rpk .rpk-chips .chip{width:13cqw;height:13cqw;min-height:0;padding:0;border-radius:50%;border:1.1cqw dashed #fff;color:#fff;font-size:3.4cqw}.rpk-chips .c10{background:#2463b5}.rpk-chips .c50{background:#d98612}.rpk-chips .c100{background:#1d1d22}.rpk-chips .c500{background:#7a3bb0}.rpk-chips .c1000{background:#a8232f}.rpk .rpk-chips .sel{transform:translateY(-1.5cqw) scale(1.1);outline:0;box-shadow:0 0 4cqw 1cqw #ffd35a}.rpk .rpk-chips .chip:disabled{opacity:.7}
+.rpk-rules{position:absolute;inset:14cqw 5cqw 5cqw;z-index:5;background:#120a18f7;border:1px solid #d9ad55;border-radius:4cqw;padding:5cqw;overflow:auto;font-weight:500}.rpk-rules h3{font-size:5.5cqw;margin:0 0 3cqw}.rpk-rules p{font-size:3.6cqw;margin:0 0 3cqw;line-height:1.5}
+.rpk-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:1.6cqw}
+.rpk-grid{display:grid;gap:1.4cqw;width:100%}
+.rpk-label{font-size:3cqw;letter-spacing:.4cqw;color:#e8cf95;text-align:center}
+.rpk-big{font-size:14cqw;line-height:1;text-shadow:0 1cqw 0 #0008}
+.rpk-card{width:13cqw;height:18cqw;border-radius:2cqw;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;font-style:normal;line-height:1;flex:none;background:linear-gradient(160deg,#fff,#eadfc8);color:#171217;box-shadow:0 1.2cqw 2cqw #000a;animation:rpk-deal .35s ease-out both}.rpk-card.red{color:#c01f2f}.rpk-card.back{background:repeating-linear-gradient(45deg,#7c1d2e 0 1.2cqw,#9b2a3d 1.2cqw 2.4cqw);border:.7cqw solid #e8bd62;color:#ffe29a;font-size:6cqw}.rpk-card b{font-size:6cqw}.rpk-card span{font-size:5.6cqw}.rpk-card.hit{box-shadow:0 0 2cqw 1cqw #ffd35a}
+.rpk-die{width:16cqw;height:16cqw;border-radius:3cqw;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:1.6cqw;background:linear-gradient(145deg,#fff,#cfc7b6);box-shadow:0 1.6cqw 0 #8d8371,0 3cqw 4cqw #000a;margin-bottom:1.6cqw}.rpk-die u{margin:auto;width:2.8cqw;height:2.8cqw;border-radius:50%}.rpk-die u.on{background:radial-gradient(circle at 35% 30%,#e0505a,#5c0a12)}.rpk-die.held{outline:1cqw solid #8dffb4}.rpk-die.roll{animation:rpk-roll .5s linear infinite}
+.rpk-tile{border:0;border-radius:2cqw;aspect-ratio:1;display:grid;place-items:center;font-size:6cqw;color:#fff;background:linear-gradient(160deg,#6b4a9a,#2c1548);box-shadow:0 1cqw 0 #0008,inset 0 1px #fff4}.rpk-tile.on{background:linear-gradient(160deg,#fff0a5,#d99522);color:#351c04}.rpk-tile.bad{background:linear-gradient(160deg,#d8383f,#5c0a12)}.rpk-tile.good{background:linear-gradient(160deg,#2fbf74,#0a4429)}
+.rpk-cv{width:100%;aspect-ratio:360/440;touch-action:none;border-radius:3cqw;background:#0004;display:block}
+@keyframes rpk-pop{to{transform:scale(1.06)}}@keyframes rpk-deal{from{transform:translateY(-6cqw) rotateY(90deg);opacity:0}}@keyframes rpk-roll{to{transform:rotate(360deg)}}@keyframes rpk-bob{50%{transform:translateY(-2cqw)}}
+.slt-badge{font-size:3.6cqw;font-weight:800;letter-spacing:.06em;color:#ffe29a;text-align:center;min-height:5cqw}
+.slt-grid{display:grid;grid-auto-flow:column;gap:1.2cqw;width:100%;padding:1.6cqw;box-sizing:border-box;border-radius:3cqw;background:#05031a99;border:.7cqw solid #e8bd62;box-shadow:inset 0 0 6cqw #000a,0 2cqw 4cqw #0008}
+.slt-cell{position:relative;aspect-ratio:1;border-radius:2cqw;overflow:hidden;background:#14123a;transition:filter .2s,transform .2s}
+.slt-cell img{width:100%;height:100%;object-fit:cover;display:block;animation:slt-land .28s ease-out}
+.slt-cell.roll img{animation:slt-roll .12s linear infinite;filter:blur(1.4px)}
+.slt-cell.hit{box-shadow:0 0 0 .8cqw #ffd35a,0 0 5cqw #ffd35a;animation:slt-pulse .6s ease-in-out infinite;z-index:1}
+.slt-cell.dim{filter:brightness(.5)}
+.slt-val,.slt-wild{position:absolute;left:0;right:0;bottom:0;text-align:center;font-style:normal;font-weight:900;font-size:3.4cqw;color:#fff;text-shadow:0 0 1cqw #000,0 .4cqw 0 #000}
+.slt-wild{background:linear-gradient(#f7b731,#b45309);font-size:2.8cqw}
+.slt-wild.sc{background:linear-gradient(#e0303c,#7f1020)}
+.slt-win{display:flex;gap:2cqw;align-items:baseline;justify-content:center;margin-top:.6cqw}
+.slt-win small{font-size:3cqw;opacity:.8}
+.slt-win b{font-size:6cqw;color:#ffe29a}
+.slt-ladder{display:flex;gap:.6cqw;width:100%;justify-content:space-between;font-size:2.4cqw}
+.slt-ladder span{flex:1;text-align:center;padding:.6cqw 0;border-radius:1.2cqw;background:#0008;display:grid}
+.slt-ladder span.on{background:#d99522;color:#1a0d00}
+.slt-table{position:absolute;inset:0;z-index:5;overflow:auto;padding:3cqw;background:#0b0724f2;border-radius:3cqw;text-align:left;font-size:3.3cqw}
+.slt-table h4{margin:0 0 2cqw;color:#ffe29a;text-align:center;font-size:3.8cqw}
+.slt-pay{display:flex;gap:2cqw;align-items:center;margin-bottom:1cqw}
+.slt-pay img{width:9cqw;height:9cqw;border-radius:1.6cqw}
+.slt-table p{margin:1.4cqw 0 0;opacity:.85}
+@keyframes slt-roll{from{transform:translateY(-45%)}to{transform:translateY(45%)}}
+@keyframes slt-land{from{transform:translateY(-30%);opacity:.4}to{transform:none;opacity:1}}
+@keyframes slt-pulse{50%{transform:scale(1.06)}}
+</style>
+<script>
+(function () {
+"use strict";
+if (!window.TS99Kit) { document.body.textContent = "অ্যাপ আপডেট করুন / Please update the app"; return; }
+const { React, jsx, jsxs, soundFX, usePending } = TS99Kit;
+
+/* ==========================================================================
+   SETTINGS / সেটিং: নাম, লেখা, শুরুর বাজি
+   ========================================================================== */
+const game = {
+	"id": "xm-hearth",
+	"name": "Hearthside Wilds",
+	"category": "slots",
+	"categoryLabel": "Slots",
+	"tagline": "Locked wild reels by the fire",
+	"instructions": "A full wild reel locks and gives a free respin.",
+	"rules": [
+		"A full wild reel locks and gives a free respin.",
+		"3+ wreaths: 10 free spins with sticky wilds."
+	],
+	"accentFrom": "#4C1D95",
+	"accentTo": "#F59E0B",
+	"glowColor": "#F59E0B",
+	"defaultWager": 100,
+	"minWager": 10,
+	"maxWager": 1000000000
+};
+
+/* ==========================================================================
+   SHARED PARTS / অন্য গেমেও আছে এমন অংশের কপি (বদলালে শুধু এই গেম বদলাবে)
+   ========================================================================== */
+var CUSTOM_GAME_DP = { "xm-hearth": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22640%22%20height%3D%22480%22%3E%3Cdefs%3E%3CradialGradient%20id%3D%22g%22%20cy%3D%22.38%22%20r%3D%22.8%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22hsl(355%2C80%25%2C50%25)%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%230d0a24%22%2F%3E%3C%2FradialGradient%3E%3ClinearGradient%20id%3D%22y%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23fff3bd%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23e79a1c%22%2F%3E%3C%2FlinearGradient%3E%3CclipPath%20id%3D%22r%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2222%22%2F%3E%3C%2FclipPath%3E%3C%2Fdefs%3E%3Crect%20width%3D%22640%22%20height%3D%22480%22%20fill%3D%22url(%23g)%22%2F%3E%3Ccircle%20cx%3D%220%22%20cy%3D%220%22%20r%3D%221.5%22%20fill%3D%22%23fff%22%20opacity%3D%22.6%22%2F%3E%3Ccircle%20cx%3D%22137%22%20cy%3D%2289%22%20r%3D%222.5%22%20fill%3D%22%23fff%22%20opacity%3D%22.6%22%2F%3E%3Ccircle%20cx%3D%22274%22%20cy%3D%22178%22%20r%3D%223.5%22%20fill%3D%22%23fff%22%20opacity%3D%22.6%22%2F%3E%3Ccircle%20cx%3D%22411%22%20cy%3D%22267%22%20r%3D%221.5%22%20fill%3D%22%23fff%22%20opacity%3D%22.6%22%2F%3E%3Ccircle%20cx%3D%22548%22%20cy%3D%2226%22%20r%3D%222.5%22%20fill%3D%22%23fff%22%20opacity%3D%22.6%22%2F%3E%3Ccircle%20cx%3D%2245%22%20cy%3D%22115%22%20r%3D%223.5%22%20fill%3D%22%23fff%22%20opacity%3D%22.6%22%2F%3E%3Ccircle%20cx%3D%22182%22%20cy%3D%22204%22%20r%3D%221.5%22%20fill%3D%22%23fff%22%20opacity%3D%22.6%22%2F%3E%3Ccircle%20cx%3D%22319%22%20cy%3D%22293%22%20r%3D%222.5%22%20fill%3D%22%23fff%22%20opacity%3D%22.6%22%2F%3E%3Ccircle%20cx%3D%22456%22%20cy%3D%2252%22%20r%3D%223.5%22%20fill%3D%22%23fff%22%20opacity%3D%22.6%22%2F%3E%3Ccircle%20cx%3D%22593%22%20cy%3D%22141%22%20r%3D%221.5%22%20fill%3D%22%23fff%22%20opacity%3D%22.6%22%2F%3E%3Ccircle%20cx%3D%2290%22%20cy%3D%22230%22%20r%3D%222.5%22%20fill%3D%22%23fff%22%20opacity%3D%22.6%22%2F%3E%3Ccircle%20cx%3D%22227%22%20cy%3D%22319%22%20r%3D%223.5%22%20fill%3D%22%23fff%22%20opacity%3D%22.6%22%2F%3E%3Ccircle%20cx%3D%22364%22%20cy%3D%2278%22%20r%3D%221.5%22%20fill%3D%22%23fff%22%20opacity%3D%22.6%22%2F%3E%3Ccircle%20cx%3D%22501%22%20cy%3D%22167%22%20r%3D%222.5%22%20fill%3D%22%23fff%22%20opacity%3D%22.6%22%2F%3E%3Ccircle%20cx%3D%22638%22%20cy%3D%22256%22%20r%3D%223.5%22%20fill%3D%22%23fff%22%20opacity%3D%22.6%22%2F%3E%3Ccircle%20cx%3D%22135%22%20cy%3D%2215%22%20r%3D%221.5%22%20fill%3D%22%23fff%22%20opacity%3D%22.6%22%2F%3E%3Ccircle%20cx%3D%22272%22%20cy%3D%22104%22%20r%3D%222.5%22%20fill%3D%22%23fff%22%20opacity%3D%22.6%22%2F%3E%3Ccircle%20cx%3D%22409%22%20cy%3D%22193%22%20r%3D%223.5%22%20fill%3D%22%23fff%22%20opacity%3D%22.6%22%2F%3E%3Ccircle%20cx%3D%22546%22%20cy%3D%22282%22%20r%3D%221.5%22%20fill%3D%22%23fff%22%20opacity%3D%22.6%22%2F%3E%3Ccircle%20cx%3D%2243%22%20cy%3D%2241%22%20r%3D%222.5%22%20fill%3D%22%23fff%22%20opacity%3D%22.6%22%2F%3E%3Ccircle%20cx%3D%22180%22%20cy%3D%22130%22%20r%3D%223.5%22%20fill%3D%22%23fff%22%20opacity%3D%22.6%22%2F%3E%3Ccircle%20cx%3D%22317%22%20cy%3D%22219%22%20r%3D%221.5%22%20fill%3D%22%23fff%22%20opacity%3D%22.6%22%2F%3E%3Ccircle%20cx%3D%22454%22%20cy%3D%22308%22%20r%3D%222.5%22%20fill%3D%22%23fff%22%20opacity%3D%22.6%22%2F%3E%3Ccircle%20cx%3D%22591%22%20cy%3D%2267%22%20r%3D%223.5%22%20fill%3D%22%23fff%22%20opacity%3D%22.6%22%2F%3E%3Ccircle%20cx%3D%2288%22%20cy%3D%22156%22%20r%3D%221.5%22%20fill%3D%22%23fff%22%20opacity%3D%22.6%22%2F%3E%3Ccircle%20cx%3D%22225%22%20cy%3D%22245%22%20r%3D%222.5%22%20fill%3D%22%23fff%22%20opacity%3D%22.6%22%2F%3E%3Cg%20transform%3D%22rotate(-10%20192%20184)%22%3E%3Crect%20x%3D%2299%22%20y%3D%2291%22%20width%3D%22186%22%20height%3D%22186%22%20rx%3D%2238.72%22%20fill%3D%22url(%23y)%22%2F%3E%3Cg%20transform%3D%22translate(104%2096)%20scale(1.76)%22%3E%3Cimage%20href%3D%22assets%2Fimg%2F6a2f0a2a061b.webp%22%20width%3D%22100%22%20height%3D%22100%22%20clip-path%3D%22url(%23r)%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3Cg%20transform%3D%22rotate(10%20448%20184)%22%3E%3Crect%20x%3D%22355%22%20y%3D%2291%22%20width%3D%22186%22%20height%3D%22186%22%20rx%3D%2238.72%22%20fill%3D%22url(%23y)%22%2F%3E%3Cg%20transform%3D%22translate(360%2096)%20scale(1.76)%22%3E%3Cimage%20href%3D%22assets%2Fimg%2Fbaeb8136db04.webp%22%20width%3D%22100%22%20height%3D%22100%22%20clip-path%3D%22url(%23r)%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3Cg%20transform%3D%22rotate(0%20320%20159)%22%3E%3Crect%20x%3D%22200%22%20y%3D%2239%22%20width%3D%22240%22%20height%3D%22240%22%20rx%3D%2250.6%22%20fill%3D%22url(%23y)%22%2F%3E%3Cg%20transform%3D%22translate(205%2044)%20scale(2.3)%22%3E%3Cimage%20href%3D%22assets%2Fimg%2Fa6fdbf05283c.webp%22%20width%3D%22100%22%20height%3D%22100%22%20clip-path%3D%22url(%23r)%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3Ctext%20x%3D%22320%22%20y%3D%22362%22%20font-family%3D%22Arial%20Black%2Csystem-ui%22%20font-weight%3D%22900%22%20font-size%3D%2256%22%20text-anchor%3D%22middle%22%20fill%3D%22url(%23y)%22%20stroke%3D%22%233a1602%22%20stroke-width%3D%228%22%20paint-order%3D%22stroke%22%3EHEARTHSIDE%3C%2Ftext%3E%3Ctext%20x%3D%22320%22%20y%3D%22426%22%20font-family%3D%22Arial%20Black%2Csystem-ui%22%20font-weight%3D%22900%22%20font-size%3D%2256%22%20text-anchor%3D%22middle%22%20fill%3D%22url(%23y)%22%20stroke%3D%22%233a1602%22%20stroke-width%3D%228%22%20paint-order%3D%22stroke%22%3EWILDS%3C%2Ftext%3E%3C%2Fsvg%3E" };
+
+var SLOT_ART = {
+	"bauble": "assets/img/7373eb41d3e7.webp",
+	"bells": "assets/img/baeb8136db04.webp",
+	"box": "assets/img/7d13a3b764c5.webp",
+	"candle": "assets/img/c7f8a608e533.webp",
+	"cane": "assets/img/b62757953a54.webp",
+	"coin": "assets/img/c9073d7a7c27.webp",
+	"crab": "assets/img/344fcb883cf8.webp",
+	"ginger": "assets/img/c3d5307fb176.webp",
+	"nut_cover": "assets/img/57640d31a184.webp",
+	"santa": "assets/img/46d615eac7ec.webp",
+	"stocking": "assets/img/6a2f0a2a061b.webp",
+	"tree": "assets/img/a6fdbf05283c.webp",
+	"wreath": "assets/img/447a2c60d323.webp"
+};
+
+/* Royal pack: shared parts for the 50 games. Demo coins only. */
+var RPG = {};
+
+var RTP_OFF = { target: () => null, pick: (id, gen) => gen(), streak: (id, gen) => gen(), flag: () => 0, step: () => null, open: () => null, war: () => null, leave: (id, x) => x, boxOffer: () => .97, free: () => 0, text: (id, s) => s, note: () => null };
+
+var rtpx = () => window.TS99RTP || RTP_OFF, rtpOr = (id, x) => rtpx().target(id) ?? x;
+
+var rp = (() => {
+const h = (...a) => React.createElement(...a);
+const rand = (n) => { const a = new Uint32Array(1), lim = 4294967296 - 4294967296 % n; do crypto.getRandomValues(a); while (a[0] >= lim); return a[0] % n; };
+const rnd = () => rand(1000000) / 1000000;
+const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const range = (n) => Array.from({ length: n }, (_, i) => i);
+const RK = ["A","2","3","4","5","6","7","8","9","10","J","Q","K"], SU = ["♠","♥","♣","♦"];
+const deck = () => shuffle(range(52).map((i) => ({ r: i % 13, u: i / 13 | 0 })));
+const card = (c, o = {}) => h("i", { key: o.key, className: "rpk-card" + (!c || o.back ? " back" : c.u % 2 ? " red" : "") + (o.cls ? " " + o.cls : ""), onClick: o.onClick }, !c || o.back ? "♛" : [h("b", { key: 1 }, RK[c.r]), h("span", { key: 2 }, SU[c.u])]);
+const PIPS = { 1: [4], 2: [0,8], 3: [0,4,8], 4: [0,2,6,8], 5: [0,2,4,6,8], 6: [0,2,3,5,6,8] };
+const die = (v, o = {}) => h("i", { key: o.key, className: "rpk-die" + (o.cls ? " " + o.cls : ""), onClick: o.onClick }, range(9).map((i) => h("u", { key: i, className: PIPS[v] && PIPS[v].includes(i) ? "on" : "" })));
+const btn = (label, fn, o = {}) => h("button", { key: o.key ?? label, type: "button", className: "rpk-btn" + (o.cls ? " " + o.cls : ""), disabled: o.off, onClick: () => { soundFX.click(); fn(); }, "aria-label": o.aria }, label);
+/* all state of a game lives in one mutable object; redraw() repaints */
+function useGame(props, id, init) {
+	const R = React;
+	const [, set] = R.useState(0);
+	const ref = R.useRef(null);
+	if (!ref.current) {
+		const s = Object.assign({ bet: 100, stake: 0, live: false, msg: "", good: false, tm: [], offs: [] }, init && init());
+		ref.current = { s };
+	}
+	const g = ref.current, s = g.s;
+	g.props = props;
+	g.redraw = () => set((v) => v + 1);
+	/* take the bet; false when the balance is too small */
+	g.start = (amount = s.bet) => { if (s.live || !g.props.onReserveWager(amount)) return false; Object.assign(s, { live: true, stake: amount, msg: "", good: false, settled: false }); g.redraw(); return true; };
+	g.raise = (amount) => { if (!s.live || !g.props.onReserveWager(amount)) return false; s.stake += amount; return true; };
+	g.end = (payout, msg) => { if (!s.live) return; window.__rpkEnds = (window.__rpkEnds || 0) + 1; payout = Math.floor(payout); const w = s.stake; s.live = false; s.msg = msg + (payout > 0 ? "  +" + payout.toLocaleString() : ""); s.good = payout > w;
+		g.props.onSettleRound({ wager: w, payout, outcome: payout > w ? "win" : payout === w && w ? "push" : "loss", detail: msg }); g.redraw(); };
+	g.later = (fn, ms) => { const t = setTimeout(fn, ms); s.tm.push(t); return t; };
+	/* what the player gets if the page closes in mid round */
+	g.value = g.value || (() => 0);
+	usePending("rpk-" + id, () => s.live ? { game: id, wager: s.stake, payout: Math.floor(g.value()), detail: "Left the table", paid: true } : null);
+	R.useEffect(() => () => { s.tm.forEach(clearTimeout); if (s.live) g.end(g.value(), "Left the table"); }, []);
+	return g;
+}
+/* frame: balance, rules, message, board, controls, bet chips */
+function Frame(g, id, o, board, controls) {
+	const s = g.s, p = g.props;
+	if (!o.nobet && window.ts99Bet) window.ts99Bet(s.bet, (v) => { if (!s.live) { s.bet = v; g.redraw(); } }, 10, 1e9);
+	return h("div", { className: "rpk rpk-" + (o.theme || "purple") },
+		h("div", { className: "rpk-art", style: { backgroundImage: "url(" + CUSTOM_GAME_DP[id] + ")" } }),
+		h("div", { className: "rpk-top" },
+			btn("?", () => { s.rules = !s.rules; g.redraw(); }, { cls: "mini", aria: "Rules" }),
+			h("div", { className: "rpk-bal" }, h("small", null, "DEMO COINS"), h("b", null, p.balance.toLocaleString())),
+			btn(p.soundEnabled ? "🔊" : "🔇", p.onToggleSound, { cls: "mini", key: "snd", aria: "Sound" })),
+		h("div", { className: "rpk-board" }, board),
+		h("div", { className: "rpk-msg" + (s.good ? " good" : ""), "aria-live": "polite" }, s.msg || o.hint || "Place your bet"),
+		h("div", { className: "rpk-ctl" }, controls),
+		o.nobet ? null : h("div", { className: "rpk-chips" }, [10, 50, 100, 500, 1000].map((v) => btn(v === 1000 ? "1K" : v, () => { if (!s.live) { s.bet = v; g.redraw(); } }, { key: v, cls: "chip c" + v + (s.bet === v ? " sel" : ""), off: s.live, aria: "Bet " + v }))),
+		s.rules ? h("div", { className: "rpk-rules", onClick: () => { s.rules = false; g.redraw(); } }, h("h3", null, RPG[id].name), [...RPG[id].rules, rtpx().note(id), "Demo coins only. Tap to close."].filter(Boolean).map((x, i) => h("p", { key: i }, x))) : null);
+}
+/* canvas games: draw(ctx, dt) runs every frame on a 360 x 440 board */
+function Canvas({ draw, onDown, onMove, onUp }) {
+	const R = React, ref = R.useRef(null), fn = R.useRef(null); fn.current = draw;
+	R.useEffect(() => { const c = ref.current, x = c.getContext("2d"), k = Math.min(2, devicePixelRatio || 1); c.width = 360 * k; c.height = 440 * k; x.scale(k, k);
+		let raf, last = performance.now();
+		const loop = (t) => { const dt = Math.min(.034, (t - last) / 1000); last = t; x.clearRect(0, 0, 360, 440); x.textAlign = "center"; x.textBaseline = "middle"; fn.current(x, dt); raf = requestAnimationFrame(loop); };
+		raf = requestAnimationFrame(loop); return () => cancelAnimationFrame(raf); }, []);
+	const pt = (e) => { const r = ref.current.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 360, (e.clientY - r.top) / r.height * 440]; };
+	return h("canvas", { ref, className: "rpk-cv", onPointerDown: (e) => { e.currentTarget.setPointerCapture(e.pointerId); onDown && onDown(...pt(e)); }, onPointerMove: (e) => onMove && onMove(...pt(e)), onPointerUp: (e) => onUp && onUp(...pt(e)) });
+}
+/* 3d-looking ball, block and text used on the canvas boards */
+const ball = (x, cx, cy, r, color) => { const g = x.createRadialGradient(cx - r * .35, cy - r * .4, r * .1, cx, cy, r); g.addColorStop(0, "#fff"); g.addColorStop(.25, color); g.addColorStop(1, "#0b0614"); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); };
+const block = (x, a, b, w, hh, color) => { x.fillStyle = color; x.beginPath(); x.roundRect(a, b, w, hh, 5); x.fill(); x.fillStyle = "#ffffff55"; x.fillRect(a + 3, b + 2, w - 6, Math.max(2, hh * .22)); x.fillStyle = "#00000055"; x.fillRect(a + 3, b + hh - Math.max(2, hh * .18) - 1, w - 6, Math.max(2, hh * .18)); };
+const text = (x, t, a, b, size = 16, color = "#fff") => { x.font = "800 " + size + "px system-ui"; x.fillStyle = color; x.fillText(t, a, b); };
+const add = (id, name, category, C, tagline, rules) => { RPG[id] = { name, category, C, tagline, rules }; };
+return { h, rand, rnd, shuffle, range, RK, SU, deck, card, die, btn, useGame, Frame, Canvas, ball, block, text, add };
+})();
+
+/* pure slot maths: play(cfg, bet-independent) returns the whole round as steps; every win is in multiples of the total bet */
+var SLOT = (() => {
+const R = (n) => Math.random() * n | 0;
+const weigh = (list) => { let t = 0; for (const x of list) t += x[1]; let r = Math.random() * t; for (const x of list) if ((r -= x[1]) < 0) return x[0]; return list[0][0]; };
+const LINES = "11111,00000,22222,01210,21012,00100,22122,12221,10001,10101,12121,01010,21212,11011,11211,02020,20202,00200,22022,02220,01110,21112,10121,12101,20002".split(",");
+const COINS = [[1, 60], [2, 24], [5, 10], [10, 4], [20, 2]];
+function cell(c, col) {
+	const k = weigh(c.weights), o = { s: k };
+	if (c.values && c.values.includes(k)) o.v = weigh(c.coins || COINS);
+	if (k === c.wild && c.wildMult) o.m = weigh(c.wildMult);
+	return o;
+}
+const fill = (c) => Array.from({ length: c.cols * c.rows }, (_, i) => cell(c, i / c.rows | 0));
+const count = (g, k) => g.reduce((n, x) => n + (x.s === k ? 1 : 0), 0);
+const where = (g, k) => g.map((x, i) => x.s === k ? i : -1).filter((i) => i >= 0);
+function lines(c, g) {
+	let win = 0; const hit = new Set();
+	for (let n = 0; n < c.lines; n++) {
+		const at = [...LINES[n]].map((r, col) => col * c.rows + +r);
+		let sym = null, len = 0, mult = 1;
+		for (const i of at) { const s = g[i].s; if (s === c.wild) { mult = Math.max(mult, g[i].m || 1); len++; continue; } if (!c.pays[s] || (sym && s !== sym)) break; sym = s; len++; }
+		if (!sym && len) sym = c.top;
+		if (len >= 3 && c.pays[sym]) { win += c.pays[sym][len - 3] * mult / c.lines; for (let j = 0; j < len; j++) hit.add(at[j]); }
+	}
+	return { win, hit: [...hit] };
+}
+/* all-ways: same symbol on neighbouring reels from the left */
+function ways(c, g) {
+	let win = 0; const hit = new Set();
+	for (const s of Object.keys(c.pays)) {
+		let n = 1, len = 0; const cells = [];
+		for (let col = 0; col < c.cols; col++) { const here = []; for (let r = 0; r < c.rows; r++) { const i = col * c.rows + r; if (g[i].s === s || g[i].s === c.wild) here.push(i); } if (!here.length) break; n *= here.length; len++; cells.push(...here); }
+		if (len >= 3 && cells.some((i) => g[i].s === s)) { win += c.pays[s][Math.min(len, 5) - 3] * n / 200 * (len > 5 ? 2 : 1); cells.forEach((i) => hit.add(i)); }
+	}
+	return { win, hit: [...hit] };
+}
+/* state: things that live between paid spins (the bell meter) */
+function play(c, state = {}) {
+	const steps = []; let total = 0;
+	const push = (grid, win, o = {}) => { total += win; steps.push({ grid, win, total, ...o }); };
+	const K = c.k || 1;
+	let free = 0, mult = 1, wilds = 0, level = 0, sticky = {};
+	const spin = (isFree) => {
+		let g = fill(c);
+		if (isFree && c.freeFill) c.freeFill(g, c);
+		if (isFree && c.sticky) { for (const i in sticky) g[i] = { ...sticky[i] }; where(g, c.wild).forEach((i) => sticky[i] = g[i]); }
+		const info = isFree ? { free: free, mult } : {};
+		if (c.type === "cascade") {
+			let step = 0;
+			for (;;) {
+				const w = ways(c, g), m = isFree ? mult : Math.min(5, step + 1);
+				push(g, w.win * m * K, { ...info, hit: w.hit, mult: m, drop: step > 0 });
+				if (!w.hit.length || step > 12) break;
+				const next = [];
+				for (let col = 0; col < c.cols; col++) { const keep = []; for (let r = 0; r < c.rows; r++) { const i = col * c.rows + r; if (!w.hit.includes(i)) keep.push(g[i]); } while (keep.length < c.rows) keep.unshift(cell(c, col)); next.push(...keep); }
+				g = next; step++; if (isFree) mult = Math.min(10, mult + 1);
+			}
+			if (isFree) { const at = where(g, c.fishKey); if (at.length) push(g, at.reduce((a, i) => a + g[i].v, 0) * mult * K, { ...info, hit: at, mult, msg: "Golden catch x" + mult }); }
+			return g;
+		}
+		if (c.type === "hearth") {
+			let locked = [];
+			for (let again = 0; again < 4; again++) {
+				const reel = [1, 2, 3].find((col) => !locked.includes(col) && Math.random() < .035);
+				if (reel !== undefined) for (let r = 0; r < 3; r++) g[reel * 3 + r] = { s: c.wild, m: 1 };
+				const w = lines(c, g); push(g, w.win * K, { ...info, hit: w.hit, msg: reel !== undefined ? "Wild reel locked! Free respin" : "" });
+				if (reel === undefined) break;
+				locked.push(reel); const n = fill(c); locked.forEach((col) => { for (let r = 0; r < 3; r++) n[col * 3 + r] = { s: c.wild, m: 1 }; }); g = n;
+			}
+			return g;
+		}
+		const w = lines(c, g);
+		push(g, w.win * (isFree ? mult : 1) * K, { ...info, hit: w.hit });
+		/* a collector gathers every coin value on screen */
+		if (c.collector && (isFree || c.collectBase)) {
+			const who = where(g, c.collector), at = g.map((x, i) => x.v ? i : -1).filter((i) => i >= 0);
+			if (who.length && at.length) { const boost = c.type === "crab" ? 1 + level : mult; push(g, at.reduce((a, i) => a + g[i].v, 0) * who.length * boost * K, { ...info, hit: [...who, ...at], msg: "Collected x" + who.length * boost }); }
+		}
+		if (isFree && c.trail && level < 3) {
+			wilds += count(g, c.wild);
+			while (wilds >= 4 && level < 3) { wilds -= 4; level++; if (c.type === "lake") { mult = [1, 2, 3, 10][level]; free += 10; } push(g, 0, { free, mult, msg: c.type === "lake" ? "Level up! +10 spins, x" + mult : "Crab values upgraded +" + level + "x" }); }
+		}
+		return g;
+	};
+	const freeRounds = (n, m = 1) => { free = n; mult = m; wilds = 0; level = 0; sticky = {}; let guard = 0; while (free > 0 && guard++ < 80) { free--; spin(true); } free = 0; };
+	const g = spin(false);
+	/* hold and spin */
+	if (c.hold && count(g, c.hold.key) >= 6) {
+		let grid = g.map((x) => x.s === c.hold.key ? x : { s: "blank" }), left = 3;
+		push(grid, 0, { msg: "LINK BONUS! 3 respins", respin: left });
+		while (left > 0 && grid.some((x) => x.s === "blank")) {
+			left--; let got = false;
+			grid = grid.map((x) => { if (x.s !== "blank" || Math.random() > .075) return x; got = true; return { s: c.hold.key, v: weigh(c.coins) }; });
+			if (got) left = 3; push(grid, 0, { msg: got ? "New bauble! Respins reset" : "", respin: left });
+		}
+		const full = grid.every((x) => x.s !== "blank");
+		push(grid, (grid.reduce((a, x) => a + (x.v || 0), 0) + (full ? c.hold.mega : 0)) * K, { hit: where(grid, c.hold.key), msg: full ? "MEGA JACKPOT!" : "Link bonus paid" });
+	}
+	if (c.meter) {
+		state.meter = (state.meter || 0) + count(g, c.meter);
+		if (steps[0]) steps[0].meter = Math.min(c.meterSize, state.meter);
+		if (state.meter >= c.meterSize) { state.meter = 0; push(g, 0, { msg: "Bell meter full! 5 free spins", meter: c.meterSize }); freeRounds(5); }
+	}
+	if (c.ladder) {
+		const n = Math.min(9, count(g, c.ladder.key));
+		if (n >= 3) push(g, c.ladder.pays[n - 3] * K, { hit: where(g, c.ladder.key), msg: n + " gifts!", gifts: n });
+	}
+	if (c.wheel && g.slice(0, 3).some((x) => x.s === c.wheel.key) && g.slice(12).some((x) => x.s === c.wheel.key)) {
+		const v = weigh(c.wheel.values); push(g, v * K, { hit: where(g, c.wheel.key), msg: "JACKPOT WHEEL", wheel: v });
+	}
+	if (c.bonus && count(g, c.bonus.key) >= 3) {
+		const v = weigh(c.bonus.values); push(g, v * K, { hit: where(g, c.bonus.key), msg: "Bonus game: you opened a prize box!" });
+	}
+	if (c.scatter && count(g, c.scatter) >= 3) {
+		let n = c.freeSpins, m = 1;
+		if (c.scaleSpins) n = [10, 15, 20][Math.min(2, count(g, c.scatter) - 3)];
+		if (c.spinWheel) { n = weigh([[10, 50], [15, 30], [20, 15], [30, 5]]); m = weigh([[2, 75], [3, 25]]); }
+		push(g, 0, { hit: where(g, c.scatter), free: n, mult: m, msg: n + " FREE SPINS" + (m > 1 ? " at x" + m : "") + "!" });
+		freeRounds(n, m);
+	}
+	return { steps, total };
+}
+return { play, LINES };
+})()
+
+
+/* ==========================================================================
+   THIS GAME / এই গেমের নিজের কোড
+   ========================================================================== */
+var SLOT_GAMES = (() => {
+const P = (a, b, c) => [a, b, c];
+const W = (o) => Object.entries(o);
+const low = { hi: P(20, 80, 400), a: P(12, 50, 200), b: P(10, 40, 150), c: P(6, 25, 100), d: P(5, 20, 80), e: P(4, 15, 60), f: P(3, 10, 50), g: P(3, 8, 40) };
+const pays = (...k) => Object.fromEntries(k.map((s, i) => [s, Object.values(low)[i]]));
+return [
+{ id: "xm-hearth", name: "Hearthside Wilds", k: 0.856, theme: "red", type: "hearth", sticky: true, cols: 5, rows: 3, lines: 20, wild: "tree", scatter: "wreath", freeSpins: 10, top: "santa",
+   pays: pays("santa", "stocking", "bells", "cane", "bauble", "ginger", "candle"),
+   weights: W({ santa: 5, stocking: 8, bells: 9, cane: 11, bauble: 12, ginger: 13, candle: 14, tree: 1.6, wreath: 3 }),
+   hero: ["stocking", "tree", "bells"], tag: "Locked wild reels by the fire",
+   rules: ["A full wild reel locks and gives a free respin.", "3+ wreaths: 10 free spins with sticky wilds."] }
+];
+})();
+
+(() => {
+const { h, range, btn, useGame, Frame, add } = rp;
+const img = (name) => h("img", { src: SLOT_ART[name], alt: name.replace("nut_", ""), draggable: false });
+const money = (x, bet) => Math.round(x * bet).toLocaleString();
+SLOT_GAMES.forEach((c) => {
+	const names = c.weights.map((x) => x[0]);
+	const idle = () => Array.from({ length: c.cols * c.rows }, (_, i) => ({ s: names[(i * 5 + (i / c.rows | 0)) % names.length] }));
+	const K = c.k || 1;
+	add(c.id, c.name, "slots", function Slot(props) {
+		const g = useGame(props, c.id, () => ({ grid: idle(), view: null, spinning: 0, total: 0, pending: 0, auto: false, table: false, frame: 0, meters: {}, paid: 0 })), s = g.s;
+		g.value = () => Math.floor(s.pending);
+		const show = (steps, i) => {
+			if (i >= steps.length) { g.end(s.pending, s.pending > s.stake ? "BIG WIN!" : s.pending > 0 ? "Win" : "No win"); if (s.auto) g.later(spin, 900); return; }
+			const st = steps[i], prev = i ? steps[i - 1] : null, moved = !prev || prev.grid !== st.grid;
+			const land = () => { s.spinning = 0; s.grid = st.grid; s.view = st; s.total = st.total; s.msg = st.msg || (st.win ? "+" + money(st.win, s.stake) : st.free !== undefined ? "Free spin" : " "); if (st.win) soundFX.tick(); g.redraw(); g.later(() => show(steps, i + 1), st.msg ? 1300 : st.win ? 800 : 300); };
+			if (!moved || st.drop || st.respin !== undefined) return void g.later(land, st.drop || st.respin !== undefined ? 450 : 350);
+			s.view = { free: st.free, mult: st.mult };
+			const quick = i > 0, ticks = quick ? 5 : 9;
+			s.spinning = c.cols; let t = 0;
+			const roll = () => { t++; s.frame++; s.spinning = c.cols - Math.max(0, t - ticks + c.cols); s.grid = s.grid.map((x, j) => (j / c.rows | 0) >= c.cols - s.spinning ? { s: names[Math.random() * names.length | 0] } : st.grid[j]);
+				if (s.spinning <= 0) return land(); if (t % 2) soundFX.tick(); g.redraw(); g.later(roll, quick ? 60 : 75); };
+			roll();
+		};
+		function spin() {
+			if (s.live) return;
+			if (!g.start()) { s.auto = false; s.msg = "Not enough coins"; return g.redraw(); }
+			s.table = false; s.total = 0; soundFX.click();
+			const { round, state } = rtpx().pick(c.id, () => { const state = { meter: s.meters[s.stake] || 0 }; return { state, round: SLOT.play(c, state) }; }, ({ round }) => {
+				if (!c.meter) return round.total;
+				/* the meter: each bell is worth its share of the free spins it will bring */
+				const i = round.steps.findIndex((x) => x.meter === c.meterSize && x.msg);
+				return (i < 0 ? round.total : round.steps[i].total) + rtpx().free(c.id) * round.steps[0].grid.filter((x) => x.s === c.meter).length;
+			});
+			s.meters[s.stake] = state.meter; s.pending = round.total * s.stake; show(round.steps, 0);
+		}
+		const v = s.view || {}, hit = new Set(v.hit || []), bet = s.live ? s.stake : s.bet;
+		const badge = [];
+		if (v.free !== undefined && s.live) badge.push("FREE SPINS " + v.free);
+		if (v.mult > 1) badge.push("x" + v.mult);
+		if (v.respin !== undefined) badge.push("RESPINS " + v.respin);
+		if (c.meter) badge.push("🔔 " + (s.live && v.meter !== undefined ? v.meter : s.meters[s.bet] || 0) + "/" + c.meterSize);
+		if (c.hold) badge.push("MEGA " + money(c.hold.mega * K, bet));
+		const rows = Object.entries(c.pays).map(([k, p]) => h("div", { key: k, className: "slt-pay" }, img(k), h("span", null, p.map((x, i) => (i + 3) + "× " + money(x * K / (c.type === "cascade" ? 200 : c.lines), bet)).join("  ·  "))));
+		return Frame(g, c.id, { theme: c.theme, hint: c.tag }, [
+			h("div", { key: "b", className: "slt-badge" }, badge.length ? badge.join("  ·  ") : c.type === "cascade" ? "ALL WAYS" : c.lines + " LINES"),
+			c.ladder ? h("div", { key: "l", className: "slt-ladder" }, c.ladder.pays.map((p, i) => h("span", { key: i, className: v.gifts === i + 3 ? "on" : "" }, h("b", null, i + 3), money(p * K, bet)))) : null,
+			h("div", { key: "g", className: "slt-grid", style: { gridTemplateColumns: "repeat(" + c.cols + ",1fr)", gridTemplateRows: "repeat(" + c.rows + ",auto)" } }, s.grid.map((x, i) => {
+				const rolling = s.spinning && (i / c.rows | 0) >= c.cols - s.spinning;
+				return h("div", { key: i, className: "slt-cell" + (rolling ? " roll" : "") + (hit.has(i) ? " hit" : "") + (s.live && hit.size && !hit.has(i) ? " dim" : "") },
+					x.s === "blank" ? null : img(x.s), x.v && !rolling ? h("b", { className: "slt-val" }, money(x.v * K, bet)) : null,
+					x.s === c.wild && !rolling && !String(x.s).includes("wild") ? h("i", { className: "slt-wild" }, "WILD" + (x.m > 1 ? " x" + x.m : "")) : x.m > 1 && !rolling ? h("i", { className: "slt-wild" }, "x" + x.m) : null,
+					x.s === c.scatter && !rolling ? h("i", { className: "slt-wild sc" }, "FREE") : null);
+			})),
+			h("div", { key: "w", className: "slt-win" }, h("small", null, "WIN"), h("b", null, Math.floor(s.total * (s.live ? s.stake : s.bet)).toLocaleString())),
+			s.table ? h("div", { key: "t", className: "slt-table", onClick: () => { s.table = false; g.redraw(); } }, h("h4", null, "PAYTABLE (coins at bet " + bet + ")"), rows, c.rules.map((r) => h("p", { key: r }, r))) : null
+		], [
+			btn("ⓘ Pays", () => { s.table = !s.table; g.redraw(); }, { key: "i" }),
+			btn(s.live ? "…" : "SPIN", spin, { key: "s", cls: "go", off: s.live }),
+			btn(s.auto ? "STOP" : "AUTO", () => { s.auto = !s.auto; g.redraw(); if (s.auto) spin(); }, { key: "a", cls: s.auto ? "red" : "blue" }),
+		]);
+	}, c.tag, c.rules);
+	const hero = c.id === "xm-nutcracker" ? null : c.hero;
+	const hue = { purple: 265, red: 355, green: 145, blue: 220, teal: 180, gold: 40 }[c.theme];
+	const words = c.name.toUpperCase().split(" "), cut = Math.ceil(words.length / 2), lines = c.name.length > 12 ? [words.slice(0, cut).join(" "), words.slice(cut).join(" ")] : [words.join(" ")];
+	const size = Math.min(62, Math.floor(430 / (Math.max(...lines.map((l) => l.length)) * .76)));
+	CUSTOM_GAME_DP[c.id] = !hero ? SLOT_ART.nut_cover : "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480"><defs><radialGradient id="g" cy=".38" r=".8"><stop offset="0" stop-color="hsl(${hue},80%,50%)"/><stop offset="1" stop-color="#0d0a24"/></radialGradient><linearGradient id="y" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3bd"/><stop offset="1" stop-color="#e79a1c"/></linearGradient><clipPath id="r"><rect width="100" height="100" rx="22"/></clipPath></defs><rect width="640" height="480" fill="url(#g)"/>`
+		+ range(26).map((i) => `<circle cx="${(i * 137) % 640}" cy="${(i * 89) % 330}" r="${1.5 + i % 3}" fill="#fff" opacity=".6"/>`).join("")
+		+ [[104, 96, 176, -10], [360, 96, 176, 10], [205, 44, 230, 0]].map(([x, y, w, a], i) => { const k = hero[[0, 2, 1][i]]; return `<g transform="rotate(${a} ${x + w / 2} ${y + w / 2})"><rect x="${x - 5}" y="${y - 5}" width="${w + 10}" height="${w + 10}" rx="${w * .22}" fill="url(#y)"/><g transform="translate(${x} ${y}) scale(${w / 100})"><image href="${SLOT_ART[k]}" width="100" height="100" clip-path="url(#r)"/></g></g>`; }).join("")
+		+ lines.map((l, i) => `<text x="320" y="${lines.length > 1 ? 362 + i * (size + 8) : 396}" font-family="Arial Black,system-ui" font-weight="900" font-size="${size}" text-anchor="middle" fill="url(#y)" stroke="#3a1602" stroke-width="8" paint-order="stroke">${l.replace("&", "&amp;")}</text>`).join("") + `</svg>`);
+});
+})();
+
+
+/* ==========================================================================
+   START / চালু করা
+   ========================================================================== */
+TS99Kit.start({ game, component: RPG["xm-hearth"].C });
+})();
+</script>

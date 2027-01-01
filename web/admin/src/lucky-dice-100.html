@@ -1,0 +1,167 @@
+<!-- ts99-kit:1 game:lucky-dice-100 -->
+<!--
+  TS99 গেমের কোড: Lucky Dice 100
+  ১) পুরোটা কপি করুন, বদলান (নিজে বা AI দিয়ে), আবার এই ঘরে পেস্ট করে "গেম বদলান" চাপুন।
+  ২) একদম প্রথম লাইনটা (ts99-kit) রাখতেই হবে। ওটা থাকলে React, শব্দ, কয়েন, বাজির ঘর নিজে থেকেই কাজ করে।
+
+  For an AI tool: this is one game as an HTML fragment. Return the complete fragment and keep the first line.
+  - It runs in a sandboxed iframe after a kit that provides window.TS99Kit (React 19, jsx, icons, soundFX, ...).
+    No import, no fetch, no outside scripts. Pictures: assets/img/... (already online) or data: URLs.
+  - Coins belong to the app. The component gets these props:
+      game, balance, soundEnabled, onToggleSound()
+      onReserveWager(bet) -> true/false      takes the bet at the start of a round (false: not enough coins)
+      onSettleRound({ wager, payout, outcome: "win" | "loss" | "push", detail })   ends that round, payout includes the bet
+      onCompleteInstantRound({ wager, payout, outcome, detail })                   both steps in one, for instant games
+      onRefundWager(bet)                     gives a bet back
+  - Smallest bet is 10, the largest is the player's balance.
+  - rtpx() gives the average return that the admin chose (Win rate page). Keep these calls, then the setting works here too.
+  - New styles: add a second <style> without attributes below the first ones; it wins over them.
+-->
+<style data-ts99="css-15" data-before="css-16">
+.st{position:relative;width:100%;max-width:440px;margin:0 auto;background-size:100% 100%;container-type:inline-size;color:#fff;font-weight:700;border-radius:14px;overflow:hidden;touch-action:manipulation}
+.st>*{position:absolute;box-sizing:border-box}
+.st .t,.st .sign,.st .banner,.st .big,.st .tog,.st .ins{display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;font-size:3.2cqw;line-height:1.15;border-radius:1cqw}
+.st .t b{font-size:4cqw}.st small{display:block;font-size:2.4cqw;opacity:.85}.st .left{align-items:flex-start}.st .gold{color:#ffd45c}.st .foot{font-size:2.2cqw;opacity:.9}
+.st .hot{background:transparent;border:0;border-radius:2cqw;padding:0;cursor:pointer}.st .round{border-radius:50%}.st .hot:active{background:#fff3}.st .sel{box-shadow:0 0 0 .7cqw #ffe27a,0 0 3cqw #ffd04a}.st .dim{background:#0008}
+.st .rb{background:#000a;border:1px solid #f3c354;border-radius:2cqw;font-size:2.4cqw;font-weight:800;z-index:4}.st .rov{inset:0;width:100%;height:100%;object-fit:contain;background:#000e;z-index:9}
+.reels{display:grid;grid-template-columns:repeat(5,1fr);background:#33124f;overflow:hidden}.reels>div{overflow:hidden;position:relative;border-right:1px solid #f3c35466}.reels>div>div{position:absolute;top:0;width:100%;height:100%}
+.reels p{margin:0;height:33.333%;display:flex;align-items:center;justify-content:center;position:relative}.reels img{width:86%}.reels em{position:absolute;bottom:4%;font:900 2.4cqw sans-serif;color:#ffe27a}.reels .on{animation:rp-win .5s infinite alternate;box-shadow:inset 0 0 3cqw #ffd04a}
+.reels .roll>div{height:300%;animation:rp-roll .3s linear infinite}.reels .roll p{height:11.111%}
+@keyframes rp-roll{from{transform:translateY(-33.333%)}to{transform:translateY(0)}}@keyframes rp-win{to{transform:scale(1.1)}}
+.st .big{font-size:9cqw;color:#ffd449;text-shadow:0 .6cqw 0 #7a3d00,0 0 4cqw #000;animation:rp-win .5s infinite alternate;pointer-events:none}
+.st .spinlbl{color:#4a2500;font-size:4cqw}
+.st .hist{display:flex;align-items:center;justify-content:space-around;font-size:3.2cqw;color:#5ef08c}.st .hist b{min-width:7cqw;text-align:center;border-radius:1cqw;padding:.6cqw}.st .low,.st .low b{color:#ff6b78}
+.graph{background:linear-gradient(#7fa0ff26 1px,transparent 1px) 0 0/100% 11cqw,linear-gradient(90deg,#7fa0ff26 1px,transparent 1px) 0 0/10cqw 100%,#202556}
+.graph svg{position:absolute;width:92%;height:100%;overflow:visible}.graph polyline{fill:none;stroke:#e58bff;stroke-width:5;filter:drop-shadow(0 0 6px #b35cff)}
+.graph u{position:absolute;right:1%;text-decoration:none;font-size:2.8cqw;opacity:.7}.graph img{position:absolute;width:17cqw;transform:translate(-35%,-70%);mix-blend-mode:lighten;-webkit-mask:radial-gradient(closest-side,#000 75%,transparent);mask:radial-gradient(closest-side,#000 75%,transparent)}.graph img.fly{animation:rp-shake .15s infinite alternate}
+@keyframes rp-shake{to{margin-top:.9cqw;margin-left:.5cqw}}
+.graph>div{position:absolute;inset:18% 0 auto;text-align:center;color:#a9ecff;z-index:2;font-size:3.6cqw}.graph>div b{display:block;font:900 14cqw/1.1 sans-serif;text-shadow:0 0 4cqw #9d6bff}
+.st .cash{background:#4cf58a;color:#0c2b1a;border:0;border-radius:2cqw;font-size:5cqw;font-weight:900}.st .cash small{font-size:3cqw}.st .cash:disabled{opacity:.6}
+.st .autoin{background:#1b2548;border:0;font-size:3.6cqw;font-weight:800}.st .tog{background:#4a5578;border-radius:9cqw}.st .tog.on{background:#35b866}
+.st .wheel .turn{transition:transform 4s cubic-bezier(.15,.6,.15,1)}.wheel text{fill:#fff;font:800 19px sans-serif;text-anchor:middle}.wheel .ball circle{fill:#fff;stroke:#999;stroke-width:3}
+.st .sign{background:#111;border:.6cqw solid #e0b04a;font-size:2.8cqw}.st .sign b{font-size:7cqw}
+.st .table{cursor:pointer}.table text{fill:#fff;font:700 22px sans-serif;text-anchor:middle;pointer-events:none}.table .chip{pointer-events:none}.table .chip circle{stroke:#fff;stroke-width:4;stroke-dasharray:6 5}.table .chip text{font-size:14px}
+.st .banner{background:#000c;color:#ffd45c;font-size:4cqw;pointer-events:none;animation:rp-win .6s infinite alternate}
+.st .cards,.st .hands{display:flex;justify-content:center;align-items:center;gap:2cqw}.st .hands>div{display:flex;flex-direction:column;align-items:center;gap:1cqw;padding:1cqw;border-radius:2cqw}.hands .cur{box-shadow:0 0 0 2px #ffe27a}.hands p{display:flex;margin:0}.hands p .cd+.cd{margin-left:-7cqw}.hands b{background:#1d1a0e;border:1px solid #e0b04a;border-radius:1.5cqw;padding:.5cqw 2cqw;color:#ffe9a8;font-size:3.6cqw}
+.cd{width:15cqw;height:21cqw;flex:none;background:#fff;color:#151515;border-radius:1.4cqw;font-style:normal;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 1cqw 2cqw #0008;animation:rp-deal .35s ease-out}.cd b{font-size:5.5cqw;color:inherit;background:none;border:0;padding:0}.cd span{font-size:8cqw;line-height:1}.cd.red{color:#c8202c}.cd.back{background:repeating-linear-gradient(45deg,#2c4f86 0 1cqw,#dfe6f5 1cqw 1.4cqw);border:1cqw solid #fff;font-size:8cqw}
+@keyframes rp-deal{from{transform:translate(30cqw,-20cqw) rotate(30deg);opacity:0}}
+.arc text{fill:#d9c27a;font:700 15px sans-serif;text-anchor:middle;dominant-baseline:middle}
+.st .deal,.st .ins button{background:linear-gradient(#ffe38a,#e58a0b);color:#3a2000;border:0;border-radius:2cqw;font-weight:900;font-size:4cqw}.st .ins{flex-direction:row;gap:3cqw;background:#000d}.ins button{padding:1cqw 5cqw}
+.st .msg b{font-size:4.2cqw}
+.dp-live>svg{animation:dp-zoom 3.2s ease-in-out infinite alternate}
+@media (prefers-reduced-motion:reduce){.dp-live>img,.dp-live>svg,.dp-live::before{animation:none!important}}
+</style>
+<script>
+(function () {
+"use strict";
+if (!window.TS99Kit) { document.body.textContent = "অ্যাপ আপডেট করুন / Please update the app"; return; }
+const { React, jsx, jsxs, soundFX, usePending, rpIcons } = TS99Kit;
+
+/* ==========================================================================
+   SETTINGS / সেটিং: নাম, লেখা, শুরুর বাজি
+   ========================================================================== */
+const game = {
+	"id": "lucky-dice-100",
+	"name": "Lucky Dice 100",
+	"category": "dice",
+	"categoryLabel": "Dice",
+	"tagline": "Pick a target and roll 0 to 100",
+	"instructions": "Pick a target and roll 0 to 100",
+	"rules": [
+		"Pick a target and roll 0 to 100",
+		"Demo credits only."
+	],
+	"accentFrom": "#7C3AED",
+	"accentTo": "#F6CB6E",
+	"glowColor": "#F6CB6E",
+	"defaultWager": 100,
+	"minWager": 10,
+	"maxWager": 1000000000
+};
+
+/* ==========================================================================
+   SHARED PARTS / অন্য গেমেও আছে এমন অংশের কপি (বদলালে শুধু এই গেম বদলাবে)
+   ========================================================================== */
+var RTP_OFF = { target: () => null, pick: (id, gen) => gen(), streak: (id, gen) => gen(), flag: () => 0, step: () => null, open: () => null, war: () => null, leave: (id, x) => x, boxOffer: () => .97, free: () => 0, text: (id, s) => s, note: () => null };
+
+var rtpx = () => window.TS99RTP || RTP_OFF, rtpOr = (id, x) => rtpx().target(id) ?? x;
+
+var RPX={"logoS": "assets/img/c64ad99e9bc5.webp", "logoC": "assets/img/5c96ff0b5e5d.webp", "title": "assets/img/1e48c3f459d9.webp", "rocket": "assets/img/5dc712e100ef.webp", "rulesS": "assets/img/2268daeb16bf.webp", "rulesC": "assets/img/b602174f2222.webp", "sym": ["assets/img/abc2d93b480e.webp", "assets/img/c01d723ed343.webp", "assets/img/e744e04fd278.webp", "assets/img/7cab550daf0e.webp", "assets/img/9714750176c3.webp", "assets/img/f2bd07db69f4.webp", "assets/img/17a796a40a72.webp", "assets/img/2b03b1d8d063.webp"], "bg": {"slot": "assets/img/fde329f1f02d.webp", "crash": "assets/img/8e6a3d123d09.webp", "roulette": "assets/img/0a3cf8ce4e6d.webp", "blackjack": "assets/img/ced5af8917f9.webp"}, "rulesR": "assets/img/5e6749c22490.webp", "rulesB": "assets/img/4616a57850dd.webp", "logoR": "assets/img/fd8ddade0ed9.webp", "logoB": "assets/img/5c4326df6b84.webp"};
+Object.assign(RPX.bg,{"dice": "assets/img/ed68e304c4d0.webp", "plinko": "assets/img/d8a2f26645b3.webp", "mines": "assets/img/1cac3db2c039.webp"});
+RPX.rules={"dice": "assets/img/57aef6dc9eac.webp", "plinko": "assets/img/bd3124cb7386.webp", "mines": "assets/img/440a7def274a.webp"};
+Object.assign(RPX,{"tile": "assets/img/e6692c7a29ff.webp", "gem": "assets/img/14339ddf0831.webp", "bomb": "assets/img/f4b4a863636d.webp"});
+
+var rtpNote;
+
+
+/* ==========================================================================
+   THIS GAME / এই গেমের নিজের কোড
+   ========================================================================== */
+var { LuckyDice100 } = (() => {
+const h = (...a) => React.createElement(...a);
+const rand = (n) => { const a = new Uint32Array(1), lim = 4294967296 - 4294967296 % n; do crypto.getRandomValues(a); while (a[0] >= lim); return a[0] % n; };
+function at(c) {
+	const [x0,y0,x1,y1] = c, W = x1-x0, H = y1-y0;
+	const s = ([a,b,d,e]) => ({ left: (a-x0)/W*100+"%", top: (b-y0)/H*100+"%", width: (d-a)/W*100+"%", height: (e-b)/H*100+"%" });
+	const P = (cls, box, bg, kids) => h("div", { className: cls, style: { ...s(box), background: bg || undefined } }, kids);
+	P.s = s;
+	P.b = (label, box, fn, off, cls, kids) => h("button", { key: label, type: "button", "aria-label": label, className: "hot " + (cls || ""), style: s(box), disabled: off, onClick: () => { soundFX.click(); fn(); } }, kids);
+	return P;
+}
+const stage = (key, c, rules, setRules, rulesBox, ...kids) => { const P = at(c); return h("div", { className: "st " + key, style: { aspectRatio: (c[2]-c[0])+"/"+(c[3]-c[1]), backgroundImage: "url(" + RPX.bg[key] + ")" } }, ...kids,
+	h("button", { type: "button", className: "rb", style: P.s(rulesBox), onClick: () => setRules(!rules) }, "RULES"),
+	rules ? h("img", { className: "rov", src: RPX.rules[key], alt: "Game rules. Tap to close", onClick: () => setRules(false) }) : null,
+	rules ? rtpNote({ dice: "lucky-dice-100", plinko: "mega-plinko", mines: "diamond-mines" }[key]) : null); };
+const clampBet = (v, min) => Math.max(10, Math.floor(v));
+// Lucky Dice 100: result 0.00-99.99, 98% RTP
+const diceMult = (chance) => Math.floor(Math.round(rtpOr("lucky-dice-100", .98) * 1e4) / chance + 1e-9) / 100;
+const diceWin = (r, target, over) => over ? r >= target * 100 : r < target * 100;
+function LuckyDice100({ balance, onCompleteInstantRound, soundEnabled, onToggleSound }) {
+	const R = React, c = [103,130,654,1280], P = at(c);
+	const [bet, setBet] = R.useState(100), ts99b51 = window.ts99Bet && window.ts99Bet(bet, setBet, 10, 1e9), [target, setTarget] = R.useState(50), [over, setOver] = R.useState(false), [val, setVal] = R.useState(5000), [out, setOut] = R.useState(null), [busy, setBusy] = R.useState(false), [rules, setRules] = R.useState(false);
+	const pend = R.useRef(null), timers = R.useRef([]);
+	const settle = () => { if (pend.current) { onCompleteInstantRound(pend.current); pend.current = null; } };
+	usePending("dice100", () => pend.current && { game: "lucky-dice-100", ...pend.current });
+	const stop = () => timers.current.forEach(clearTimeout);
+	R.useEffect(() => () => { stop(); clearInterval(timers.current[0]); settle(); }, []);
+	const chance = over ? 100 - target : target, mult = diceMult(chance);
+	const roll = () => {
+		if (busy || balance < bet) return;
+		const r = rand(10000), win = diceWin(r, target, over), pay = win ? Math.floor(bet * mult) : 0;
+		pend.current = { wager: bet, payout: pay, outcome: win ? "win" : "loss", detail: `Rolled ${(r/100).toFixed(2)} (${over ? "over" : "under"} ${target})` };
+		setBusy(true); setOut(null); soundFX.tick();
+		const iv = setInterval(() => setVal(rand(10000)), 60);
+		timers.current = [iv, setTimeout(() => { clearInterval(iv); setVal(r); setOut({ win, pay }); setBusy(false); settle(); }, 1100)];
+	};
+	const green = "linear-gradient(#35d06a,#0d6b33)", red = "linear-gradient(#e4444b,#7c1016)";
+	return stage("dice", c, rules, setRules, [580,205,648,240],
+		P("t", [377,153,520,183], "#1c2029", balance.toLocaleString() + " CREDITS"),
+		...rpIcons(P, [541,148,582,198], [593,148,635,198], soundEnabled, onToggleSound, () => setRules(!rules)),
+		P("roll100 " + (busy ? "rolling" : ""), [236,400,522,515], "#17171f", (val/100).toFixed(2)),
+		P("ribbon " + (out ? out.win ? "w" : "l" : ""), [190,520,572,690], "#17171f", out ? h("div", null, out.win ? "YOU WIN!" : "YOU LOSE", h("br"), out.win ? "+" + out.pay.toLocaleString() : "−" + bet.toLocaleString()) : busy ? "ROLLING…" : "PICK A TARGET"),
+		h("div", { className: "slider", style: P.s([128,694,630,852]) },
+			h("output", { style: { left: target + "%" } }, target.toFixed(2)),
+			h("div", { className: "bar", style: { background: `linear-gradient(90deg,${over ? "#a8242c" : "#1d9a4c"} ${target}%,${over ? "#1d9a4c" : "#a8242c"} ${target}%)` } }, h("span", null, over ? "LOSE ZONE" : "WIN ZONE"), h("span", null, over ? "WIN ZONE" : "LOSE ZONE")),
+			h("input", { type: "range", min: 0, max: 100, value: target, disabled: busy, "aria-label": "Target number", onChange: (e) => setTarget(Math.max(2, Math.min(98, +e.target.value))) }),
+			h("i", { style: { left: val/100 + "%" } }, (val/100).toFixed(2)),
+			h("p", null, [0,25,50,75,100].map((n) => h("span", { key: n }, n)))),
+		P("t box gold", [132,874,283,956], "#2b2418", [h("small", { key: 1 }, "MULTIPLIER:"), h("b", { key: 2 }, mult.toFixed(2) + "x")]),
+		P("t box", [303,874,454,956], "#232833", [h("small", { key: 1 }, over ? "ROLL OVER ⇄" : "ROLL UNDER ⇄"), h("b", { key: 2 }, target.toFixed(2))]),
+		P.b("Switch roll under or over", [303,874,454,956], () => setOver(!over), busy),
+		P("t box", [474,874,625,956], "#232833", [h("small", { key: 1 }, "WIN CHANCE:"), h("b", { key: 2 }, chance + "%")]),
+		P("t betv", [198,1024,372,1066], "#1c2029", "BET: " + bet.toLocaleString()),
+		P.b("Lower bet", [137,1021,185,1069], () => setBet(clampBet(bet - 100, 10)), busy), P.b("Raise bet", [375,1021,423,1069], () => setBet(clampBet(bet + 100, 10)), busy),
+		P.b("Half bet", [449,1017,528,1073], () => setBet(clampBet(bet / 2, 10)), busy), P.b("Double bet", [544,1017,624,1073], () => setBet(clampBet(bet * 2, 10)), busy),
+		P.b("Roll dice", [134,1102,625,1193], roll, busy || balance < bet),
+		P("t foot", [165,1238,600,1270], "#1a1c24", rtpx().text("lucky-dice-100", "DEMO PLAY ONLY • RTP 98%")));
+}
+return { LuckyDice100 };
+})();
+
+
+/* ==========================================================================
+   START / চালু করা
+   ========================================================================== */
+TS99Kit.start({ game, component: LuckyDice100 });
+})();
+</script>

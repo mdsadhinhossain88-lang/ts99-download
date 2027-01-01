@@ -1,0 +1,192 @@
+<!-- ts99-kit:1 game:roulette -->
+<!--
+  TS99 গেমের কোড: Roulette Royale
+  ১) পুরোটা কপি করুন, বদলান (নিজে বা AI দিয়ে), আবার এই ঘরে পেস্ট করে "গেম বদলান" চাপুন।
+  ২) একদম প্রথম লাইনটা (ts99-kit) রাখতেই হবে। ওটা থাকলে React, শব্দ, কয়েন, বাজির ঘর নিজে থেকেই কাজ করে।
+
+  For an AI tool: this is one game as an HTML fragment. Return the complete fragment and keep the first line.
+  - It runs in a sandboxed iframe after a kit that provides window.TS99Kit (React 19, jsx, icons, soundFX, ...).
+    No import, no fetch, no outside scripts. Pictures: assets/img/... (already online) or data: URLs.
+  - Coins belong to the app. The component gets these props:
+      game, balance, soundEnabled, onToggleSound()
+      onReserveWager(bet) -> true/false      takes the bet at the start of a round (false: not enough coins)
+      onSettleRound({ wager, payout, outcome: "win" | "loss" | "push", detail })   ends that round, payout includes the bet
+      onCompleteInstantRound({ wager, payout, outcome, detail })                   both steps in one, for instant games
+      onRefundWager(bet)                     gives a bet back
+  - Smallest bet is 10, the largest is the player's balance.
+  - rtpx() gives the average return that the admin chose (Win rate page). Keep these calls, then the setting works here too.
+  - New styles: add a second <style> without attributes below the first ones; it wins over them.
+-->
+<style data-ts99="css-15" data-before="css-16">
+.st{position:relative;width:100%;max-width:440px;margin:0 auto;background-size:100% 100%;container-type:inline-size;color:#fff;font-weight:700;border-radius:14px;overflow:hidden;touch-action:manipulation}
+.st>*{position:absolute;box-sizing:border-box}
+.st .t,.st .sign,.st .banner,.st .big,.st .tog,.st .ins{display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;font-size:3.2cqw;line-height:1.15;border-radius:1cqw}
+.st .t b{font-size:4cqw}.st small{display:block;font-size:2.4cqw;opacity:.85}.st .left{align-items:flex-start}.st .gold{color:#ffd45c}.st .foot{font-size:2.2cqw;opacity:.9}
+.st .hot{background:transparent;border:0;border-radius:2cqw;padding:0;cursor:pointer}.st .round{border-radius:50%}.st .hot:active{background:#fff3}.st .sel{box-shadow:0 0 0 .7cqw #ffe27a,0 0 3cqw #ffd04a}.st .dim{background:#0008}
+.st .rb{background:#000a;border:1px solid #f3c354;border-radius:2cqw;font-size:2.4cqw;font-weight:800;z-index:4}.st .rov{inset:0;width:100%;height:100%;object-fit:contain;background:#000e;z-index:9}
+.reels{display:grid;grid-template-columns:repeat(5,1fr);background:#33124f;overflow:hidden}.reels>div{overflow:hidden;position:relative;border-right:1px solid #f3c35466}.reels>div>div{position:absolute;top:0;width:100%;height:100%}
+.reels p{margin:0;height:33.333%;display:flex;align-items:center;justify-content:center;position:relative}.reels img{width:86%}.reels em{position:absolute;bottom:4%;font:900 2.4cqw sans-serif;color:#ffe27a}.reels .on{animation:rp-win .5s infinite alternate;box-shadow:inset 0 0 3cqw #ffd04a}
+.reels .roll>div{height:300%;animation:rp-roll .3s linear infinite}.reels .roll p{height:11.111%}
+@keyframes rp-roll{from{transform:translateY(-33.333%)}to{transform:translateY(0)}}@keyframes rp-win{to{transform:scale(1.1)}}
+.st .big{font-size:9cqw;color:#ffd449;text-shadow:0 .6cqw 0 #7a3d00,0 0 4cqw #000;animation:rp-win .5s infinite alternate;pointer-events:none}
+.st .spinlbl{color:#4a2500;font-size:4cqw}
+.st .hist{display:flex;align-items:center;justify-content:space-around;font-size:3.2cqw;color:#5ef08c}.st .hist b{min-width:7cqw;text-align:center;border-radius:1cqw;padding:.6cqw}.st .low,.st .low b{color:#ff6b78}
+.graph{background:linear-gradient(#7fa0ff26 1px,transparent 1px) 0 0/100% 11cqw,linear-gradient(90deg,#7fa0ff26 1px,transparent 1px) 0 0/10cqw 100%,#202556}
+.graph svg{position:absolute;width:92%;height:100%;overflow:visible}.graph polyline{fill:none;stroke:#e58bff;stroke-width:5;filter:drop-shadow(0 0 6px #b35cff)}
+.graph u{position:absolute;right:1%;text-decoration:none;font-size:2.8cqw;opacity:.7}.graph img{position:absolute;width:17cqw;transform:translate(-35%,-70%);mix-blend-mode:lighten;-webkit-mask:radial-gradient(closest-side,#000 75%,transparent);mask:radial-gradient(closest-side,#000 75%,transparent)}.graph img.fly{animation:rp-shake .15s infinite alternate}
+@keyframes rp-shake{to{margin-top:.9cqw;margin-left:.5cqw}}
+.graph>div{position:absolute;inset:18% 0 auto;text-align:center;color:#a9ecff;z-index:2;font-size:3.6cqw}.graph>div b{display:block;font:900 14cqw/1.1 sans-serif;text-shadow:0 0 4cqw #9d6bff}
+.st .cash{background:#4cf58a;color:#0c2b1a;border:0;border-radius:2cqw;font-size:5cqw;font-weight:900}.st .cash small{font-size:3cqw}.st .cash:disabled{opacity:.6}
+.st .autoin{background:#1b2548;border:0;font-size:3.6cqw;font-weight:800}.st .tog{background:#4a5578;border-radius:9cqw}.st .tog.on{background:#35b866}
+.st .wheel .turn{transition:transform 4s cubic-bezier(.15,.6,.15,1)}.wheel text{fill:#fff;font:800 19px sans-serif;text-anchor:middle}.wheel .ball circle{fill:#fff;stroke:#999;stroke-width:3}
+.st .sign{background:#111;border:.6cqw solid #e0b04a;font-size:2.8cqw}.st .sign b{font-size:7cqw}
+.st .table{cursor:pointer}.table text{fill:#fff;font:700 22px sans-serif;text-anchor:middle;pointer-events:none}.table .chip{pointer-events:none}.table .chip circle{stroke:#fff;stroke-width:4;stroke-dasharray:6 5}.table .chip text{font-size:14px}
+.st .banner{background:#000c;color:#ffd45c;font-size:4cqw;pointer-events:none;animation:rp-win .6s infinite alternate}
+.st .cards,.st .hands{display:flex;justify-content:center;align-items:center;gap:2cqw}.st .hands>div{display:flex;flex-direction:column;align-items:center;gap:1cqw;padding:1cqw;border-radius:2cqw}.hands .cur{box-shadow:0 0 0 2px #ffe27a}.hands p{display:flex;margin:0}.hands p .cd+.cd{margin-left:-7cqw}.hands b{background:#1d1a0e;border:1px solid #e0b04a;border-radius:1.5cqw;padding:.5cqw 2cqw;color:#ffe9a8;font-size:3.6cqw}
+.cd{width:15cqw;height:21cqw;flex:none;background:#fff;color:#151515;border-radius:1.4cqw;font-style:normal;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 1cqw 2cqw #0008;animation:rp-deal .35s ease-out}.cd b{font-size:5.5cqw;color:inherit;background:none;border:0;padding:0}.cd span{font-size:8cqw;line-height:1}.cd.red{color:#c8202c}.cd.back{background:repeating-linear-gradient(45deg,#2c4f86 0 1cqw,#dfe6f5 1cqw 1.4cqw);border:1cqw solid #fff;font-size:8cqw}
+@keyframes rp-deal{from{transform:translate(30cqw,-20cqw) rotate(30deg);opacity:0}}
+.arc text{fill:#d9c27a;font:700 15px sans-serif;text-anchor:middle;dominant-baseline:middle}
+.st .deal,.st .ins button{background:linear-gradient(#ffe38a,#e58a0b);color:#3a2000;border:0;border-radius:2cqw;font-weight:900;font-size:4cqw}.st .ins{flex-direction:row;gap:3cqw;background:#000d}.ins button{padding:1cqw 5cqw}
+.st .msg b{font-size:4.2cqw}
+.dp-live>svg{animation:dp-zoom 3.2s ease-in-out infinite alternate}
+@media (prefers-reduced-motion:reduce){.dp-live>img,.dp-live>svg,.dp-live::before{animation:none!important}}
+</style>
+<script>
+(function () {
+"use strict";
+if (!window.TS99Kit) { document.body.textContent = "অ্যাপ আপডেট করুন / Please update the app"; return; }
+const { React, jsx, jsxs, soundFX, usePending } = TS99Kit;
+
+/* ==========================================================================
+   SETTINGS / সেটিং: নাম, লেখা, শুরুর বাজি
+   ========================================================================== */
+const game = {
+	"id": "roulette",
+	"name": "Roulette Royale",
+	"category": "wheels",
+	"categoryLabel": "Wheels",
+	"tagline": "Authentic 37-pocket European wheel with full prediction table",
+	"instructions": "Choose Red/Black, Odd/Even, Low/High, Dozens, or pick exact numbers 0–36, then spin the European wheel.",
+	"rules": [
+		"Authentic European wheel sequence with single green 0 and numbers 1–36.",
+		"Red/Black, Even/Odd, 1–18/19–36 pay 2x; Dozens pay 3x; Exact number pays 36x.",
+		"You may place multiple virtual predictions on the table in a single spin."
+	],
+	"accentFrom": "#DC2626",
+	"accentTo": "#10B981",
+	"glowColor": "#27C48F",
+	"defaultWager": 250,
+	"minWager": 10,
+	"maxWager": 1000000000
+};
+
+/* ==========================================================================
+   SHARED PARTS / অন্য গেমেও আছে এমন অংশের কপি (বদলালে শুধু এই গেম বদলাবে)
+   ========================================================================== */
+var RTP_OFF = { target: () => null, pick: (id, gen) => gen(), streak: (id, gen) => gen(), flag: () => 0, step: () => null, open: () => null, war: () => null, leave: (id, x) => x, boxOffer: () => .97, free: () => 0, text: (id, s) => s, note: () => null };
+
+var rtpx = () => window.TS99RTP || RTP_OFF, rtpOr = (id, x) => rtpx().target(id) ?? x;
+
+var RPX={"logoS": "assets/img/c64ad99e9bc5.webp", "logoC": "assets/img/5c96ff0b5e5d.webp", "title": "assets/img/1e48c3f459d9.webp", "rocket": "assets/img/5dc712e100ef.webp", "rulesS": "assets/img/2268daeb16bf.webp", "rulesC": "assets/img/b602174f2222.webp", "sym": ["assets/img/abc2d93b480e.webp", "assets/img/c01d723ed343.webp", "assets/img/e744e04fd278.webp", "assets/img/7cab550daf0e.webp", "assets/img/9714750176c3.webp", "assets/img/f2bd07db69f4.webp", "assets/img/17a796a40a72.webp", "assets/img/2b03b1d8d063.webp"], "bg": {"slot": "assets/img/fde329f1f02d.webp", "crash": "assets/img/8e6a3d123d09.webp", "roulette": "assets/img/0a3cf8ce4e6d.webp", "blackjack": "assets/img/ced5af8917f9.webp"}, "rulesR": "assets/img/5e6749c22490.webp", "rulesB": "assets/img/4616a57850dd.webp", "logoR": "assets/img/fd8ddade0ed9.webp", "logoB": "assets/img/5c4326df6b84.webp"};
+Object.assign(RPX.bg,{"dice": "assets/img/ed68e304c4d0.webp", "plinko": "assets/img/d8a2f26645b3.webp", "mines": "assets/img/1cac3db2c039.webp"});
+RPX.rules={"dice": "assets/img/57aef6dc9eac.webp", "plinko": "assets/img/bd3124cb7386.webp", "mines": "assets/img/440a7def274a.webp"};
+Object.assign(RPX,{"tile": "assets/img/e6692c7a29ff.webp", "gem": "assets/img/14339ddf0831.webp", "bomb": "assets/img/f4b4a863636d.webp"});
+
+var rtpNote;
+
+
+/* ==========================================================================
+   THIS GAME / এই গেমের নিজের কোড
+   ========================================================================== */
+var { RouletteRoyale } =(()=>{
+function at(c) {
+	const [x0,y0,x1,y1] = c, W = x1-x0, H = y1-y0, h = React.createElement;
+	const sty = ([a,b,d,e]) => ({ left: (a-x0)/W*100+"%", top: (b-y0)/H*100+"%", width: (d-a)/W*100+"%", height: (e-b)/H*100+"%" });
+	const P = (cls, box, bg, kids) => h("div", { className: cls, style: { ...sty(box), background: bg || undefined } }, kids);
+	P.s = sty;
+	P.b = (label, box, fn, off, cls) => h("button", { key: label, type: "button", "aria-label": label, className: "hot " + (cls || ""), style: sty(box), disabled: off, onClick: () => { soundFX.click(); fn(); } });
+	return P;
+}
+const stage = (key, [a,b,c,d], ...kids) => React.createElement("div", { className: "st " + key, style: { aspectRatio: (c-a)+"/"+(d-b), backgroundImage: "url(" + RPX.bg[key] + ")" } }, ...kids);
+rtpNote = (id) => { const t = rtpx().note(id, true); return t ? React.createElement("div", { className: "rtp-note", style: { position: "absolute", left: "4%", right: "4%", bottom: "1.5%", zIndex: 99, padding: "10px 12px", borderRadius: 12, background: "#0b0a1ff2", color: "#ffe9b0", border: "1px solid #e8bd62", font: "600 13px/1.45 system-ui", textAlign: "center", pointerEvents: "none" } }, t) : null; };
+const rulesUI = (P, open, set, src, box) => React.createElement(React.Fragment, null,
+	React.createElement("button", { type: "button", className: "rb", style: P.s(box), onClick: () => set(!open) }, "RULES"),
+	open ? React.createElement("img", { className: "rov", src, alt: "Game rules. Tap to close", onClick: () => set(false) }) : null,
+	open ? rtpNote({ [RPX.rulesS]: "royal-spin-777", [RPX.rulesC]: "crash-multiplier", [RPX.rulesR]: "roulette", [RPX.rulesB]: "blackjack" }[src]) : null);
+const RED = [1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36], EURO = [0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
+const colorOf = (n) => n === 0 ? "GREEN" : RED.includes(n) ? "RED" : "BLACK";
+const rng = (a, b, s = 1) => Array.from({ length: Math.floor((b - a) / s) + 1 }, (_, i) => a + i * s);
+// Every bet is a set of numbers; a win returns 36 / size times the chip.
+function betAt(x, y) {
+	if (y >= 715 && y < 888) {
+		if (x >= 55 && x < 88) return [0];
+		if (x >= 672 && x < 715) return rng(3 - Math.floor((y - 715) / 57.7), 36, 3);
+		if (x < 88 || x >= 672) return null;
+		const fx = (x - 88) / (584 / 12), fy = (y - 715) / (173 / 3), c = Math.floor(fx), r = Math.min(2, Math.floor(fy)), num = (c, r) => c * 3 + 3 - r;
+		const dx = fx % 1 < .2 && c > 0 ? -1 : fx % 1 > .8 && c < 11 ? 1 : 0, dy = fy % 1 < .2 && r > 0 ? -1 : fy % 1 > .8 && r < 2 ? 1 : 0;
+		if (r === 2 && fy % 1 > .8) return rng(c * 3 + 1 + (dx < 0 ? -3 : 0), c * 3 + 3 + (dx > 0 ? 3 : 0));
+		const cs = dx ? [c, c + dx] : [c], rs = dy ? [r, r + dy] : [r];
+		return cs.flatMap((i) => rs.map((j) => num(i, j))).sort((a, b) => a - b);
+	}
+	if (x < 84 || x >= 672) return null;
+	if (y >= 888 && y < 932) { const d = Math.floor((x - 84) / 196); return rng(d * 12 + 1, d * 12 + 12); }
+	if (y >= 932 && y < 978) { const i = Math.floor((x - 84) / 98), all = rng(1, 36); return [rng(1, 18), all.filter((n) => !(n % 2)), RED, all.filter((n) => !RED.includes(n)), all.filter((n) => n % 2), rng(19, 36)][i]; }
+	return null;
+};
+const rouletteWin = (bets, n) => bets.reduce((a, b) => a + (b.nums.includes(n) ? b.amt * 36 / b.nums.length : 0), 0);
+function RouletteRoyale({ balance, onReserveWager, onSettleRound }) {
+	const R = React, h = R.createElement, P = at([0,0,756,1344]);
+	const [chip, setChip] = R.useState(10), ts99b49 = window.ts99Bet && window.ts99Bet(chip, setChip, 10, 1e9), [bets, setBets] = R.useState([]), [last, setLast] = R.useState([]), [busy, setBusy] = R.useState(false), [rules, setRules] = R.useState(false);
+	const [res, setRes] = R.useState(null), [hist, setHist] = R.useState([]), [rot, setRot] = R.useState([0, 0]), pend = R.useRef(null), tm = R.useRef(0);
+	const total = bets.reduce((a, b) => a + b.amt, 0);
+	const settle = () => { if (pend.current) { onSettleRound(pend.current); pend.current = null; } };
+	usePending("roulette", () => pend.current && { game: "roulette", paid: true, ...pend.current });
+	R.useEffect(() => () => { clearTimeout(tm.current); settle(); }, []);
+	const put = (list) => { if (busy) return; if (list.reduce((a, b) => a + b.amt, 0) <= balance) { setBets(list); setRes(null); } };
+	const click = (e) => { const r = e.currentTarget.getBoundingClientRect(), x = 40 + (e.clientX - r.left) / r.width * 690, y = 700 + (e.clientY - r.top) / r.height * 290, nums = betAt(x, y); if (nums) put([...bets, { nums, amt: chip, x, y }]); };
+	const spin = () => {
+		if (busy || !total || !onReserveWager(total)) return;
+		const a = new Uint32Array(1); do crypto.getRandomValues(a); while (a[0] >= 4294967292); const n = rtpx().pick("roulette", () => { do crypto.getRandomValues(a); while (a[0] >= 4294967292); return a[0] % 37; }, (n) => rouletteWin(bets, n) / total, () => rng(0, 36).map((n) => [1, rouletteWin(bets, n) / total])), win = rouletteWin(bets, n);
+		pend.current = { wager: total, payout: win, outcome: win > total ? "win" : win === total ? "push" : "loss", detail: "Roulette " + n + " " + colorOf(n) };
+		const seg = 360 / 37, w = rot[0] + 1440 + Math.random() * 360, target = ((w + EURO.indexOf(n) * seg) % 360 + 360) % 360;
+		setRot([w, rot[1] - 1800 - ((rot[1] - target) % 360 + 360) % 360]);
+		setBusy(true); setRes(null); setLast(bets);
+		tm.current = setTimeout(() => { settle(); setBusy(false); setRes({ n, win }); setBets([]); setHist((v) => [...v, n].slice(-6)); }, 4200);
+	};
+	const pt = (r, deg) => [r * Math.sin(deg * Math.PI / 180), -r * Math.cos(deg * Math.PI / 180)];
+	const wheel = h("svg", { className: "wheel", viewBox: "-230 -158 460 316", style: P.s([148,248,608,564]) }, h("g", { transform: "scale(1 .687)" },
+		h("g", { className: "turn", style: { transform: `rotate(${rot[0]}deg)` } }, EURO.map((n, i) => { const s = 360 / 37, a = i * s - s / 2, p = (r, d) => pt(r, d).join(" "); return h("g", { key: n },
+			h("path", { d: `M${p(228,a)}A228 228 0 0 1 ${p(228,a+s)}L${p(158,a+s)}A158 158 0 0 0 ${p(158,a)}Z`, fill: n === 0 ? "#18733a" : RED.includes(n) ? "#b92a28" : "#1d1917", stroke: "#d9ad55" }),
+			h("text", { transform: `rotate(${i * s}) translate(0 -204)` }, n)); })),
+		h("g", { className: "turn ball", style: { transform: `rotate(${rot[1]}deg)` } }, h("circle", { cy: -172, r: 10 }))));
+	const chipC = { 5: "#c33", 10: "#2463b5", 50: "#e39a1d", 100: "#222", 500: "#7a3bb0", 1000: "#999" };
+	return stage("roulette", [0,0,756,1344],
+		P("t", [292,14,462,76], "#3b1012", h("b", null, balance.toLocaleString(), h("small", null, "CREDITS"))),
+		wheel,
+		P("sign", [334,136,422,232], null, res ? [h("small", { key: 1 }, colorOf(res.n)), h("b", { key: 2 }, res.n)] : busy ? "…" : "BET"),
+		P("hist", [212,608,546,650], "#2a130c", hist.map((n, i) => h("b", { key: i, style: { background: n === 0 ? "#18733a" : RED.includes(n) ? "#b92a28" : "#1d1917" } }, n))),
+		h("svg", { className: "table", viewBox: "40 700 690 290", style: P.s([40,700,730,990]), onClick: click, role: "button", "aria-label": "Betting table. Tap a number, an edge or a corner" },
+			h("rect", { x: 40, y: 700, width: 690, height: 290, fill: "#17563a" }),
+			h("path", { d: "M55 715H88V886H55L45 800Z", fill: "#1c7a45", stroke: "#d9ad55" }), h("text", { x: 68, y: 809 }, "0"),
+			rng(1, 36).map((n) => { const c = Math.floor((n - 1) / 3), r = 2 - (n - 1) % 3, x = 88 + c * 584 / 12, y = 715 + r * 173 / 3; return h("g", { key: n }, h("rect", { x, y, width: 584 / 12, height: 173 / 3, fill: res && res.n === n ? "#c99a2e" : RED.includes(n) ? "#a82a26" : "#1f1b19", stroke: "#d9ad55" }), h("text", { x: x + 24, y: y + 38 }, n)); }),
+			[0,1,2].map((r) => h("g", { key: "c" + r }, h("rect", { x: 672, y: 715 + r * 57.7, width: 43, height: 57.7, fill: "none", stroke: "#d9ad55" }), h("text", { transform: `translate(701 ${744 + r * 57.7}) rotate(-90)` }, "2×1"))),
+			["1st 12","2nd 12","3rd 12"].map((t, i) => h("g", { key: t }, h("rect", { x: 84 + i * 196, y: 888, width: 196, height: 44, fill: "none", stroke: "#d9ad55" }), h("text", { x: 182 + i * 196, y: 919 }, t))),
+			["1-18","EVEN","RED","BLACK","ODD","19-36"].map((t, i) => h("g", { key: t }, h("rect", { x: 84 + i * 98, y: 932, width: 98, height: 46, fill: i === 2 ? "#a82a26" : i === 3 ? "#1f1b19" : "none", stroke: "#d9ad55" }), h("text", { x: 133 + i * 98, y: 964 }, t))),
+			bets.map((b, i) => h("g", { key: "b" + i, className: "chip" }, h("circle", { cx: b.x, cy: b.y, r: 17, fill: chipC[b.amt] || "#555" }), h("text", { x: b.x, y: b.y + 5 }, b.amt)))),
+		res && res.win ? P("banner", [235,758,520,830], null, ["WINNER!", h("br", { key: 1 }), `${res.n} ${colorOf(res.n)} (+${res.win.toLocaleString()})`]) : null,
+		[[5,158],[10,246],[50,335],[100,423],[500,510],[1000,598]].map(([v, x]) => P.b("Chip " + v, [x-38,1016,x+38,1092], () => setChip(v), busy, "round " + (chip === v ? "sel" : ""))),
+		P.b("Clear", [86,1124,266,1182], () => put([]), busy), P.b("Double", [288,1124,468,1182], () => put([...bets, ...bets]), busy), P.b("Repeat", [490,1124,670,1182], () => put(last), busy),
+		P.b("Spin", [240,1208,516,1290], spin, busy || !total),
+		P("t foot", [130,1312,630,1342], "#2a0b0d", `DEMO PLAY • EUROPEAN ROULETTE • BET: ${total.toLocaleString()} • BAL: ${balance.toLocaleString()}`),
+		rulesUI(P, rules, setRules, RPX.rulesR, [20,100,120,140]));
+}
+return { RouletteRoyale };
+})();
+
+
+/* ==========================================================================
+   START / চালু করা
+   ========================================================================== */
+TS99Kit.start({ game, component: RouletteRoyale });
+})();
+</script>

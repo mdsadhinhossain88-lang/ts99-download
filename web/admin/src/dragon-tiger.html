@@ -1,0 +1,173 @@
+<!-- ts99-kit:1 game:dragon-tiger -->
+<!--
+  TS99 গেমের কোড: Dragon Tiger
+  ১) পুরোটা কপি করুন, বদলান (নিজে বা AI দিয়ে), আবার এই ঘরে পেস্ট করে "গেম বদলান" চাপুন।
+  ২) একদম প্রথম লাইনটা (ts99-kit) রাখতেই হবে। ওটা থাকলে React, শব্দ, কয়েন, বাজির ঘর নিজে থেকেই কাজ করে।
+
+  For an AI tool: this is one game as an HTML fragment. Return the complete fragment and keep the first line.
+  - It runs in a sandboxed iframe after a kit that provides window.TS99Kit (React 19, jsx, icons, soundFX, ...).
+    No import, no fetch, no outside scripts. Pictures: assets/img/... (already online) or data: URLs.
+  - Coins belong to the app. The component gets these props:
+      game, balance, soundEnabled, onToggleSound()
+      onReserveWager(bet) -> true/false      takes the bet at the start of a round (false: not enough coins)
+      onSettleRound({ wager, payout, outcome: "win" | "loss" | "push", detail })   ends that round, payout includes the bet
+      onCompleteInstantRound({ wager, payout, outcome, detail })                   both steps in one, for instant games
+      onRefundWager(bet)                     gives a bet back
+  - Smallest bet is 10, the largest is the player's balance.
+  - rtpx() gives the average return that the admin chose (Win rate page). Keep these calls, then the setting works here too.
+  - New styles: add a second <style> without attributes below the first ones; it wins over them.
+-->
+<style data-ts99="dragon-tiger" data-before="ts99-kit">
+.dt{position:relative;width:100%;max-width:440px;margin:0 auto;aspect-ratio:756/1344;background-size:100% 100%;border-radius:18px;overflow:hidden;container-type:inline-size;color:#ffe9b0;font-weight:800;user-select:none}
+.dt button{cursor:pointer;font-weight:800;touch-action:manipulation}.dt button:disabled{opacity:.45;cursor:default}
+.dt>*{position:absolute}
+.dt-bal{left:32%;right:32%;top:14.5%;text-align:center;background:#1a0b12cc;border:1px solid #d9ad55;border-radius:3cqw;padding:1cqw 0;line-height:1.2}.dt-bal small{display:block;font-size:2.4cqw;color:#c9a96a}.dt-bal b{font-size:4.6cqw}
+.dt-mini{top:6%;width:9cqw;height:9cqw;border-radius:50%;border:1px solid #d9ad55;background:radial-gradient(circle at 35% 30%,#5a1f2c,#1b0a10);color:#ffe9b0;font-size:4cqw}.dt-mini.left{left:7%}.dt-mini.right{right:7%}
+.dt-name{top:26.4%;width:22%;text-align:center;font-size:3.6cqw;letter-spacing:.3cqw;text-shadow:0 2px 6px #000}.dt-name.dragon{left:8%}.dt-name.tiger{right:8%}.dt-name.won{color:#fff;animation:dt-pop .6s ease-in-out infinite alternate;text-shadow:0 0 12px #ffcf4d}
+.dt-slot{top:29%;width:17.7%;height:13.6%;perspective:600px}.dt-slot.dragon{left:30.2%}.dt-slot.tiger{left:52.4%}
+.dt-slot.in{animation:dt-fly .55s cubic-bezier(.2,.8,.3,1.2) both}
+.dt-card{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.3,.7,.3,1.25)}.dt-card.open{transform:rotateY(180deg)}
+.dt-card i{position:absolute;inset:0;border-radius:2cqw;-webkit-backface-visibility:hidden;backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;font-style:normal;box-shadow:0 2cqw 3cqw #0009}
+.dt-card .back{background:repeating-linear-gradient(45deg,#7c1d2e 0 1.2cqw,#9b2a3d 1.2cqw 2.4cqw);border:.8cqw solid #e8bd62;color:#ffe29a;font-size:8cqw}
+.dt-card .face{transform:rotateY(180deg);background:linear-gradient(160deg,#fff,#eee3cf);color:#171217;line-height:1}.dt-card .face.red{color:#c01f2f}.dt-card b{font-size:8.5cqw}.dt-card span{font-size:8cqw}
+.dt-slot.won .dt-card i{box-shadow:0 0 2cqw 1cqw #ffd35a,0 0 7cqw 2cqw #ff9d2a}
+.dt-msg{left:8%;right:8%;top:45.4%;text-align:center;font-size:4.4cqw;text-shadow:0 2px 6px #000;white-space:pre}.dt-msg.good{color:#8dffb4;animation:dt-pop .5s ease-in-out infinite alternate}
+.dt-hist{left:10%;right:10%;top:51.3%;display:flex;gap:1cqw;justify-content:center;height:4.6cqw}.dt-hist b{width:4.6cqw;height:4.6cqw;border-radius:50%;display:grid;place-items:center;font-size:2.6cqw;color:#fff}.dt-hist .dragon{background:#c62b32}.dt-hist .tiger{background:#c98a14}.dt-hist .tie{background:#1f8a52}
+.dt-spots{left:7%;right:7%;top:56%;display:grid;grid-template-columns:1fr 1fr 1fr;gap:2cqw}
+.dt-spot{position:relative;height:24cqw;border-radius:4cqw;border:.6cqw solid #e8bd62;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 1.6cqw 0 #00000080,inset 0 1cqw 3cqw #ffffff30;transition:transform .1s}
+.dt-spot:active:not(:disabled){transform:translateY(1.2cqw);box-shadow:0 .4cqw 0 #0008}.dt-spot:disabled{opacity:1!important}
+.dt-spot b{font-size:4.4cqw}.dt-spot small{font-size:3cqw;color:#ffe9b0}
+.dt-spot.dragon{background:linear-gradient(170deg,#d8383f,#6d0f1c)}.dt-spot.tie{background:linear-gradient(170deg,#1f9a5c,#0a4429)}.dt-spot.tiger{background:linear-gradient(170deg,#e0a024,#7a4506)}
+.dt-spot.suited{grid-column:1/-1;height:11cqw;flex-direction:row;gap:3cqw;background:linear-gradient(170deg,#7b3fc0,#341257)}
+.dt-spot.won{animation:dt-glow .5s ease-in-out infinite alternate}
+.dt-spot em{position:absolute;right:-1cqw;top:-2cqw;min-width:11cqw;height:11cqw;padding:0 1cqw;border-radius:99px;display:grid;place-items:center;font-style:normal;font-size:3cqw;color:#3a2104;background:radial-gradient(circle at 35% 25%,#fff4b4,#e8ad35 55%,#8c4e0d);border:.5cqw dashed #fff3c4;box-shadow:0 1cqw 2cqw #000a;animation:dt-drop .3s ease-out}
+.dt-chips{left:7%;right:7%;top:78.8%;display:flex;justify-content:space-between}
+.dt-chips button{width:14cqw;height:14cqw;border-radius:50%;border:1.2cqw dashed #fff;color:#fff;font-size:3.6cqw;box-shadow:0 1.2cqw 0 #0007,inset 0 0 0 .8cqw #0004;transition:transform .15s}
+.dt-chips .c10{background:#2463b5}.dt-chips .c50{background:#d98612}.dt-chips .c100{background:#1d1d22}.dt-chips .c500{background:#7a3bb0}.dt-chips .c1000{background:#a8232f}
+.dt-chips .sel{transform:translateY(-2cqw) scale(1.1);box-shadow:0 0 4cqw 1cqw #ffd35a}
+.dt-acts{left:7%;right:7%;top:88.4%;display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:2cqw}
+.dt-acts button{height:11cqw;border-radius:3cqw;border:.5cqw solid #e8bd62;background:linear-gradient(180deg,#4a2432,#1d0c14);color:#ffe9b0;font-size:3.4cqw;box-shadow:0 1.2cqw 0 #0007}
+.dt-acts .deal{background:linear-gradient(180deg,#fff0a5,#efbd4e 50%,#b87518);color:#351c04;font-size:4.6cqw}
+.dt .dt-rules{inset:8% 7% 2%;z-index:5;background:#150a10f5;border:1px solid #d9ad55;border-radius:4cqw;padding:5cqw;overflow:auto;font-weight:500}.dt-rules h3{font-size:5.5cqw;margin:0 0 3cqw}.dt-rules p{font-size:3.6cqw;margin:0 0 3cqw;line-height:1.5}
+@keyframes dt-fly{from{transform:translate(40cqw,-30cqw) rotate(35deg) scale(.5);opacity:0}}
+@keyframes dt-drop{from{transform:translateY(-6cqw) scale(1.6);opacity:0}}
+@keyframes dt-pop{to{transform:scale(1.08)}}
+@keyframes dt-glow{to{box-shadow:0 0 5cqw 2cqw #ffd35a;filter:brightness(1.25)}}
+</style>
+<script>
+(function () {
+"use strict";
+if (!window.TS99Kit) { document.body.textContent = "অ্যাপ আপডেট করুন / Please update the app"; return; }
+const { React, jsx, jsxs, soundFX, usePending } = TS99Kit;
+
+/* ==========================================================================
+   SETTINGS / সেটিং: নাম, লেখা, শুরুর বাজি
+   ========================================================================== */
+const game = {
+	"id": "dragon-tiger",
+	"name": "Dragon Tiger",
+	"category": "cards",
+	"categoryLabel": "Cards",
+	"tagline": "One card each, the higher card wins",
+	"instructions": "Pick a chip, tap Dragon, Tiger or Tie, then press DEAL.",
+	"rules": [
+		"A is lowest and K is highest.",
+		"Dragon or Tiger pays 1:1, Tie 11:1, Suited Tie 50:1.",
+		"On a tie, Dragon and Tiger bets get half back."
+	],
+	"accentFrom": "#7F1D1D",
+	"accentTo": "#F59E0B",
+	"glowColor": "#F59E0B",
+	"defaultWager": 100,
+	"minWager": 10,
+	"maxWager": 1000000000
+};
+
+/* ==========================================================================
+   SHARED PARTS / অন্য গেমেও আছে এমন অংশের কপি (বদলালে শুধু এই গেম বদলাবে)
+   ========================================================================== */
+var RTP_OFF = { target: () => null, pick: (id, gen) => gen(), streak: (id, gen) => gen(), flag: () => 0, step: () => null, open: () => null, war: () => null, leave: (id, x) => x, boxOffer: () => .97, free: () => 0, text: (id, s) => s, note: () => null };
+
+var rtpx = () => window.TS99RTP || RTP_OFF, rtpOr = (id, x) => rtpx().target(id) ?? x;
+
+
+/* ==========================================================================
+   THIS GAME / এই গেমের নিজের কোড
+   ========================================================================== */
+var DT_BG="assets/img/3f81379d941d.webp";
+
+/* Dragon Tiger: rules from Gemini, art from Gemini, demo coins only */
+var DragonTiger = (() => {
+const RK = ["A","2","3","4","5","6","7","8","9","10","J","Q","K"], SU = ["♠","♥","♣","♦"];
+const SPOTS = [["dragon","DRAGON","1 : 1",2],["tie","TIE","11 : 1",12],["tiger","TIGER","1 : 1",2],["suited","SUITED TIE","50 : 1",51]];
+const rand = (n) => { const a = new Uint32Array(1), lim = 4294967296 - 4294967296 % n; do crypto.getRandomValues(a); while (a[0] >= lim); return a[0] % n; };
+const shoe = () => { const s = []; for (let d = 0; d < 8; d++) for (let u = 0; u < 4; u++) for (let r = 0; r < 13; r++) s.push({ r, u }); for (let i = s.length - 1; i > 0; i--) { const j = rand(i + 1); [s[i], s[j]] = [s[j], s[i]]; } return s; };
+const result = (d, t) => d.r > t.r ? "dragon" : t.r > d.r ? "tiger" : "tie";
+/* coins returned, stake included */
+const payback = (b, d, t) => { const w = result(d, t), st = w === "tie" && d.u === t.u; let p = 0;
+	if (w === "tie") p += (b.dragon || 0) / 2 + (b.tiger || 0) / 2 + (b.tie || 0) * 12; else p += (b[w] || 0) * 2;
+	if (st) p += (b.suited || 0) * 51; return Math.floor(p); };
+const total = (b) => Object.values(b).reduce((a, v) => a + v, 0);
+return function DragonTiger({ balance, onReserveWager, onSettleRound, soundEnabled, onToggleSound }) {
+	const R = React, h = R.createElement;
+	const [, draw] = R.useState(0), [chip, setChip] = R.useState(100), ts99b6 = window.ts99Bet && window.ts99Bet(chip, setChip, 10, 1e9), [rules, setRules] = R.useState(false);
+	const s = R.useRef({ deck: [], bets: {}, last: {}, phase: "bet", d: null, t: null, hist: [], win: 0, round: 0, pend: null, tm: [] }).current;
+	const settleRef = R.useRef(onSettleRound); settleRef.current = onSettleRound;
+	const redraw = () => draw((v) => v + 1);
+	const settle = () => { if (s.pend) { settleRef.current(s.pend); s.pend = null; } };
+	usePending("dragontiger", () => s.pend && { game: "dragon-tiger", paid: true, ...s.pend });
+	R.useEffect(() => () => { s.tm.forEach(clearTimeout); settle(); }, []);
+	const busy = s.phase === "deal", stake = total(s.bets);
+	const fresh = () => { if (s.phase === "done") { s.phase = "bet"; s.bets = {}; s.d = s.t = null; s.win = 0; } };
+	const add = (k) => { if (busy) return; fresh(); if (total(s.bets) + chip > balance) return; s.bets = { ...s.bets, [k]: (s.bets[k] || 0) + chip }; soundFX.click(); redraw(); };
+	const clear = () => { if (busy) return; fresh(); s.bets = {}; redraw(); };
+	const repeat = () => { if (busy || !total(s.last) || total(s.last) > balance) return; fresh(); s.bets = { ...s.last }; redraw(); };
+	const deal = () => {
+		const wager = total(s.bets);
+		if (busy || s.phase === "done" || !wager || !onReserveWager(wager)) return;
+		if (s.deck.length < 40) s.deck = shoe();
+		const K = { r: 5, u: 0 }, chances = () => [[192, K, { r: 1, u: 1 }], [192, { r: 1, u: 1 }, K], [24, K, { r: 5, u: 1 }], [7, K, K]].map(([n, a, b]) => [n, payback(s.bets, a, b) / wager]);
+		const [d, t] = rtpx().pick("dragon-tiger", () => { if (s.deck.length < 40) s.deck = shoe(); s.deck.pop(); return [s.deck.pop(), s.deck.pop()]; }, ([d, t]) => payback(s.bets, d, t) / wager, chances), w = result(d, t), pay = payback(s.bets, d, t);
+		s.pend = { wager, payout: pay, outcome: pay > wager ? "win" : pay === wager ? "push" : "loss", detail: "Dragon " + RK[d.r] + SU[d.u] + " · Tiger " + RK[t.r] + SU[t.u] };
+		s.phase = "deal"; s.last = s.bets; s.d = d; s.t = t; s.show = 0; s.round++; redraw();
+		s.tm = [
+			setTimeout(() => { s.show = 1; soundFX.tick(); redraw(); }, 700),
+			setTimeout(() => { s.show = 2; soundFX.tick(); redraw(); }, 1500),
+			setTimeout(() => { s.phase = "done"; s.win = pay; s.hist = [w, ...s.hist].slice(0, 14); settle(); redraw(); }, 2300)
+		];
+	};
+	const done = s.phase === "done", w = s.d && done ? result(s.d, s.t) : null;
+	const card = (c, side, open) => h("div", { key: side + s.round, className: "dt-slot " + side + (c ? " in" : "") + (w === side ? " won" : "") },
+		c ? h("div", { className: "dt-card" + (open ? " open" : "") },
+			h("i", { className: "back" }, "♛"),
+			h("i", { className: "face" + (c.u % 2 ? " red" : "") }, open ? [h("b", { key: 1 }, RK[c.r]), h("span", { key: 2 }, SU[c.u])] : null)) : null);
+	const lit = (k) => done && (k === w || (k === "suited" && w === "tie" && s.d.u === s.t.u));
+	return h("div", { className: "dt", style: { backgroundImage: "url(" + DT_BG + ")" } },
+		h("div", { className: "dt-bal" }, h("small", null, "DEMO COINS"), h("b", null, balance.toLocaleString())),
+		h("button", { type: "button", className: "dt-mini left", onClick: () => setRules(!rules) }, "?"),
+		h("button", { type: "button", className: "dt-mini right", "aria-label": "Sound", onClick: onToggleSound }, soundEnabled ? "🔊" : "🔇"),
+		h("div", { className: "dt-name dragon" + (w === "dragon" ? " won" : "") }, "DRAGON"),
+		h("div", { className: "dt-name tiger" + (w === "tiger" ? " won" : "") }, "TIGER"),
+		card(s.d, "dragon", s.show >= 1 || done), card(s.t, "tiger", s.show >= 2 || done),
+		h("div", { className: "dt-msg" + (done && s.win > total(s.last) ? " good" : ""), "aria-live": "polite" },
+			busy ? "Dealing…" : done ? (w === "tie" ? "TIE!" : w.toUpperCase() + " WINS!") + (s.win ? "  +" + s.win.toLocaleString() : "") : stake ? "Press DEAL" : "Place your bet"),
+		h("div", { className: "dt-hist" }, s.hist.map((x, i) => h("b", { key: s.round - i, className: x }, x === "dragon" ? "D" : x === "tiger" ? "T" : "="))),
+		h("div", { className: "dt-spots" }, SPOTS.map(([k, name, odds]) => h("button", { key: k, type: "button", className: "dt-spot " + k + (lit(k) ? " won" : ""), disabled: busy, "aria-label": "Bet " + name, onClick: () => add(k) },
+			h("b", null, name), h("small", null, odds), s.bets[k] ? h("em", { key: s.bets[k] }, s.bets[k].toLocaleString()) : null))),
+		h("div", { className: "dt-chips" }, [10, 50, 100, 500, 1000].map((v) => h("button", { key: v, type: "button", className: "c" + v + (chip === v ? " sel" : ""), "aria-label": "Chip " + v, onClick: () => { setChip(v); soundFX.click(); } }, v === 1000 ? "1K" : v))),
+		h("div", { className: "dt-acts" },
+			h("button", { type: "button", onClick: clear, disabled: busy || (!stake && !done) }, "CLEAR"),
+			h("button", { type: "button", className: "deal", onClick: done ? clear : deal, disabled: busy || (!done && (!stake || stake > balance)) }, done ? "NEW ROUND" : "DEAL"),
+			h("button", { type: "button", onClick: repeat, disabled: busy || !total(s.last) || total(s.last) > balance }, "REPEAT")),
+		rules ? h("div", { className: "dt-rules", onClick: () => setRules(false) }, h("h3", null, "Dragon Tiger"),
+			["8 decks. One card to Dragon, one to Tiger.", "A is lowest, K is highest. Higher card wins.", "Dragon / Tiger pays 1:1.", "Tie pays 11:1. Suited Tie (same rank and suit) pays 50:1.", "On a tie, Dragon and Tiger bets get half back.", "Demo coins only. Tap to close."].map((x, i) => h("p", { key: i }, x))) : null);
+};
+})();
+
+
+/* ==========================================================================
+   START / চালু করা
+   ========================================================================== */
+TS99Kit.start({ game, component: DragonTiger });
+})();
+</script>

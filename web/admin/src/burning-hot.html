@@ -1,0 +1,151 @@
+<!-- ts99-kit:1 game:burning-hot -->
+<!--
+  TS99 গেমের কোড: Burning Hot
+  ১) পুরোটা কপি করুন, বদলান (নিজে বা AI দিয়ে), আবার এই ঘরে পেস্ট করে "গেম বদলান" চাপুন।
+  ২) একদম প্রথম লাইনটা (ts99-kit) রাখতেই হবে। ওটা থাকলে React, শব্দ, কয়েন, বাজির ঘর নিজে থেকেই কাজ করে।
+
+  For an AI tool: this is one game as an HTML fragment. Return the complete fragment and keep the first line.
+  - It runs in a sandboxed iframe after a kit that provides window.TS99Kit (React 19, jsx, icons, soundFX, ...).
+    No import, no fetch, no outside scripts. Pictures: assets/img/... (already online) or data: URLs.
+  - Coins belong to the app. The component gets these props:
+      game, balance, soundEnabled, onToggleSound()
+      onReserveWager(bet) -> true/false      takes the bet at the start of a round (false: not enough coins)
+      onSettleRound({ wager, payout, outcome: "win" | "loss" | "push", detail })   ends that round, payout includes the bet
+      onCompleteInstantRound({ wager, payout, outcome, detail })                   both steps in one, for instant games
+      onRefundWager(bet)                     gives a bet back
+  - Smallest bet is 10, the largest is the player's balance.
+  - rtpx() gives the average return that the admin chose (Win rate page). Keep these calls, then the setting works here too.
+  - New styles: add a second <style> without attributes below the first ones; it wins over them.
+-->
+<style data-ts99="burning-hot" data-before="history-book">
+.bh{position:relative;max-width:440px;margin:0 auto;padding:8px;overflow:hidden;border-radius:22px;border:3px solid #7c2d12;color:#fff;text-align:center;background:radial-gradient(90% 30% at 50% 100%,#ff8a00,transparent),linear-gradient(#1c0a12,#3a0f0c 60%,#a12f07)}
+.bh-title{display:block;width:86%;margin:0 auto 6px;border-radius:14px;box-shadow:0 0 18px #f97316}
+.bh-bar{display:flex;gap:7px;align-items:center}.bh-bar>div{flex:1;padding:8px;border:2px solid #38bdf8;border-radius:10px;background:linear-gradient(#fbbf24,#d97706);font-weight:800;text-shadow:0 1px 3px #000}
+.bh-info{width:40px;height:40px;flex:none;border-radius:12px;border:3px solid #fbbf24;background:#1d4ed8;font:900 22px serif}
+.bh-reels{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin-top:8px;padding:6px;border-radius:14px;background:#1a0b10;box-shadow:inset 0 0 20px #f9731680}
+.bh-col{display:grid;gap:4px;overflow:hidden}.bh-cell{border-radius:10px;overflow:hidden;border:2px solid #4a1d16}.bh-cell img{display:block;width:100%;aspect-ratio:1}
+.bh-col.is-spin img{animation:bh-roll .12s linear infinite;filter:blur(2px)}.bh-cell.is-win{border-color:#fde047;animation:bh-fire .5s ease-in-out infinite alternate}
+@keyframes bh-roll{from{transform:translateY(-70%)}to{transform:translateY(70%)}}@keyframes bh-fire{to{box-shadow:0 0 14px 4px #f97316;transform:scale(1.07)}}
+.bh-base{margin-top:10px}.bh-amount{display:inline-block;padding:4px 30px;border:3px solid #f59e0b;border-radius:10px;background:#2a0d0a;color:#fcd34d;font-weight:900;font-size:18px}
+.bh-actions{display:flex;justify-content:space-around;align-items:center;margin-top:6px}
+.bh-btn{width:62px;height:62px;border-radius:50%;overflow:hidden;font-size:24px;background:#334155}.bh-btn img,.bh-play img{width:100%;height:100%;object-fit:cover}
+.bh-btn[aria-pressed="true"]{box-shadow:0 0 14px 4px #fde047}
+.bh-play{width:104px;height:90px;border-radius:30px;overflow:hidden;box-shadow:0 0 22px #f97316}.bh-play:active{transform:scale(.93)}.bh button:disabled{opacity:.6}
+.bh-help{position:absolute;inset:0;z-index:20;overflow:auto;padding:14px;background:#1d0b10fa;text-align:left;font-size:13px}.bh-help h3{text-align:center;font-weight:900;color:#fcd34d}.bh-help p{margin-top:7px}
+.bh-help table{width:100%;margin-top:8px;text-align:center}.bh-help td{padding:2px;border-top:1px solid #7c2d12}.bh-help td:first-child{display:flex;align-items:center;gap:6px;text-align:left}.bh-help td img{width:28px;border-radius:6px}
+.bh-close{display:block;width:100%;margin-top:12px;padding:10px;border:3px solid #f59e0b;border-radius:12px;background:#7c2d12;font-weight:800;text-align:center}
+@media (max-width:599.98px){.app-shell div:has(>.bh){padding:0;border:0;background:none;box-shadow:none}.app-shell div:has(>.bh)>.mb-4{display:none}}
+</style>
+<script>
+(function () {
+"use strict";
+if (!window.TS99Kit) { document.body.textContent = "অ্যাপ আপডেট করুন / Please update the app"; return; }
+const { React, jsx, jsxs, soundFX, usePending, rpL } = TS99Kit;
+
+/* ==========================================================================
+   SETTINGS / সেটিং: নাম, লেখা, শুরুর বাজি
+   ========================================================================== */
+const game = {
+	"id": "burning-hot",
+	"name": "Burning Hot",
+	"category": "slots",
+	"categoryLabel": "Slots",
+	"tagline": "5x3 volcanic reels with Flaming Wild 7",
+	"instructions": "Set your virtual coins and press Play.",
+	"rules": [
+		"Match 3, 4 or 5 symbols from left to right on 5 paylines.",
+		"Flaming 7 is wild and doubles the win."
+	],
+	"accentFrom": "#7C2D12",
+	"accentTo": "#F97316",
+	"glowColor": "#F97316",
+	"defaultWager": 100,
+	"minWager": 10,
+	"maxWager": 1000000000
+};
+
+/* ==========================================================================
+   SHARED PARTS / অন্য গেমেও আছে এমন অংশের কপি (বদলালে শুধু এই গেম বদলাবে)
+   ========================================================================== */
+var RTP_OFF = { target: () => null, pick: (id, gen) => gen(), streak: (id, gen) => gen(), flag: () => 0, step: () => null, open: () => null, war: () => null, leave: (id, x) => x, boxOffer: () => .97, free: () => 0, text: (id, s) => s, note: () => null };
+
+var rtpx = () => window.TS99RTP || RTP_OFF, rtpOr = (id, x) => rtpx().target(id) ?? x;
+
+/* paid coins are always rounded down */
+var rpCoins = (x) => Math.floor(x + 1e-6);
+
+
+/* ==========================================================================
+   THIS GAME / এই গেমের নিজের কোড
+   ========================================================================== */
+var BH_SYMS = ["assets/img/87275a4ebfad.jpg", "assets/img/dd4d16844bd5.jpg", "assets/img/801813b5129b.jpg", "assets/img/e05222465951.jpg", "assets/img/4711940d50b2.jpg", "assets/img/575ce67e1320.jpg", "assets/img/b78d53e4187f.jpg", "assets/img/a28f58943109.jpg"];
+
+var BH_ART = {"title": "assets/img/e85adc3fe934.jpg", "play": "assets/img/b50573cd24cd.jpg", "coins": "assets/img/ed3813cfecea.jpg", "auto": "assets/img/741bd680f01b.jpg"};
+
+var BurningHotGame = ({ game, balance, onCompleteInstantRound }) => {
+	const h = React.createElement, R = React;
+	const PAY = [[10, 50, 500], [3, 12, 50], [1.5, 5, 20], [1, 3, 10], [5, 20, 100], [2, 8, 30], [1.2, 4, 15], [1, 2, 8]];
+	const WEIGHT = [26, 90, 110, 130, 80, 100, 120, 140], LINES = [[1, 1, 1, 1, 1], [0, 0, 0, 0, 0], [2, 2, 2, 2, 2], [0, 1, 2, 1, 0], [2, 1, 0, 1, 2]];
+	const pickSym = () => { const sum = WEIGHT.reduce((a, b) => a + b), a = new Uint32Array(1); do crypto.getRandomValues(a); while (a[0] >= 4294967296 - 4294967296 % sum); let n = a[0] % sum; return WEIGHT.findIndex((w) => (n -= w) < 0); };
+	const [grid, setGrid] = R.useState([0, 2, 6, 3, 4, 3, 4, 1, 7, 5, 7, 5, 0, 2, 6]), [spin, setSpin] = R.useState(5), [win, setWin] = R.useState([]);
+	const [bet, setBet] = R.useState(game.defaultWager), ts99b40 = window.ts99Bet && window.ts99Bet(bet, setBet, 10, 1e9), [msg, setMsg] = R.useState("Place a bet"), [auto, setAuto] = R.useState(false), [help, setHelp] = R.useState(false), [streak, setStreak] = R.useState(0);
+	const busy = spin < 5, timers = R.useRef([]), pending = R.useRef(null);
+	const settle = () => { const x = pending.current; if (x) { pending.current = null; onCompleteInstantRound(x); } };
+	/* the streak belongs to the bet it was built with: a bigger bet starts again at 1x */
+	const chain = R.useRef(0);
+	usePending("burning", () => pending.current && { game: game.id, ...pending.current });
+	const play = () => {
+		if (busy) return;
+		if (balance < bet) { setAuto(false); setMsg("Not enough coins"); return; }
+		const { g, mult, cells, full } = rtpx().streak("burning-hot", () => {
+		const g = Array.from({ length: 15 }, pickSym); let mult = 0; const cells = [];
+		for (const line of LINES) {
+			const at = line.map((row, c) => row * 5 + c), v = at.map((i) => g[i]);
+			let best = 0, len = 0, n = 0; while (n < 5 && v[n] === 0) n++;
+			if (n >= 3) { best = PAY[0][n - 3]; len = n; }
+			const base = v.find((x) => x !== 0);
+			if (base !== undefined) { let m = 0; while (m < 5 && (v[m] === 0 || v[m] === base)) m++; if (m >= 3) { const pay = PAY[base][m - 3] * (v.slice(0, m).includes(0) ? 2 : 1); if (pay > best) { best = pay; len = m; } } }
+			if (best) { mult += best; cells.push(...at.slice(0, len)); }
+		}
+		const full = new Set(g.filter((x) => x !== 0)).size <= 1; if (full) mult = 1000;
+		return { g, mult, cells, full };
+		}, (r) => r.mult);
+		const kept = bet > chain.current ? 0 : streak; chain.current = bet; const run = mult ? kept + 1 : 0, factor = [1, 1, 2, 3, 5][Math.min(run, 4)], total = rpCoins(bet * Math.min(1000, mult * factor));
+		pending.current = { wager: bet, payout: total, outcome: total ? "win" : "loss", detail: total ? `Won ${total} (x${factor} streak)` : "No winning line" };
+		setSpin(0); setWin([]); setMsg("Spinning..."); soundFX.tick();
+		timers.current = [0, 1, 2, 3, 4].map((c) => window.setTimeout(() => {
+			setGrid((old) => old.map((x, i) => i % 5 === c ? g[i] : x)); setSpin(c + 1); soundFX.click();
+			if (c === 4) { setStreak(run); setWin(full ? g.map((x, i) => i) : cells); setMsg(total ? `${full ? "SUPER MEGA WIN " : "WIN "}${total.toLocaleString()}${factor > 1 ? ` · x${factor}` : ""}` : "Place a bet"); settle(); }
+		}, 650 + c * 260));
+	};
+	R.useEffect(() => () => { timers.current.forEach(window.clearTimeout); settle(); }, []);
+	R.useEffect(() => { if (!auto || busy) return; const t = window.setTimeout(play, 1000); return () => window.clearTimeout(t); }, [auto, busy, balance, bet]);
+	const stakes = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000];
+	const img = (src, cls) => h("img", { src, alt: "", className: cls });
+	const btn = (label, cls, onClick, child, extra) => h("button", { type: "button", "aria-label": label, className: cls, onClick, ...extra }, child);
+	const names = ["Blazing 7", "Strawberry", "Apple", "Bananas", "Pineapple", "Grapes", "Pear", "Cherries"];
+	return h("div", { className: "bh" },
+		img(BH_ART.title, "bh-title"),
+		h("div", { className: "bh-bar" }, btn("Rules", "bh-info", () => setHelp(true), "i"), h("div", { role: "status" }, msg)),
+		h("div", { className: "bh-reels" }, [0, 1, 2, 3, 4].map((c) => h("div", { key: c, className: "bh-col" + (spin <= c ? " is-spin" : "") },
+			[0, 1, 2].map((r) => h("div", { key: r, className: "bh-cell" + (win.includes(r * 5 + c) ? " is-win" : "") }, img(BH_SYMS[spin <= c ? (r * 3 + c) % 8 : grid[r * 5 + c]])))))),
+		h("div", { className: "bh-base" },
+			h("div", { className: "bh-amount" }, bet.toLocaleString() + " COINS"),
+			h("div", { className: "bh-actions" },
+				btn("Change bet", "bh-btn", () => { soundFX.click(); setBet(stakes[(stakes.indexOf(bet) + 1) % stakes.length]); }, img(BH_ART.coins), { disabled: busy }),
+				btn("Play", "bh-play", play, img(BH_ART.play), { disabled: busy }),
+				btn("Auto play", "bh-btn", () => setAuto(!auto), auto ? h("span", null, "■") : img(BH_ART.auto), { "aria-pressed": auto }))),
+		help && h("div", { className: "bh-help", role: "dialog" },
+			h("h3", null, "GAME RULES & PAYOUT LOGIC"), h("p", null, rpL("গেমের নিয়মাবলী ও পয়েন্ট বৃদ্ধির লজিক", "Game rules and how wins grow")),
+			rpL(["1. কয়েন বাটনে চেপে বেট ঠিক করুন (10 থেকে 5,000)।", "2. PLAY চেপে 5x3 রিল ঘোরান।", "3. 5টি পেলাইনে (3টি সোজা, 2টি V) বাম থেকে 3, 4 বা 5টি একই চিহ্ন মিললে জয়।", "4. Blazing 7 ওয়াইল্ড: অন্য চিহ্নের জায়গা নেয় ও জয় দ্বিগুণ করে।", "5. পরপর জিতলে 1x → 2x → 3x → 5x। বাজি বাড়ালে আবার 1x থেকে শুরু।", "6. পুরো 5x3 একই চিহ্নে ভরলে 1000x। এক স্পিনে সর্বোচ্চ 1000x।"], ["1. Tap the coin button to set your bet (10 to 5,000).", "2. Press PLAY to spin the 5x3 reels.", "3. On 5 paylines (3 straight, 2 V-shaped), 3, 4 or 5 matching symbols from the left win.", "4. Blazing 7 is wild: it replaces other symbols and doubles the win.", "5. Wins in a row pay 1x → 2x → 3x → 5x. Raising the bet starts again at 1x.", "6. Fill all 5x3 with one symbol for 1000x. The most one spin can pay is 1000x."]).map((t) => h("p", { key: t }, t)),
+			h("table", null, h("tbody", null, h("tr", null, ["", "3", "4", "5"].map((t) => h("th", { key: t }, t))), PAY.map((row, n) => h("tr", { key: n }, h("td", null, img(BH_SYMS[n]), names[n]), row.map((m, i) => h("td", { key: i }, "x" + m)))))),
+			btn("Close", "bh-close", () => setHelp(false), rpL("খেলায় ফিরে যান", "Back to game"))));
+};
+
+
+/* ==========================================================================
+   START / চালু করা
+   ========================================================================== */
+TS99Kit.start({ game, component: BurningHotGame });
+})();
+</script>

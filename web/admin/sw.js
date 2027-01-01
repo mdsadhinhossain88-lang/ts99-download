@@ -1,6 +1,6 @@
 // Network first, so a new release shows up on the next open; the cache is only for offline use.
-const CACHE = "ts99-admin-00f579494ac1";
-const FILES = ["./", "index.html", "app.css", "app.js", "games.js", "covers.js", "preview.html", "icon.svg", "icon-192.png", "manifest.webmanifest", "update.js", "core/config.js", "core/ts99-data.js"];
+const CACHE = "ts99-admin-a63a733c3860";
+const FILES = ["./", "index.html", "app.css", "app.js", "games.js", "covers.js", "kit.js", "preview.html", "icon.svg", "icon-192.png", "manifest.webmanifest", "update.js", "core/config.js", "core/ts99-data.js"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
@@ -18,4 +18,4 @@ self.addEventListener("fetch", (e) => {
   }).catch(() => caches.match(req, { ignoreSearch: true })));
 });
 
-// release 4c4bb205e0b2
+// release fd5e1034e9a7

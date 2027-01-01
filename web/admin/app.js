@@ -134,6 +134,8 @@
 (function () {
   "use strict";
   const $ = (id) => document.getElementById(id);
+  // GitHub Pages cannot send X-Frame-Options, so the panel refuses to work inside another site's frame.
+  if (window.top !== window.self) { document.body.replaceChildren("TS99 Admin"); return; }
   const GAMES = window.TS99_GAMES || [];
   const GAME_NAME = new Map(GAMES.map((g) => [g.id, g.name]));
   const MAX_AMOUNT = 1000000000;
@@ -357,6 +359,13 @@
     return Object.entries(d).map(([k, v]) => k + ": " + (typeof v === "object" ? JSON.stringify(v) : v)).join(", ");
   }
 
+  // The balance is saved by the player's own phone, so compare it with what the account can have earned.
+  // 50,000 is the largest start amount older accounts got.
+  function suspicious(u) {
+    if (u.grantedCoins == null) return false;
+    return balanceOf(u) > num(obj(u.state?.stats).totalWonCoins) + u.grantedCoins + Math.max(50000, num(config.startCoins));
+  }
+
   function userInfo(u) {
     const st = u.state || {};
     const s = obj(st.stats);
@@ -366,6 +375,7 @@
     const favorites = Array.isArray(st.favorites) ? st.favorites : [];
     return [
       h("div", { class: "card stat" }, h("b", null, fmt(balanceOf(u))), "কয়েন"),
+      suspicious(u) ? h("p", { class: "err" }, "⚠ হিসাব মেলে না: জেতা আর পাওয়া কয়েনের চেয়ে ব্যালেন্স বেশি। ইউজার হিসাব রিসেট করলেও এমন দেখাতে পারে, তাই আগে নিচের খেলাগুলো দেখুন; কারচুপি হলে ব্যান করুন।") : null,
       u.pendingGrants?.length ? h("p", { class: "muted" }, "অপেক্ষায় থাকা কয়েন: " + fmt(u.pendingGrants.reduce((t, g) => t + (Number(g.amount) || 0), 0)) + " (ইউজার অ্যাপ খুললে যোগ হবে)") : null,
       u.banned ? h("p", { class: "err" }, "ব্যান করা। কারণ: " + (u.banReason || "লেখা নেই")) : null,
       kv([["নাম", u.name || "—"], ["ইমেইল", u.email || "—"], ["আইডি", publicIdOf(u) || "এখনো নেই (পরের লগইনে পাবে)"], ["যোগ দিয়েছে", when(u.createdAt)],
@@ -442,7 +452,7 @@
     openDialog("ইউজারের তথ্য", photoCard(uid), h("div", { class: "two" }, coins, banBox), info);
     refreshUser = () => {
       const fresh = users.find((u) => u.uid === uid);
-      if (fresh) { user = { ...fresh, pendingGrants: user?.pendingGrants }; paint(); if (user.pendingGrants?.length) reload(); }
+      if (fresh) { user = { ...fresh, pendingGrants: user?.pendingGrants, grantedCoins: user?.grantedCoins }; paint(); if (user.pendingGrants?.length) reload(); }
     };
     if (user) paint(); else info.textContent = "লোড হচ্ছে…";
     await reload();
@@ -485,14 +495,24 @@ addEventListener("message", function (e) {
     previewStop = null;
   }
   // Sandboxed preview with a pretend wallet: no real user's coins are touched.
-  function startPreview(box, html) {
+  async function startPreview(box, html, game) {
     stopPreview();
+    const kit = !!game && window.TS99Src.isKit(html);
+    if (kit) {
+      try { html = await window.TS99Src.page(html); }
+      catch (e) { toast(errText(e), true); return; }
+      stopPreview(); // a second tap while the kit was loading
+    }
     let coins = 10000, bet = 0;
     const wallet = h("p", { class: "muted small" }, "পরীক্ষার কয়েন: 10,000");
     const frame = h("iframe", { class: "preview", title: "গেমের প্রিভিউ", sandbox: "allow-scripts", src: "preview.html" });
+    const play = kit && window.TS99Src.wallet(frame, game.id, config.rtp && config.rtp[game.id] ? config.rtp[game.id] / 100 : null,
+      (left) => { wallet.textContent = "পরীক্ষার কয়েন: " + fmt(left); },
+      (text) => { if (box.contains(frame)) wallet.textContent = "কোডে ভুল আছে: " + text; });
     const onMessage = (e) => {
       if (e.source !== frame.contentWindow || !e.data) return;
       const d = e.data;
+      if (d.ts99 === "kit") { if (play) play(d); return; }
       if (d.ts99preview === "ready") return frame.contentWindow.postMessage({ ts99preview: html }, "*");
       if (d.ts99 === "ready") return frame.contentWindow.postMessage({ ts99: "balance", amount: coins }, "*");
       const n = Math.floor(Number(d.amount));
@@ -598,12 +618,36 @@ addEventListener("message", function (e) {
     const error = h("p", { class: "err", role: "alert" });
     const submit = h("button", { class: "btn primary grow", type: "submit" }, "গেম বদলান");
     const remove = h("button", { class: "btn danger wide", type: "button" }, "বদলি সরিয়ে আসল গেম ফেরান");
-    const view = h("button", { class: "btn wide", type: "button" }, "এখনকার কোড দেখুন");
-    const source = () => (fromFile ? fromFile.html : code.value);
+    const view = h("button", { class: "btn", type: "button" }, "এখনকার কোড আবার আনুন");
+    const original = h("button", { class: "btn", type: "button" }, "আসল গেমের কোড আনুন");
+    const copy = h("button", { class: "btn", type: "button" }, "কপি করুন");
+    const source = () => window.TS99Src.fix(game.id, fromFile ? fromFile.html : code.value);
+    // Puts code in the box; typed text is never lost without asking.
+    let filled = "", turn = 0, seen;
+    const fill = async (button, load) => {
+      if (code.value.trim() && code.value !== filled && !confirm("বাক্সের লেখা মুছে নতুন করে কোড আনবেন?")) return;
+      button.disabled = true;
+      error.textContent = "";
+      const before = code.value, mine = ++turn;
+      if (!before) code.placeholder = "কোড আসছে…";
+      try {
+        const html = await load();
+        if (mine !== turn || code.value !== before || fromFile) return; // something was typed or picked meanwhile
+        file.value = ""; picked.textContent = "";
+        code.value = html || "";
+        filled = code.value;
+        code.scrollTop = 0;
+      } catch (e) { error.textContent = errText(e); }
+      finally { button.disabled = false; code.placeholder = "<!doctype html> …"; }
+    };
     const paint = () => {
       const f = gameFiles[game.id];
       status.textContent = f ? "বদলি ফাইল চালু আছে (" + sizeText(f.size) + ")" : "আসল গেম চলছে, কোনো বদলি নেই।";
-      remove.hidden = view.hidden = !f;
+      remove.hidden = original.hidden = !f;
+      // The list of replaced games can arrive after the dialog opened: untouched code follows it.
+      const version = f ? String(f.version) : "";
+      if (seen !== undefined && version !== seen && code.value === filled && !fromFile) fill(view, current);
+      seen = version;
     };
     const problem = () => {
       const html = source();
@@ -627,14 +671,13 @@ addEventListener("message", function (e) {
     code.addEventListener("input", () => {
       if (fromFile) { fromFile = null; file.value = ""; picked.textContent = ""; }
     });
-    view.addEventListener("click", async () => {
-      view.disabled = true;
-      try {
-        const html = await window.TS99.games.loadFile(game.id);
-        fromFile = null; file.value = ""; picked.textContent = "";
-        code.value = html || "";
-      } catch (e) { error.textContent = errText(e); }
-      view.disabled = false;
+    const current = () => (gameFiles[game.id] ? window.TS99.games.loadFile(game.id) : window.TS99Src.original(game.id));
+    view.addEventListener("click", () => { fromFile = null; fill(view, current); });
+    original.addEventListener("click", () => { fromFile = null; fill(original, () => window.TS99Src.original(game.id)); });
+    copy.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(source()); }
+      catch { code.focus(); code.select(); if (!document.execCommand("copy")) { error.textContent = "কপি হলো না। কোডে চেপে ধরে সব বেছে কপি করুন।"; return; } }
+      toast("কোড কপি হলো।");
     });
     remove.addEventListener("click", async () => {
       if (!confirm("“" + game.name + "” এর বদলি ফাইল মুছে আসল গেম ফেরাবেন?")) return;
@@ -656,15 +699,17 @@ addEventListener("message", function (e) {
       }
     },
       h("label", null, "HTML ফাইল আপলোড করুন", file), picked,
-      h("label", null, "অথবা কোড পেস্ট করুন", code),
+      h("label", null, "গেমের কোড (কপি করে বদলান, তারপর এখানেই পেস্ট করুন)", code),
+      h("div", { class: "row" }, copy, view, original),
       error,
       h("div", { class: "row" },
-        h("button", { class: "btn", type: "button", onClick: () => { error.textContent = problem(); if (!error.textContent) startPreview(box, source()); } }, "প্রিভিউ"),
+        h("button", { class: "btn", type: "button", onClick: () => { error.textContent = problem(); if (!error.textContent) startPreview(box, source(), game); } }, "প্রিভিউ"),
         submit),
       box);
-    openDialog("এডিট: " + game.name, h("div", { class: "row" }, coverImg(game.id), h("b", null, game.name)), status, form, h("p"), view, h("p"), remove);
+    openDialog("এডিট: " + game.name, h("div", { class: "row" }, coverImg(game.id), h("b", null, game.name)), status, form, h("p"), remove);
     refreshUser = paint; // the dialog follows live updates
     paint();
+    fill(view, current);
   }
 
   function viewGames(root) {
@@ -1087,7 +1132,7 @@ addEventListener("message", function (e) {
         if (await act(button, () => save({ vip }), "সেভ হলো।")) dirty = false;
       }
     }, h("h2", null, "VIP দাম ও পেমেন্ট নম্বর"), h("label", { class: "switch" }, on, "VIP কেনা চালু"),
-      h("label", null, "দাম (টাকা)", price), h("label", null, "মেয়াদ (দিন)", days),
+      h("label", null, "হিসাবের দাম (টাকা)", price), h("label", null, "ওই দামে মেয়াদ (দিন)", days),
       ...Object.keys(PAY).map((m) => h("label", null, PAY[m] + " নম্বর (ফাঁকা রাখলে দেখাবে না)", numbers[m])),
       h("p", { class: "muted small" }, "VIP শুধু সাজের সুবিধা, কোনো কয়েন যোগ হয় না।"), button);
     const summary = h("div", { class: "row" }), list = h("ul", { class: "list" });
@@ -1111,13 +1156,22 @@ addEventListener("message", function (e) {
       seen = key;
       list.replaceChildren(...(shown.length ? shown.map((v) => {
         const decide = (action, ask, ok) => (e) => { if (confirm(ask)) act(e.currentTarget, () => window.TS99.admin.decideVip(v.uid, action), ok); };
+        const c = vipCfg();
+        const span = h("input", { type: "number", inputmode: "numeric", min: 1, max: 3650, step: 1, value: Math.max(1, Math.min(3650, Math.floor(v.price * c.days / c.price))) });
+        const approve = (e) => {
+          const n = Number(span.value);
+          if (!Number.isInteger(n) || n < 1 || n > 3650) return toast("মেয়াদ ১ থেকে ৩৬৫০ দিনের মধ্যে দিন।", true);
+          if (confirm(PAY[v.method] + " অ্যাপে TrxID " + v.trx + " আর ৳" + v.price + " মিলিয়ে দেখেছেন? অনুমোদন করলে " + n + " দিনের VIP চালু হবে।")) act(e.currentTarget, () => window.TS99.admin.decideVip(v.uid, "approve", n), "VIP চালু হলো।");
+        };
         return h("li", { class: "item" }, h("span", { class: "grow" },
           h("b", null, v.name || v.uid), " ", h("span", { class: "muted small" }, v.publicId), h("br"),
           h("span", { class: "gold" }, (PAY[v.method] || v.method) + " ৳" + fmt(v.price) + " · TrxID " + v.trx), h("br"),
-          h("span", { class: "small" }, "পাঠিয়েছে: " + v.sender), h("br"),
+          h("span", { class: "small" }, "পাঠিয়েছে: " + v.sender + " নম্বর থেকে"), h("br"),
+          h("span", { class: "small gold" }, "আমাদের নম্বরে: " + (PAY[v.method] || v.method) + " " + (v.to || "—")), h("br"),
           h("span", { class: "muted small" }, when(v.createdAt) + (v.until > now ? " · VIP " + when(v.until) + " পর্যন্ত" : "")), h("br"),
-          h("span", { class: "chip " + (v.status === "active" ? "good" : v.status === "rejected" ? "bad" : "") }, label[v.status] || v.status)),
-          v.status === "pending" ? h("button", { class: "btn primary sm", type: "button", onClick: decide("approve", PAY[v.method] + " অ্যাপে TrxID " + v.trx + " আর ৳" + v.price + " মিলিয়ে দেখেছেন? অনুমোদন করলে VIP চালু হবে।", "VIP চালু হলো।") }, "অনুমোদন") : null,
+          h("span", { class: "chip " + (v.status === "active" ? "good" : v.status === "rejected" ? "bad" : "") }, label[v.status] || v.status),
+          v.status === "pending" ? h("label", null, "কত দিনের VIP দেবেন", span) : null),
+          v.status === "pending" ? h("button", { class: "btn primary sm", type: "button", onClick: approve }, "অনুমোদন") : null,
           v.status === "pending" ? h("button", { class: "btn danger sm", type: "button", onClick: decide("reject", "এই অনুরোধ বাতিল করবেন?", "বাতিল হলো।") }, "বাতিল") : null,
           v.status !== "pending" && v.until > now ? h("button", { class: "btn danger sm", type: "button", onClick: decide("cancel", "এই ইউজারের VIP বন্ধ করবেন?", "VIP বন্ধ হলো।") }, "VIP বন্ধ") : null);
       }) : [h("li", { class: "muted" }, "এখানে কিছু নেই।")]));

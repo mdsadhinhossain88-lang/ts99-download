@@ -1,0 +1,423 @@
+<!-- ts99-kit:1 game:rocket-run -->
+<!--
+  TS99 গেমের কোড: Rocket Run
+  ১) পুরোটা কপি করুন, বদলান (নিজে বা AI দিয়ে), আবার এই ঘরে পেস্ট করে "গেম বদলান" চাপুন।
+  ২) একদম প্রথম লাইনটা (ts99-kit) রাখতেই হবে। ওটা থাকলে React, শব্দ, কয়েন, বাজির ঘর নিজে থেকেই কাজ করে।
+
+  For an AI tool: this is one game as an HTML fragment. Return the complete fragment and keep the first line.
+  - It runs in a sandboxed iframe after a kit that provides window.TS99Kit (React 19, jsx, icons, soundFX, ...).
+    No import, no fetch, no outside scripts. Pictures: assets/img/... (already online) or data: URLs.
+  - Coins belong to the app. The component gets these props:
+      game, balance, soundEnabled, onToggleSound()
+      onReserveWager(bet) -> true/false      takes the bet at the start of a round (false: not enough coins)
+      onSettleRound({ wager, payout, outcome: "win" | "loss" | "push", detail })   ends that round, payout includes the bet
+      onCompleteInstantRound({ wager, payout, outcome, detail })                   both steps in one, for instant games
+      onRefundWager(bet)                     gives a bet back
+  - Smallest bet is 10, the largest is the player's balance.
+  - rtpx() gives the average return that the admin chose (Win rate page). Keep these calls, then the setting works here too.
+  - New styles: add a second <style> without attributes below the first ones; it wins over them.
+-->
+<script>
+(function () {
+"use strict";
+if (!window.TS99Kit) { document.body.textContent = "অ্যাপ আপডেট করুন / Please update the app"; return; }
+const { React, jsx, jsxs, Rocket, soundFX, usePending } = TS99Kit;
+
+/* ==========================================================================
+   SETTINGS / সেটিং: নাম, লেখা, শুরুর বাজি
+   ========================================================================== */
+const game = {
+	"id": "rocket-run",
+	"name": "Rocket Run",
+	"category": "crash",
+	"categoryLabel": "Crash & Arcade",
+	"tagline": "Launch into deep orbit and eject before engine overload",
+	"instructions": "Choose Standard or Turbo thruster mode, ignite the rocket, and eject safely while climbing through orbit layers.",
+	"rules": [
+		"Ascend through Troposphere, Stratosphere, Orbit, and Deep Space.",
+		"Turbo mode accelerates multiplier growth faster with higher volatility.",
+		"Press Eject before engine failure to secure your multiplied virtual coins."
+	],
+	"accentFrom": "#2563EB",
+	"accentTo": "#A9B8FF",
+	"glowColor": "#A9B8FF",
+	"defaultWager": 250,
+	"minWager": 10,
+	"maxWager": 1000000000
+};
+
+/* ==========================================================================
+   SHARED PARTS / অন্য গেমেও আছে এমন অংশের কপি (বদলালে শুধু এই গেম বদলাবে)
+   ========================================================================== */
+var GoldCoinIcon = ({ className = "h-5 w-5" }) => {
+	const uid = React.useId().replace(/:/g, "");
+	return jsxs("svg", {
+		viewBox: "0 0 32 32",
+		className: `inline-block shrink-0 ${className}`,
+		"aria-hidden": "true",
+		children: [
+			jsxs("defs", { children: [jsxs("radialGradient", {
+				id: `${uid}-outer`,
+				cx: "35%",
+				cy: "28%",
+				r: "72%",
+				children: [
+					jsx("stop", {
+						offset: "0%",
+						stopColor: "#FFF7B2"
+					}),
+					jsx("stop", {
+						offset: "38%",
+						stopColor: "#FFD24C"
+					}),
+					jsx("stop", {
+						offset: "78%",
+						stopColor: "#E69B12"
+					}),
+					jsx("stop", {
+						offset: "100%",
+						stopColor: "#A86400"
+					})
+				]
+			}), jsxs("linearGradient", {
+				id: `${uid}-inner`,
+				x1: "15%",
+				y1: "10%",
+				x2: "85%",
+				y2: "90%",
+				children: [
+					jsx("stop", {
+						offset: "0%",
+						stopColor: "#FFE98A"
+					}),
+					jsx("stop", {
+						offset: "50%",
+						stopColor: "#F5B41A"
+					}),
+					jsx("stop", {
+						offset: "100%",
+						stopColor: "#C47800"
+					})
+				]
+			})] }),
+			jsx("circle", {
+				cx: "16",
+				cy: "16",
+				r: "14.5",
+				fill: `url(#${uid}-outer)`,
+				stroke: "#8F5200",
+				strokeWidth: "1.5"
+			}),
+			jsx("circle", {
+				cx: "16",
+				cy: "16",
+				r: "11.2",
+				fill: `url(#${uid}-inner)`,
+				stroke: "#FFF3A8",
+				strokeOpacity: "0.7",
+				strokeWidth: "1"
+			}),
+			jsx("text", {
+				x: "16",
+				y: "21.2",
+				textAnchor: "middle",
+				fill: "#6B3A00",
+				fontSize: "16",
+				fontWeight: "900",
+				fontFamily: "Outfit, system-ui, sans-serif",
+				children: "$"
+			}),
+			jsx("text", {
+				x: "15.6",
+				y: "20.7",
+				textAnchor: "middle",
+				fill: "#FFFBE0",
+				fontSize: "16",
+				fontWeight: "900",
+				fontFamily: "Outfit, system-ui, sans-serif",
+				children: "$"
+			})
+		]
+	});
+};
+
+var RTP_OFF = { target: () => null, pick: (id, gen) => gen(), streak: (id, gen) => gen(), flag: () => 0, step: () => null, open: () => null, war: () => null, leave: (id, x) => x, boxOffer: () => .97, free: () => 0, text: (id, s) => s, note: () => null };
+
+var rtpx = () => window.TS99RTP || RTP_OFF, rtpOr = (id, x) => rtpx().target(id) ?? x;
+
+/* paid coins are always rounded down */
+var rpCoins = (x) => Math.floor(x + 1e-6);
+
+var PRESETS = [
+	50,
+	100,
+	250,
+	500,
+	1e3
+];
+
+var StakeControls = ({ wager, setWager, min, max, balance, disabled = false }) => {
+	const effectiveMax = Math.max(min, Math.min(max, balance));
+	const update = (val) => {
+		soundFX.click();
+		setWager(Math.max(min, Math.min(effectiveMax, Math.round(val))));
+	};
+	return jsxs("div", {
+		className: "flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#11112E]/90 border border-white/10 p-3",
+		children: [jsxs("div", {
+			className: "flex items-center gap-2.5",
+			children: [jsx("div", {
+				className: "flex h-9 w-9 items-center justify-center rounded-lg bg-[#F6CB6E]/15",
+				children: jsx(GoldCoinIcon, { className: "h-5 w-5" })
+			}), jsxs("div", { children: [jsx("div", {
+				className: "text-[11px] font-medium text-slate-400",
+				children: "Virtual Stake"
+			}), jsxs("div", {
+				className: "font-mono text-base font-bold text-[#F6CB6E] tabular-nums",
+				children: [
+					wager.toLocaleString(),
+					" ",
+					jsx("span", {
+						className: "text-xs font-medium text-slate-400",
+						children: "COINS"
+					})
+				]
+			})] })]
+		}), jsxs("div", {
+			className: "flex flex-wrap items-center gap-1.5",
+			children: [
+				PRESETS.map((p) => jsx("button", {
+					type: "button",
+					disabled: disabled || balance < p,
+					onClick: () => update(p),
+					className: `px-2.5 py-1.5 rounded-lg text-xs font-semibold tabular-nums transition-colors whitespace-nowrap shrink-0 ${wager === p ? "bg-[#5A48D8] text-white" : "bg-[#22224F] text-slate-300 hover:bg-[#2F2F6B] hover:text-white"} disabled:opacity-40 disabled:cursor-not-allowed`,
+					children: p
+				}, p)),
+				jsx("button", {
+					type: "button",
+					disabled,
+					onClick: () => update(wager / 2),
+					className: "px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#22224F] text-slate-300 hover:bg-[#2F2F6B] hover:text-white transition-colors disabled:opacity-40",
+					children: "½"
+				}),
+				jsx("button", {
+					type: "button",
+					disabled,
+					onClick: () => update(wager * 2),
+					className: "px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#22224F] text-slate-300 hover:bg-[#2F2F6B] hover:text-white transition-colors disabled:opacity-40",
+					children: "2×"
+				})
+			]
+		})]
+	});
+};
+
+
+/* ==========================================================================
+   THIS GAME / এই গেমের নিজের কোড
+   ========================================================================== */
+function generateCrashPoint(bias = 1) {
+	const r = Math.random();
+	const rate = rtpx().target("rocket-run");
+	if (rate !== null) { const m = Math.min(25, Math.round(rate / (1 - r) * 100) / 100); return m < 1.01 ? 1 : m; }
+	if (r < .06) return 1;
+	const raw = Math.min(25, .96 / (1 - r) * bias);
+	return Math.max(1.05, Math.round(raw * 100) / 100);
+}
+
+var RocketRunGame = ({ game, balance, onReserveWager, onSettleRound }) => {
+	const [wager, setWager] = React.useState(game.defaultWager), ts99b9 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
+	const [mode, setMode] = React.useState("standard");
+	const [phase, setPhase] = React.useState("idle");
+	const [mult, setMult] = React.useState(1);
+	const [altitudeZone, setAltitudeZone] = React.useState("Launchpad");
+	const [message, setMessage] = React.useState("Select thruster mode and ignite the rocket.");
+	const canvasRef = React.useRef(null);
+	const rafRef = React.useRef(null);
+	const runRef = React.useRef({
+		active: false,
+		start: 0,
+		limit: 2.5,
+		mult: 1,
+		wager: 250,
+		rate: .24
+	});
+	const settleRef = React.useRef(onSettleRound);
+	settleRef.current = onSettleRound;
+	const rocketRound = () => { const r = runRef.current; return r.active ? { game: "rocket-run", wager: r.wager, payout: rpCoins(r.wager * r.mult), detail: `Left at ${r.mult.toFixed(2)}x`, paid: true } : null; };
+	usePending("rocket", rocketRound);
+	React.useEffect(() => () => {
+		if (rafRef.current) cancelAnimationFrame(rafRef.current);
+		const r = rocketRound();
+		if (r) { runRef.current.active = false; settleRef.current({ wager: r.wager, payout: r.payout, outcome: r.payout > r.wager ? "win" : "push", detail: r.detail }); }
+	}, []);
+	const drawRocketScene = (m, elapsed, exploded) => {
+		const cv = canvasRef.current; if (!cv) return; const c = cv.getContext("2d"); if (!c) return;
+		const D = Math.min(window.devicePixelRatio || 1, 2), w = cv.clientWidth || 600, hh = cv.clientHeight || 270; if (cv.width !== Math.round(w * D) || cv.height !== Math.round(hh * D)) { cv.width = Math.round(w * D); cv.height = Math.round(hh * D); } c.setTransform(D, 0, 0, D, 0, 0); const t = performance.now() / 1000, u = hh / 270, flying = m > 1;
+		const ball = (x, y, r, hi, mid, lo) => { const g = c.createRadialGradient(x - r * .4, y - r * .4, r * .1, x, y, r); g.addColorStop(0, hi); g.addColorStop(.55, mid); g.addColorStop(1, lo); c.fillStyle = g; c.beginPath(); c.arc(x, y, Math.max(0, r), 0, 7); c.fill(); };
+		const sky = c.createLinearGradient(0, 0, 0, hh); sky.addColorStop(0, "#02040f"); sky.addColorStop(.6, "#14205c"); sky.addColorStop(1, "#5b2a86"); c.fillStyle = sky; c.fillRect(0, 0, w, hh);
+		for (let i = 0; i < 90; i++) { const d = 1 + i % 3, y = (i * 53 + t * d * (flying ? 90 : 6)) % hh; c.fillStyle = `rgba(255,255,255,${d / 3.5})`; c.fillRect((i * 97) % w, y, d * .8, d * (flying ? 5 : .8)); }
+		ball(w * .84, hh * .24, 30 * u, "#fde68a", "#f97316", "#431407");
+		c.strokeStyle = "#fcd34d99"; c.lineWidth = 3 * u; c.beginPath(); c.ellipse(w * .84, hh * .24, 50 * u, 11 * u, -.3, 0, 7); c.stroke();
+		const drop = flying ? Math.min(elapsed * 90, hh * .5) : 0, floor = hh * .8 + drop;
+		c.strokeStyle = "#38bdf866"; c.lineWidth = 1;
+		for (let i = -8; i <= 8; i++) { c.beginPath(); c.moveTo(w / 2 + i * 14 * u, floor); c.lineTo(w / 2 + i * 90 * u, floor + hh * .4); c.stroke(); }
+		for (let i = 0; i < 6; i++) { const y = floor + i * i * 3.4 * u; c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
+		const x = w / 2 + (flying ? Math.sin(t * 14) * 1.5 * u : 0), y = flying ? hh * .8 - 46 * u - Math.min(elapsed * 45, hh * .26) : hh * .8 - 46 * u + Math.sin(t * 2) * 2 * u;
+		if (exploded) {
+			ball(x, y, 62 * u, "#fff", "#fb923c", "rgba(220,38,38,0)");
+			for (let i = 0; i < 34; i++) { const g = i * 2.4, r = (30 + (i * 37) % 80) * u; ball(x + Math.cos(g) * r, y + Math.sin(g) * r, (3 + i % 5) * u, "#fef9c3", "#f59e0b", "#7f1d1d"); }
+		} else {
+			if (flying) {
+				for (let i = 0; i < 14; i++) { const k = (t * 1.6 + i / 14) % 1; ball(x + Math.sin(i * 7) * 26 * k * u, y + (40 + k * 110) * u, (5 + k * 15) * u, `rgba(255,255,255,${.5 * (1 - k)})`, `rgba(148,163,184,${.35 * (1 - k)})`, "rgba(100,116,139,0)"); }
+				const len = (46 + Math.sin(t * 40) * 9) * u, f = c.createLinearGradient(0, y + 34 * u, 0, y + 34 * u + len); f.addColorStop(0, "#fff"); f.addColorStop(.35, "#facc15"); f.addColorStop(1, "rgba(239,68,68,0)");
+				c.fillStyle = f; c.beginPath(); c.moveTo(x - 11 * u, y + 34 * u); c.quadraticCurveTo(x, y + 34 * u + len * 1.5, x + 11 * u, y + 34 * u); c.fill();
+			}
+			c.save(); c.translate(x, y); c.scale(u, u);
+			const fin = (sx, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(sx * 14, 8); c.quadraticCurveTo(sx * 36, 20, sx * 32, 44); c.lineTo(sx * 12, 30); c.fill(); };
+			fin(-1, "#ef4444"); fin(1, "#991b1b");
+			const metal = c.createLinearGradient(-18, 0, 18, 0); metal.addColorStop(0, "#64748b"); metal.addColorStop(.35, "#fff"); metal.addColorStop(1, "#475569");
+			const hull = () => { c.beginPath(); c.moveTo(0, -48); c.bezierCurveTo(24, -26, 21, 14, 13, 34); c.lineTo(-13, 34); c.bezierCurveTo(-21, 14, -24, -26, 0, -48); };
+			c.fillStyle = metal; hull(); c.fill(); c.save(); hull(); c.clip(); c.fillStyle = "#dc2626"; c.fillRect(-24, -50, 48, 22); c.fillRect(-24, 22, 48, 6); c.restore();
+			ball(0, -8, 9, "#fff", "#38bdf8", "#0c4a6e"); c.strokeStyle = "#fbbf24"; c.lineWidth = 2.5; c.beginPath(); c.arc(0, -8, 9, 0, 7); c.stroke(); c.restore();
+		}
+		c.textAlign = "left"; c.font = `800 ${30 * u}px sans-serif`; c.fillStyle = "#0008"; c.fillText(`${m.toFixed(2)}x`, 16, 40 * u + 3); c.fillStyle = exploded ? "#fb7185" : "#fff"; c.fillText(`${m.toFixed(2)}x`, 16, 40 * u);
+	};
+	React.useEffect(() => {
+		if (phase !== "idle") return;
+		let id = 0; const loop = () => { if (!runRef.current.active) drawRocketScene(1, 0, false); id = requestAnimationFrame(loop); };
+		loop(); return () => cancelAnimationFrame(id);
+	}, [phase]);
+	const eject = () => {
+		if (!runRef.current.active) return;
+		runRef.current.active = false;
+		if (rafRef.current) cancelAnimationFrame(rafRef.current);
+		const payout = rpCoins(runRef.current.wager * runRef.current.mult);
+		setPhase("ejected");
+		setMessage(`Safe Ejection in ${altitudeZone} at ${runRef.current.mult.toFixed(2)}x! +${payout.toLocaleString()} coins`);
+		onSettleRound({
+			wager: runRef.current.wager,
+			payout,
+			outcome: "win",
+			detail: `Ejected at ${runRef.current.mult.toFixed(2)}x (${mode})`
+		});
+	};
+	const launch = () => {
+		if (phase === "launching") return;
+		if (!onReserveWager(wager)) {
+			setMessage("Not enough virtual coins for this stake.");
+			return;
+		}
+		soundFX.click();
+		const rate = mode === "turbo" ? .36 : .21;
+		const limit = generateCrashPoint();
+		runRef.current = {
+			active: true,
+			start: performance.now(),
+			limit,
+			mult: 1,
+			wager,
+			rate
+		};
+		setPhase("launching");
+		setMult(1);
+		setAltitudeZone("Troposphere");
+		setMessage("Thrusters engaged! Eject before engine overload.");
+		const tick = (now) => {
+			if (!runRef.current.active) return;
+			const elapsed = (now - runRef.current.start) / 1e3;
+			const current = Math.round(Math.pow(Math.E, runRef.current.rate * elapsed) * 100) / 100;
+			runRef.current.mult = current;
+			setMult(current);
+			setAltitudeZone(current < 1.5 ? "Troposphere" : current < 2.5 ? "Stratosphere" : current < 5 ? "Low Orbit" : "Deep Space");
+			if (current >= runRef.current.limit) {
+				runRef.current.active = false;
+				drawRocketScene(runRef.current.limit, elapsed, true);
+				setMult(runRef.current.limit);
+				setPhase("exploded");
+				setMessage(`Rocket overloaded at ${runRef.current.limit.toFixed(2)}x`);
+				onSettleRound({
+					wager: runRef.current.wager,
+					payout: 0,
+					outcome: "loss",
+					detail: `Overload at ${runRef.current.limit.toFixed(2)}x`
+				});
+				return;
+			}
+			drawRocketScene(current, elapsed, false);
+			rafRef.current = requestAnimationFrame(tick);
+		};
+		rafRef.current = requestAnimationFrame(tick);
+	};
+	return jsxs("div", {
+		className: "space-y-4",
+		children: [
+			jsxs("div", {
+				className: "flex items-center justify-between gap-2",
+				children: [jsxs("div", {
+					className: "text-xs text-slate-400",
+					children: ["Altitude: ", jsx("span", {
+						className: "text-[#A9B8FF] font-semibold",
+						children: altitudeZone
+					})]
+				}), jsx("div", {
+					className: "flex gap-1 p-1 rounded-lg bg-[#11112E] border border-white/10",
+					children: ["standard", "turbo"].map((m) => jsxs("button", {
+						type: "button",
+						disabled: phase === "launching",
+						onClick: () => {
+							soundFX.click();
+							setMode(m);
+						},
+						className: `px-3 py-1 rounded-md text-xs font-semibold capitalize transition-colors ${mode === m ? "bg-[#5A48D8] text-white" : "text-slate-400 hover:text-white"}`,
+						children: [m, " Mode"]
+					}, m))
+				})]
+			}),
+			jsx("div", {
+				className: "rounded-2xl overflow-hidden border border-white/10",
+				children: jsx("canvas", {
+					ref: canvasRef,
+					width: 640,
+					height: 270,
+					className: "w-full h-[230px] sm:h-[270px] block"
+				})
+			}),
+			jsx("div", {
+				className: "text-center text-sm text-slate-200 font-medium",
+				children: message
+			}),
+			jsx(StakeControls, {
+				wager,
+				setWager,
+				min: game.minWager,
+				max: game.maxWager,
+				balance,
+				disabled: phase === "launching"
+			}),
+			phase === "launching" ? jsxs("button", {
+				type: "button",
+				onClick: eject,
+				className: "w-full py-3.5 rounded-xl bg-[#27C48F] hover:bg-[#0ea572] text-[#061325] font-display font-bold text-base tabular-nums",
+				children: [
+					"Eject Safely · ",
+					rpCoins(wager * mult).toLocaleString(),
+					" Coins"
+				]
+			}) : jsxs("button", {
+				type: "button",
+				onClick: launch,
+				className: "w-full py-3.5 rounded-xl bg-gradient-to-r from-[#5A48D8] to-[#A9B8FF] text-[#0A0A1C] font-display font-bold text-base flex items-center justify-center gap-2",
+				children: [jsx(Rocket, { className: "h-5 w-5" }), phase === "idle" ? "Ignite Launch" : "Launch Again"]
+			})
+		]
+	});
+};
+
+
+/* ==========================================================================
+   START / চালু করা
+   ========================================================================== */
+TS99Kit.start({ game, component: RocketRunGame });
+})();
+</script>

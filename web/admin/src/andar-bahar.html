@@ -1,0 +1,141 @@
+<!-- ts99-kit:1 game:andar-bahar -->
+<!--
+  TS99 গেমের কোড: Andar Bahar
+  ১) পুরোটা কপি করুন, বদলান (নিজে বা AI দিয়ে), আবার এই ঘরে পেস্ট করে "গেম বদলান" চাপুন।
+  ২) একদম প্রথম লাইনটা (ts99-kit) রাখতেই হবে। ওটা থাকলে React, শব্দ, কয়েন, বাজির ঘর নিজে থেকেই কাজ করে।
+
+  For an AI tool: this is one game as an HTML fragment. Return the complete fragment and keep the first line.
+  - It runs in a sandboxed iframe after a kit that provides window.TS99Kit (React 19, jsx, icons, soundFX, ...).
+    No import, no fetch, no outside scripts. Pictures: assets/img/... (already online) or data: URLs.
+  - Coins belong to the app. The component gets these props:
+      game, balance, soundEnabled, onToggleSound()
+      onReserveWager(bet) -> true/false      takes the bet at the start of a round (false: not enough coins)
+      onSettleRound({ wager, payout, outcome: "win" | "loss" | "push", detail })   ends that round, payout includes the bet
+      onCompleteInstantRound({ wager, payout, outcome, detail })                   both steps in one, for instant games
+      onRefundWager(bet)                     gives a bet back
+  - Smallest bet is 10, the largest is the player's balance.
+  - rtpx() gives the average return that the admin chose (Win rate page). Keep these calls, then the setting works here too.
+  - New styles: add a second <style> without attributes below the first ones; it wins over them.
+-->
+<style data-ts99="andar-bahar" data-before="ts99-kit">
+.ab{position:relative;width:100%;max-width:440px;margin:0 auto;aspect-ratio:756/1344;background-size:100% 100%;border-radius:18px;overflow:hidden;container-type:inline-size;color:#ffe9b0;font-weight:800;user-select:none}
+.ab button{cursor:pointer;font-weight:800;touch-action:manipulation}.ab button:disabled{opacity:.5;cursor:default}
+.ab>*{position:absolute}
+.ab-bal{left:32%;right:32%;top:4%;text-align:center;background:#150a1fd9;border:1px solid #d9ad55;border-radius:3cqw;padding:1cqw 0;line-height:1.2}.ab-bal small{display:block;font-size:2.4cqw;color:#c9a96a}.ab-bal b{font-size:4.6cqw}
+.ab-mini{top:4.4%;width:9cqw;height:9cqw;border-radius:50%;border:1px solid #d9ad55;background:radial-gradient(circle at 35% 30%,#4a2470,#170a26);color:#ffe9b0;font-size:4cqw}.ab-mini.left{left:5%}.ab-mini.right{right:5%}
+.ab .ab-rules{inset:8% 7% 2%;z-index:5;background:#120a18f7;border:1px solid #d9ad55;border-radius:4cqw;padding:5cqw;overflow:auto;font-weight:500}.ab-rules h3{font-size:5.5cqw;margin:0 0 3cqw}.ab-rules p{font-size:3.6cqw;margin:0 0 3cqw;line-height:1.5}
+.ab-bal{top:3%}.ab-mini{top:3.4%}
+.ab-joker{left:35%;width:30%;top:11%;height:21%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:1cqw;perspective:700px}.ab-joker small{font-size:2.8cqw;letter-spacing:.5cqw;text-shadow:0 1px 4px #000}
+.ab-card,.ab-back{width:12.5cqw;height:17cqw;flex:none;border-radius:2cqw;display:flex;flex-direction:column;align-items:center;justify-content:center;font-style:normal;line-height:1;box-shadow:0 1.5cqw 2.5cqw #000a;background:linear-gradient(160deg,#fff,#eee3cf);color:#171217}.ab-card.red{color:#c01f2f}.ab-card b{font-size:6cqw}.ab-card span{font-size:5.6cqw}
+.ab-joker .ab-card{animation:ab-flip .6s ease-out}
+.ab-back{background:repeating-linear-gradient(45deg,#7c1d2e 0 1.2cqw,#9b2a3d 1.2cqw 2.4cqw);border:.8cqw solid #e8bd62;color:#ffe29a;font-size:7cqw}
+.ab-pile{left:6%;right:6%;height:11.2%}.ab-pile.andar{top:33%}.ab-pile.bahar{top:44.8%}
+.ab-pile small{position:absolute;left:1cqw;top:.3cqw;font-size:2.6cqw;z-index:2;text-shadow:0 1px 3px #000}
+.ab-pile>div{height:100%;display:flex;align-items:center;justify-content:center;gap:1.4cqw}.ab-pile .ab-card{animation:ab-fly .3s ease-out both}
+.ab-pile.won{filter:drop-shadow(0 0 3cqw #ffd35a)}.ab-card.hit{box-shadow:0 0 2cqw 1cqw #ffd35a}
+.ab-msg{left:6%;right:6%;top:58%;text-align:center;font-size:5cqw;text-shadow:0 2px 6px #000;white-space:pre}.ab-msg.good{color:#8dffb4}
+.ab-hist{left:6%;right:6%;top:63.3%;height:4.6cqw;display:flex;justify-content:center;gap:1cqw}.ab-hist b{width:4.6cqw;height:4.6cqw;border-radius:50%;display:grid;place-items:center;font-size:2.6cqw;color:#fff}.ab-hist .andar{background:#c62b32}.ab-hist .bahar{background:#2463b5}
+.ab-spots{left:7%;right:7%;top:68%;display:grid;grid-template-columns:1fr 1fr;gap:3cqw}.ab-spots button{height:24cqw;border-radius:4cqw;border:.6cqw solid #e8bd62;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1cqw;box-shadow:0 1.6cqw 0 #0008,inset 0 1cqw 3cqw #ffffff30}.ab-spots button:active:not(:disabled){transform:translateY(1.2cqw)}.ab-spots b{font-size:6cqw}.ab-spots small{font-size:3.4cqw;color:#ffe9b0}
+.ab-spots .andar{background:linear-gradient(170deg,#d8383f,#6d0f1c)}.ab-spots .bahar{background:linear-gradient(170deg,#3579d0,#0f2d66)}.ab-spots .mine{opacity:1!important;outline:.8cqw solid #fff}.ab-spots .won{animation:ab-glow .5s ease-in-out infinite alternate}
+.ab-chips{left:7%;right:7%;top:83.5%;display:flex;justify-content:space-between}.ab-chips button{width:14cqw;height:14cqw;border-radius:50%;border:1.2cqw dashed #fff;color:#fff;font-size:3.6cqw;box-shadow:0 1.2cqw 0 #0007;transition:transform .15s}
+.ab-chips .c10{background:#2463b5}.ab-chips .c50{background:#d98612}.ab-chips .c100{background:#1d1d22}.ab-chips .c500{background:#7a3bb0}.ab-chips .c1000{background:#a8232f}.ab-chips .sel{transform:translateY(-1.5cqw) scale(1.1);box-shadow:0 0 4cqw 1cqw #ffd35a}
+.ab-tip{left:5%;right:5%;top:93.5%;text-align:center;font-size:3cqw;font-weight:500;color:#cfe8d8}
+@keyframes ab-fly{from{transform:translateY(-12cqw) rotate(20deg) scale(.6);opacity:0}}@keyframes ab-flip{from{transform:rotateY(90deg) scale(1.3)}}@keyframes ab-glow{to{box-shadow:0 0 5cqw 2cqw #ffd35a;filter:brightness(1.25)}}
+</style>
+<script>
+(function () {
+"use strict";
+if (!window.TS99Kit) { document.body.textContent = "অ্যাপ আপডেট করুন / Please update the app"; return; }
+const { React, jsx, jsxs, soundFX, usePending } = TS99Kit;
+
+/* ==========================================================================
+   SETTINGS / সেটিং: নাম, লেখা, শুরুর বাজি
+   ========================================================================== */
+const game = {
+	"id": "andar-bahar",
+	"name": "Andar Bahar",
+	"category": "cards",
+	"categoryLabel": "Cards",
+	"tagline": "Which side gets the Joker rank first",
+	"instructions": "Pick a chip, then tap Andar or Bahar.",
+	"rules": [
+		"Cards are dealt to Andar and Bahar in turn.",
+		"Andar pays 0.9:1, Bahar pays 1:1."
+	],
+	"accentFrom": "#065F46",
+	"accentTo": "#FBBF24",
+	"glowColor": "#FBBF24",
+	"defaultWager": 100,
+	"minWager": 10,
+	"maxWager": 1000000000
+};
+
+/* ==========================================================================
+   SHARED PARTS / অন্য গেমেও আছে এমন অংশের কপি (বদলালে শুধু এই গেম বদলাবে)
+   ========================================================================== */
+var RTP_OFF = { target: () => null, pick: (id, gen) => gen(), streak: (id, gen) => gen(), flag: () => 0, step: () => null, open: () => null, war: () => null, leave: (id, x) => x, boxOffer: () => .97, free: () => 0, text: (id, s) => s, note: () => null };
+
+var rtpx = () => window.TS99RTP || RTP_OFF, rtpOr = (id, x) => rtpx().target(id) ?? x;
+
+
+/* ==========================================================================
+   THIS GAME / এই গেমের নিজের কোড
+   ========================================================================== */
+var AB_BG="assets/img/097f2d53a771.webp";
+
+/* Andar Bahar: demo coins only */
+var AndarBahar = (() => {
+const RK = ["A","2","3","4","5","6","7","8","9","10","J","Q","K"], SU = ["♠","♥","♣","♦"];
+const rand = (n) => { const a = new Uint32Array(1), lim = 4294967296 - 4294967296 % n; do crypto.getRandomValues(a); while (a[0] >= lim); return a[0] % n; };
+const deck = () => { const d = []; for (let u = 0; u < 4; u++) for (let r = 0; r < 13; r++) d.push({ r, u }); for (let i = 51; i > 0; i--) { const j = rand(i + 1); [d[i], d[j]] = [d[j], d[i]]; } return d; };
+/* cards are dealt Andar, Bahar, Andar... until the joker's rank appears */
+const dealOut = (joker, rest) => { const n = rest.findIndex((c) => c.r === joker.r) + 1; return { cards: rest.slice(0, n), win: n % 2 ? "andar" : "bahar" }; };
+const payback = (side, bet, win) => side !== win ? 0 : Math.floor(bet * (side === "andar" ? 1.9 : 2));
+return function AndarBahar({ balance, onReserveWager, onSettleRound, soundEnabled, onToggleSound }) {
+	const R = React, h = R.createElement;
+	const [chip, setChip] = R.useState(100), ts99b8 = window.ts99Bet && window.ts99Bet(chip, setChip, 10, 1e9), [, draw] = R.useState(0), [rules, setRules] = R.useState(false);
+	const s = R.useRef({ busy: false, side: null, joker: null, cards: [], shown: 0, done: false, win: null, pay: 0, stake: 0, round: 0, hist: [], pend: null, tm: [] }).current;
+	const settleRef = R.useRef(onSettleRound); settleRef.current = onSettleRound;
+	const redraw = () => draw((v) => v + 1);
+	const settle = () => { if (s.pend) { settleRef.current(s.pend); s.pend = null; } };
+	usePending("andarbahar", () => s.pend && { game: "andar-bahar", paid: true, ...s.pend });
+	R.useEffect(() => () => { s.tm.forEach(clearTimeout); settle(); }, []);
+	const play = (side) => {
+		if (s.busy || !onReserveWager(chip)) return;
+		const { joker, cards, win } = rtpx().pick("andar-bahar", () => { const d = deck(); return { joker: d[0], ...dealOut(d[0], d.slice(1)) }; }, (r) => payback(side, 1000, r.win) / 1000, () => side === "andar" ? [[.515006, 1.9], [.484994, 0]] : [[.484994, 2], [.515006, 0]], side), pay = payback(side, chip, win);
+		s.pend = { wager: chip, payout: pay, outcome: pay ? "win" : "loss", detail: "Joker " + RK[joker.r] + SU[joker.u] + " · " + win };
+		Object.assign(s, { busy: true, side, joker, cards, shown: 0, done: false, win: null, stake: chip, round: s.round + 1 }); soundFX.click(); redraw();
+		const gap = Math.max(110, Math.min(420, 4200 / cards.length));
+		s.tm = cards.map((_, i) => setTimeout(() => { s.shown = i + 1; soundFX.tick(); redraw(); }, 800 + i * gap));
+		s.tm.push(setTimeout(() => { Object.assign(s, { busy: false, done: true, win, pay }); s.hist = [win, ...s.hist].slice(0, 14); settle(); redraw(); }, 1300 + cards.length * gap));
+	};
+	const face = (c, cls, key) => h("i", { key, className: "ab-card " + cls + (c.u % 2 ? " red" : "") }, h("b", null, RK[c.r]), h("span", null, SU[c.u]));
+	const pile = (name, odd) => { const list = s.cards.slice(0, s.shown).filter((_, i) => (i % 2 === 0) === odd), last = list.slice(-6);
+		return h("div", { className: "ab-pile " + name + (s.win === name ? " won" : "") },
+			h("small", null, name.toUpperCase() + (list.length ? " · " + list.length : "")),
+			h("div", null, last.map((c, i) => face(c, s.done && s.win === name && i === last.length - 1 ? "hit" : "", s.round + "-" + list.length + "-" + i)))); };
+	return h("div", { className: "ab", style: { backgroundImage: "url(" + AB_BG + ")" } },
+		h("div", { className: "ab-bal" }, h("small", null, "DEMO COINS"), h("b", null, balance.toLocaleString())),
+		h("button", { type: "button", className: "ab-mini left", "aria-label": "Rules", onClick: () => setRules(!rules) }, "?"),
+		h("button", { type: "button", className: "ab-mini right", "aria-label": "Sound", onClick: onToggleSound }, soundEnabled ? "🔊" : "🔇"),
+		h("div", { className: "ab-joker" }, h("small", null, "JOKER"), s.joker ? face(s.joker, "", "j" + s.round) : h("i", { className: "ab-back" }, "♛")),
+		pile("andar", true), pile("bahar", false),
+		h("div", { className: "ab-msg" + (s.done && s.pay ? " good" : ""), "aria-live": "polite" },
+			s.busy ? "Dealing…" : s.done ? s.win.toUpperCase() + " WINS!" + (s.pay ? "  +" + s.pay.toLocaleString() : "") : "Pick Andar or Bahar"),
+		h("div", { className: "ab-hist" }, s.hist.map((x, i) => h("b", { key: s.round - i, className: x }, x === "andar" ? "A" : "B"))),
+		h("div", { className: "ab-spots" }, [["andar", "0.9 : 1"], ["bahar", "1 : 1"]].map(([k, odds]) => h("button", { key: k, type: "button", className: k + (s.done && s.win === k ? " won" : "") + (s.side === k && (s.busy || s.done) ? " mine" : ""), "aria-label": "Bet " + k, disabled: s.busy || balance < chip, onClick: () => play(k) },
+			h("b", null, k.toUpperCase()), h("small", null, odds)))),
+		h("div", { className: "ab-chips" }, [10, 50, 100, 500, 1000].map((v) => h("button", { key: v, type: "button", className: "c" + v + (chip === v ? " sel" : ""), "aria-label": "Chip " + v, disabled: s.busy, onClick: () => { setChip(v); soundFX.click(); } }, v === 1000 ? "1K" : v))),
+		h("div", { className: "ab-tip" }, "Choose a chip, then tap a side to deal"),
+		rules ? h("div", { className: "ab-rules", onClick: () => setRules(false) }, h("h3", null, "Andar Bahar"),
+			["One deck. The first card is the Joker.", "Cards go to Andar and Bahar in turn, Andar first.", "The side that gets the Joker's rank wins.", "Andar pays 0.9:1. Bahar pays 1:1.", "Demo coins only. Tap to close."].map((x, i) => h("p", { key: i }, x))) : null);
+};
+})();
+
+
+/* ==========================================================================
+   START / চালু করা
+   ========================================================================== */
+TS99Kit.start({ game, component: AndarBahar });
+})();
+</script>

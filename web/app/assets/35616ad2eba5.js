@@ -12213,6 +12213,7 @@ var SoundManager = class {
 	}
 };
 var soundFX = new SoundManager();
+window.ts99SoundFX = soundFX;
 var rpPending = {};
 /* A game registers what its running round is worth right now */
 function usePending(id, fn) {
@@ -14830,13 +14831,13 @@ var GAME_CATEGORIES = [
 	}
 ];
 var GAMES = [
-	{ id: "lucky-spin-wheel", number: 55, name: "Lucky Wheel", category: "wheels", categoryLabel: "Wheels", tagline: "Spin the golden wheel up to 10x", instructions: "Set your bet and press SPIN.", rules: ['You get bet times the number under the pointer.', 'Segments: 0x, 0.5x, 1.5x, 2x, 3x and 10x.'], accentFrom: "#4C1D95", accentTo: "#F59E0B", glowColor: "#F59E0B", featured: true, popular: true, defaultWager: 100, minWager: 10, maxWager: 5000 },
-	{ id: "andar-bahar", number: 56, name: "Andar Bahar", category: "cards", categoryLabel: "Cards", tagline: "Which side gets the Joker rank first", instructions: "Pick a chip, then tap Andar or Bahar.", rules: ['Cards are dealt to Andar and Bahar in turn.', 'Andar pays 0.9:1, Bahar pays 1:1.'], accentFrom: "#065F46", accentTo: "#FBBF24", glowColor: "#FBBF24", featured: true, popular: true, defaultWager: 100, minWager: 10, maxWager: 5000 },
-	{ id: "dragon-tiger", number: 54, name: "Dragon Tiger", category: "cards", categoryLabel: "Cards", tagline: "One card each, the higher card wins", instructions: "Pick a chip, tap Dragon, Tiger or Tie, then press DEAL.", rules: ["A is lowest and K is highest.", "Dragon or Tiger pays 1:1, Tie 11:1, Suited Tie 50:1.", "On a tie, Dragon and Tiger bets get half back."], accentFrom: "#7F1D1D", accentTo: "#F59E0B", glowColor: "#F59E0B", featured: true, popular: true, defaultWager: 100, minWager: 10, maxWager: 5000 },
-	{ id: "western-slots", number: 54, name: "Western Slots", category: "slots", categoryLabel: "Slots", tagline: "9 paylines, Sheriff Wild and Dynamite free spins", instructions: "Set your virtual coins and press Spin.", rules: ["Match 3, 4 or 5 symbols from left to right on 9 paylines.", "3+ Dynamite gives 10 free spins with 3x wins."], accentFrom: "#78350F", accentTo: "#F59E0B", glowColor: "#F59E0B", featured: true, popular: true, defaultWager: 100, minWager: 10, maxWager: 5000 },
-	{ id: "burning-hot", number: 53, name: "Burning Hot", category: "slots", categoryLabel: "Slots", tagline: "5x3 volcanic reels with Flaming Wild 7", instructions: "Set your virtual coins and press Play.", rules: ["Match 3, 4 or 5 symbols from left to right on 5 paylines.", "Flaming 7 is wild and doubles the win."], accentFrom: "#7C2D12", accentTo: "#F97316", glowColor: "#F97316", featured: true, popular: true, defaultWager: 100, minWager: 10, maxWager: 5000 },
-	{ id: "crystal-cascade", number: 52, name: "Crystal", category: "slots", categoryLabel: "Slots", tagline: "7x7 crystal clusters with cascade multipliers", instructions: "Set your virtual coins and press Play. Connect 5 or more matching crystals.", rules: ["5+ identical crystals connected horizontally or vertically win.", "Cascades multiply wins 1x, 2x, 3x, then 5x."], accentFrom: "#4C1D95", accentTo: "#22D3EE", glowColor: "#22D3EE", featured: true, popular: true, defaultWager: 100, minWager: 10, maxWager: 5000 },
-	{ id: "dice-king", number: 51, name: "Dice King", category: "dice", categoryLabel: "Dice", tagline: "Predict Over 7, Equal 7 or Under 7", instructions: "Choose Over, Equal or Under 7, set your virtual coins and press ROLL.", rules: ["Over 7 pays x2.3, Equal 7 pays x5.8, Under 7 pays x2.3.", "A wrong prediction loses the stake."], accentFrom: "#7E22CE", accentTo: "#FBBF24", glowColor: "#FBBF24", featured: true, popular: true, defaultWager: 100, minWager: 10, maxWager: 5000 },
+	{ id: "lucky-spin-wheel", number: 55, name: "Lucky Wheel", category: "wheels", categoryLabel: "Wheels", tagline: "Spin the golden wheel up to 10x", instructions: "Set your bet and press SPIN.", rules: ['You get bet times the number under the pointer.', 'Segments: 0x, 0.5x, 1.5x, 2x, 3x and 10x.'], accentFrom: "#4C1D95", accentTo: "#F59E0B", glowColor: "#F59E0B", featured: true, popular: true, defaultWager: 100, minWager: 10, maxWager: 1e9 },
+	{ id: "andar-bahar", number: 56, name: "Andar Bahar", category: "cards", categoryLabel: "Cards", tagline: "Which side gets the Joker rank first", instructions: "Pick a chip, then tap Andar or Bahar.", rules: ['Cards are dealt to Andar and Bahar in turn.', 'Andar pays 0.9:1, Bahar pays 1:1.'], accentFrom: "#065F46", accentTo: "#FBBF24", glowColor: "#FBBF24", featured: true, popular: true, defaultWager: 100, minWager: 10, maxWager: 1e9 },
+	{ id: "dragon-tiger", number: 54, name: "Dragon Tiger", category: "cards", categoryLabel: "Cards", tagline: "One card each, the higher card wins", instructions: "Pick a chip, tap Dragon, Tiger or Tie, then press DEAL.", rules: ["A is lowest and K is highest.", "Dragon or Tiger pays 1:1, Tie 11:1, Suited Tie 50:1.", "On a tie, Dragon and Tiger bets get half back."], accentFrom: "#7F1D1D", accentTo: "#F59E0B", glowColor: "#F59E0B", featured: true, popular: true, defaultWager: 100, minWager: 10, maxWager: 1e9 },
+	{ id: "western-slots", number: 54, name: "Western Slots", category: "slots", categoryLabel: "Slots", tagline: "9 paylines, Sheriff Wild and Dynamite free spins", instructions: "Set your virtual coins and press Spin.", rules: ["Match 3, 4 or 5 symbols from left to right on 9 paylines.", "3+ Dynamite gives 10 free spins with 3x wins."], accentFrom: "#78350F", accentTo: "#F59E0B", glowColor: "#F59E0B", featured: true, popular: true, defaultWager: 100, minWager: 10, maxWager: 1e9 },
+	{ id: "burning-hot", number: 53, name: "Burning Hot", category: "slots", categoryLabel: "Slots", tagline: "5x3 volcanic reels with Flaming Wild 7", instructions: "Set your virtual coins and press Play.", rules: ["Match 3, 4 or 5 symbols from left to right on 5 paylines.", "Flaming 7 is wild and doubles the win."], accentFrom: "#7C2D12", accentTo: "#F97316", glowColor: "#F97316", featured: true, popular: true, defaultWager: 100, minWager: 10, maxWager: 1e9 },
+	{ id: "crystal-cascade", number: 52, name: "Crystal", category: "slots", categoryLabel: "Slots", tagline: "7x7 crystal clusters with cascade multipliers", instructions: "Set your virtual coins and press Play. Connect 5 or more matching crystals.", rules: ["5+ identical crystals connected horizontally or vertically win.", "Cascades multiply wins 1x, 2x, 3x, then 5x."], accentFrom: "#4C1D95", accentTo: "#22D3EE", glowColor: "#22D3EE", featured: true, popular: true, defaultWager: 100, minWager: 10, maxWager: 1e9 },
+	{ id: "dice-king", number: 51, name: "Dice King", category: "dice", categoryLabel: "Dice", tagline: "Predict Over 7, Equal 7 or Under 7", instructions: "Choose Over, Equal or Under 7, set your virtual coins and press ROLL.", rules: ["Over 7 pays x2.3, Equal 7 pays x5.8, Under 7 pays x2.3.", "A wrong prediction loses the stake."], accentFrom: "#7E22CE", accentTo: "#FBBF24", glowColor: "#FBBF24", featured: true, popular: true, defaultWager: 100, minWager: 10, maxWager: 1e9 },
 	{
 		id: "aviator",
 		number: 1,
@@ -14857,8 +14858,8 @@ var GAMES = [
 		featured: true,
 		popular: true,
 		defaultWager: 250,
-		minWager: 50,
-		maxWager: 5e3
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "rocket-run",
@@ -14879,8 +14880,8 @@ var GAMES = [
 		featured: true,
 		isNew: true,
 		defaultWager: 250,
-		minWager: 50,
-		maxWager: 5e3
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "balloon-pop",
@@ -14900,8 +14901,8 @@ var GAMES = [
 		glowColor: "#F6CB6E",
 		popular: true,
 		defaultWager: 200,
-		minWager: 50,
-		maxWager: 5e3
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "tower-climb",
@@ -14920,8 +14921,8 @@ var GAMES = [
 		accentTo: "#10B981",
 		glowColor: "#27C48F",
 		defaultWager: 250,
-		minWager: 50,
-		maxWager: 5e3
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "lucky-jet",
@@ -14941,8 +14942,8 @@ var GAMES = [
 		glowColor: "#A78BFA",
 		isNew: true,
 		defaultWager: 250,
-		minWager: 50,
-		maxWager: 5e3
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "classic-slots",
@@ -14963,8 +14964,8 @@ var GAMES = [
 		featured: true,
 		popular: true,
 		defaultWager: 200,
-		minWager: 50,
-		maxWager: 2500
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "fruit-slots",
@@ -14983,8 +14984,8 @@ var GAMES = [
 		accentTo: "#F59E0B",
 		glowColor: "#27C48F",
 		defaultWager: 200,
-		minWager: 50,
-		maxWager: 2500
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "mega-slots",
@@ -15005,8 +15006,8 @@ var GAMES = [
 		popular: true,
 		isNew: true,
 		defaultWager: 250,
-		minWager: 50,
-		maxWager: 2500
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "book-slots",
@@ -15025,8 +15026,8 @@ var GAMES = [
 		accentTo: "#FDE047",
 		glowColor: "#F6CB6E",
 		defaultWager: 200,
-		minWager: 50,
-		maxWager: 2500
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "treasure-slots",
@@ -15045,8 +15046,8 @@ var GAMES = [
 		accentTo: "#F59E0B",
 		glowColor: "#F59E0B",
 		defaultWager: 200,
-		minWager: 50,
-		maxWager: 2500
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "roulette",
@@ -15067,8 +15068,8 @@ var GAMES = [
 		featured: true,
 		popular: true,
 		defaultWager: 250,
-		minWager: 50,
-		maxWager: 5e3
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "lucky-wheel",
@@ -15088,8 +15089,8 @@ var GAMES = [
 		glowColor: "#F6CB6E",
 		popular: true,
 		defaultWager: 200,
-		minWager: 50,
-		maxWager: 5e3
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "color-wheel",
@@ -15108,8 +15109,8 @@ var GAMES = [
 		accentTo: "#10B981",
 		glowColor: "#A9B8FF",
 		defaultWager: 200,
-		minWager: 50,
-		maxWager: 5e3
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "prize-wheel",
@@ -15129,8 +15130,8 @@ var GAMES = [
 		glowColor: "#A78BFA",
 		isNew: true,
 		defaultWager: 250,
-		minWager: 50,
-		maxWager: 5e3
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "number-wheel",
@@ -15149,8 +15150,8 @@ var GAMES = [
 		accentTo: "#A9B8FF",
 		glowColor: "#A9B8FF",
 		defaultWager: 200,
-		minWager: 50,
-		maxWager: 5e3
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "blackjack",
@@ -15171,8 +15172,8 @@ var GAMES = [
 		featured: true,
 		popular: true,
 		defaultWager: 250,
-		minWager: 50,
-		maxWager: 5e3
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "poker",
@@ -15192,8 +15193,8 @@ var GAMES = [
 		glowColor: "#F6CB6E",
 		popular: true,
 		defaultWager: 250,
-		minWager: 50,
-		maxWager: 5e3
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "baccarat",
@@ -15212,8 +15213,8 @@ var GAMES = [
 		accentTo: "#A9B8FF",
 		glowColor: "#A9B8FF",
 		defaultWager: 250,
-		minWager: 50,
-		maxWager: 5e3
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "war-cards",
@@ -15232,8 +15233,8 @@ var GAMES = [
 		accentTo: "#DB9A34",
 		glowColor: "#DB9A34",
 		defaultWager: 200,
-		minWager: 50,
-		maxWager: 5e3
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "high-card",
@@ -15252,8 +15253,8 @@ var GAMES = [
 		accentTo: "#A78BFA",
 		glowColor: "#60A5FA",
 		defaultWager: 200,
-		minWager: 50,
-		maxWager: 5e3
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "dice-roll",
@@ -15273,8 +15274,8 @@ var GAMES = [
 		glowColor: "#A9B8FF",
 		popular: true,
 		defaultWager: 200,
-		minWager: 50,
-		maxWager: 5e3
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "hi-lo",
@@ -15293,8 +15294,8 @@ var GAMES = [
 		accentTo: "#F43F5E",
 		glowColor: "#DB9A34",
 		defaultWager: 200,
-		minWager: 50,
-		maxWager: 5e3
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "sic-bo",
@@ -15313,8 +15314,8 @@ var GAMES = [
 		accentTo: "#F6CB6E",
 		glowColor: "#F6CB6E",
 		defaultWager: 250,
-		minWager: 50,
-		maxWager: 5e3
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "lucky-dice",
@@ -15333,8 +15334,8 @@ var GAMES = [
 		accentTo: "#A9B8FF",
 		glowColor: "#27C48F",
 		defaultWager: 200,
-		minWager: 50,
-		maxWager: 5e3
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "double-dice",
@@ -15353,8 +15354,8 @@ var GAMES = [
 		accentTo: "#F97316",
 		glowColor: "#60A5FA",
 		defaultWager: 200,
-		minWager: 50,
-		maxWager: 5e3
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "plinko",
@@ -15375,8 +15376,8 @@ var GAMES = [
 		featured: true,
 		popular: true,
 		defaultWager: 150,
-		minWager: 50,
-		maxWager: 2500
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "pachinko",
@@ -15396,8 +15397,8 @@ var GAMES = [
 		glowColor: "#EC4899",
 		isNew: true,
 		defaultWager: 200,
-		minWager: 50,
-		maxWager: 2500
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "ball-drop",
@@ -15416,8 +15417,8 @@ var GAMES = [
 		accentTo: "#F6CB6E",
 		glowColor: "#F6CB6E",
 		defaultWager: 200,
-		minWager: 50,
-		maxWager: 2500
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "pinball",
@@ -15437,8 +15438,8 @@ var GAMES = [
 		glowColor: "#27C48F",
 		featured: true,
 		defaultWager: 200,
-		minWager: 50,
-		maxWager: 2500
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "marble-race",
@@ -15458,8 +15459,8 @@ var GAMES = [
 		glowColor: "#DB9A34",
 		isNew: true,
 		defaultWager: 200,
-		minWager: 50,
-		maxWager: 5e3
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "bingo",
@@ -15479,8 +15480,8 @@ var GAMES = [
 		glowColor: "#27C48F",
 		popular: true,
 		defaultWager: 200,
-		minWager: 50,
-		maxWager: 2500
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "keno",
@@ -15499,8 +15500,8 @@ var GAMES = [
 		accentTo: "#F6CB6E",
 		glowColor: "#F6CB6E",
 		defaultWager: 200,
-		minWager: 50,
-		maxWager: 2500
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "number-match",
@@ -15519,8 +15520,8 @@ var GAMES = [
 		accentTo: "#10B981",
 		glowColor: "#A9B8FF",
 		defaultWager: 150,
-		minWager: 50,
-		maxWager: 2500
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "lucky-7",
@@ -15539,8 +15540,8 @@ var GAMES = [
 		accentTo: "#F6CB6E",
 		glowColor: "#F6CB6E",
 		defaultWager: 200,
-		minWager: 50,
-		maxWager: 5e3
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "number-guess",
@@ -15559,8 +15560,8 @@ var GAMES = [
 		accentTo: "#A9B8FF",
 		glowColor: "#6366F1",
 		defaultWager: 200,
-		minWager: 50,
-		maxWager: 2500
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "mystery-box",
@@ -15580,8 +15581,8 @@ var GAMES = [
 		glowColor: "#F6CB6E",
 		popular: true,
 		defaultWager: 200,
-		minWager: 50,
-		maxWager: 2500
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "treasure-hunt",
@@ -15601,8 +15602,8 @@ var GAMES = [
 		glowColor: "#F59E0B",
 		featured: true,
 		defaultWager: 200,
-		minWager: 50,
-		maxWager: 2500
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "lucky-chest",
@@ -15621,8 +15622,8 @@ var GAMES = [
 		accentTo: "#DB9A34",
 		glowColor: "#DB9A34",
 		defaultWager: 250,
-		minWager: 50,
-		maxWager: 5e3
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "gem-match",
@@ -15642,8 +15643,8 @@ var GAMES = [
 		glowColor: "#EC4899",
 		isNew: true,
 		defaultWager: 200,
-		minWager: 50,
-		maxWager: 2500
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "golden-key",
@@ -15662,8 +15663,8 @@ var GAMES = [
 		accentTo: "#FDE047",
 		glowColor: "#F6CB6E",
 		defaultWager: 200,
-		minWager: 50,
-		maxWager: 5e3
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "fishing-arcade",
@@ -15684,8 +15685,8 @@ var GAMES = [
 		featured: true,
 		popular: true,
 		defaultWager: 250,
-		minWager: 50,
-		maxWager: 2500
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "reaction-test",
@@ -15704,8 +15705,8 @@ var GAMES = [
 		accentTo: "#38BDF8",
 		glowColor: "#27C48F",
 		defaultWager: 200,
-		minWager: 50,
-		maxWager: 2500
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "memory-match",
@@ -15724,8 +15725,8 @@ var GAMES = [
 		accentTo: "#EC4899",
 		glowColor: "#A78BFA",
 		defaultWager: 200,
-		minWager: 50,
-		maxWager: 2500
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "color-catch",
@@ -15745,8 +15746,8 @@ var GAMES = [
 		glowColor: "#A9B8FF",
 		isNew: true,
 		defaultWager: 200,
-		minWager: 50,
-		maxWager: 2500
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "speed-tap",
@@ -15765,8 +15766,8 @@ var GAMES = [
 		accentTo: "#FACC15",
 		glowColor: "#DB9A34",
 		defaultWager: 150,
-		minWager: 50,
-		maxWager: 2500
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "mine-puzzle",
@@ -15787,8 +15788,8 @@ var GAMES = [
 		featured: true,
 		popular: true,
 		defaultWager: 250,
-		minWager: 50,
-		maxWager: 5e3
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "safe-cracker",
@@ -15807,8 +15808,8 @@ var GAMES = [
 		accentTo: "#F6CB6E",
 		glowColor: "#27C48F",
 		defaultWager: 200,
-		minWager: 50,
-		maxWager: 2500
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "multiplier-challenge",
@@ -15828,8 +15829,8 @@ var GAMES = [
 		glowColor: "#DB9A34",
 		popular: true,
 		defaultWager: 250,
-		minWager: 50,
-		maxWager: 5e3
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "dragon-quest",
@@ -15850,8 +15851,8 @@ var GAMES = [
 		featured: true,
 		isNew: true,
 		defaultWager: 300,
-		minWager: 50,
-		maxWager: 5e3
+		minWager: 10,
+		maxWager: 1e9
 	},
 	{
 		id: "treasure-tower",
@@ -15871,18 +15872,20 @@ var GAMES = [
 		glowColor: "#F6CB6E",
 		isNew: true,
 		defaultWager: 250,
-		minWager: 50,
-		maxWager: 5e3
+		minWager: 10,
+		maxWager: 1e9
 	}
 ];
-GAMES.unshift(...[['royal-spin-777',55,'Royal Spin 777','slots','Slots','5 reels, 25 paylines, Wild and free spins',100],['crash-multiplier',56,'Crash Multiplier','crash','Crash & Arcade','Cash out before the rocket crashes',10]].map(([id,number,name,category,categoryLabel,tagline,w])=>({id,number,name,category,categoryLabel,tagline,instructions:tagline,rules:[tagline,'Demo coins only.'],accentFrom:'#7C3AED',accentTo:'#F6CB6E',glowColor:'#F6CB6E',featured:true,popular:true,isNew:true,defaultWager:100,minWager:w,maxWager:5000})));
-GAMES.push(...[['lucky-dice-100',57,'Lucky Dice 100','dice','Dice','Pick a target and roll 0 to 100'],['mega-plinko',58,'Mega Plinko','physics','Physics','Drop the ball through 8 to 16 rows'],['diamond-mines',59,'Diamond Mines','mystery','Mystery','Find diamonds and avoid the mines']].map(([id,number,name,category,categoryLabel,tagline])=>({id,number,name,category,categoryLabel,tagline,instructions:tagline,rules:[tagline,'Demo credits only.'],accentFrom:'#7C3AED',accentTo:'#F6CB6E',glowColor:'#F6CB6E',featured:true,popular:true,isNew:true,defaultWager:100,minWager:10,maxWager:5000})));
-GAMES.push({id:'teen-patti',number:60,name:'Teen Patti Royale',category:'cards',categoryLabel:'Cards',tagline:'3-card Teen Patti against two computer players',instructions:'Press Deal, then play blind or see your cards.',rules:['Trail > Pure Sequence > Sequence > Color > Pair > High Card.','Demo coins only.'],accentFrom:'#8E1C2E',accentTo:'#F6CB6E',glowColor:'#F6CB6E',featured:true,popular:true,isNew:true,defaultWager:200,minWager:200,maxWager:5000});
-GAMES.push({id:'crash-100x',number:61,name:'Crash Multiplier 100x',category:'crash',categoryLabel:'Crash & Arcade',tagline:'Two bets on one rocket, up to 100x and beyond',instructions:'Place your bet, launch the rocket and cash out before it crashes.',rules:['Multiplier grows from 1.00x upward.','Auto cash out, live history and dual bets.','Provably fair, RTP 97%. Demo coins only.'],accentFrom:'#8E1C2E',accentTo:'#F6CB6E',glowColor:'#F6CB6E',featured:true,popular:true,isNew:true,defaultWager:100,minWager:10,maxWager:5000});
+GAMES.unshift(...[['royal-spin-777',55,'Royal Spin 777','slots','Slots','5 reels, 25 paylines, Wild and free spins',100],['crash-multiplier',56,'Crash Multiplier','crash','Crash & Arcade','Cash out before the rocket crashes',10]].map(([id,number,name,category,categoryLabel,tagline,w])=>({id,number,name,category,categoryLabel,tagline,instructions:tagline,rules:[tagline,'Demo coins only.'],accentFrom:'#7C3AED',accentTo:'#F6CB6E',glowColor:'#F6CB6E',featured:true,popular:true,isNew:true,defaultWager:100,minWager:w,maxWager: 1e9})));
+GAMES.push(...[['lucky-dice-100',57,'Lucky Dice 100','dice','Dice','Pick a target and roll 0 to 100'],['mega-plinko',58,'Mega Plinko','physics','Physics','Drop the ball through 8 to 16 rows'],['diamond-mines',59,'Diamond Mines','mystery','Mystery','Find diamonds and avoid the mines']].map(([id,number,name,category,categoryLabel,tagline])=>({id,number,name,category,categoryLabel,tagline,instructions:tagline,rules:[tagline,'Demo credits only.'],accentFrom:'#7C3AED',accentTo:'#F6CB6E',glowColor:'#F6CB6E',featured:true,popular:true,isNew:true,defaultWager:100,minWager: 10,maxWager: 1e9})));
+GAMES.push({id:'teen-patti',number:60,name:'Teen Patti Royale',category:'cards',categoryLabel:'Cards',tagline:'3-card Teen Patti against two computer players',instructions:'Press Deal, then play blind or see your cards.',rules:['Trail > Pure Sequence > Sequence > Color > Pair > High Card.','Demo coins only.'],accentFrom:'#8E1C2E',accentTo:'#F6CB6E',glowColor:'#F6CB6E',featured:true,popular:true,isNew:true,defaultWager:200,minWager: 10,maxWager: 1e9});
+GAMES.push({id:'crash-100x',number:61,name:'Crash Multiplier 100x',category:'crash',categoryLabel:'Crash & Arcade',tagline:'Two bets on one rocket, up to 100x and beyond',instructions:'Place your bet, launch the rocket and cash out before it crashes.',rules:['Multiplier grows from 1.00x upward.','Auto cash out, live history and dual bets.','Provably fair, RTP 97%. Demo coins only.'],accentFrom:'#8E1C2E',accentTo:'#F6CB6E',glowColor:'#F6CB6E',featured:true,popular:true,isNew:true,defaultWager:100,minWager: 10,maxWager: 1e9});
 /* Royal pack: shared parts for the 50 games. Demo coins only. */
 var RPG = {};
 var RTP_OFF = { target: () => null, pick: (id, gen) => gen(), streak: (id, gen) => gen(), flag: () => 0, step: () => null, open: () => null, war: () => null, leave: (id, x) => x, boxOffer: () => .97, free: () => 0, text: (id, s) => s, note: () => null };
 var rtpx = () => window.TS99RTP || RTP_OFF, rtpOr = (id, x) => rtpx().target(id) ?? x;
+/* paid coins are always rounded down */
+var rpCoins = (x) => Math.floor(x + 1e-6);
 var rp = (() => {
 const h = (...a) => import_react.createElement(...a);
 const rand = (n) => { const a = new Uint32Array(1), lim = 4294967296 - 4294967296 % n; do crypto.getRandomValues(a); while (a[0] >= lim); return a[0] % n; };
@@ -15914,7 +15917,7 @@ function useGame(props, id, init) {
 		g.props.onSettleRound({ wager: w, payout, outcome: payout > w ? "win" : payout === w && w ? "push" : "loss", detail: msg }); g.redraw(); };
 	g.later = (fn, ms) => { const t = setTimeout(fn, ms); s.tm.push(t); return t; };
 	/* what the player gets if the page closes in mid round */
-	g.value = () => 0;
+	g.value = g.value || (() => 0);
 	usePending("rpk-" + id, () => s.live ? { game: id, wager: s.stake, payout: Math.floor(g.value()), detail: "Left the table", paid: true } : null);
 	R.useEffect(() => () => { s.tm.forEach(clearTimeout); if (s.live) g.end(g.value(), "Left the table"); }, []);
 	return g;
@@ -15922,7 +15925,7 @@ function useGame(props, id, init) {
 /* frame: balance, rules, message, board, controls, bet chips */
 function Frame(g, id, o, board, controls) {
 	const s = g.s, p = g.props;
-	if (!o.nobet && window.ts99Bet) window.ts99Bet(s.bet, (v) => { if (!s.live) { s.bet = v; g.redraw(); } }, 10, 5000);
+	if (!o.nobet && window.ts99Bet) window.ts99Bet(s.bet, (v) => { if (!s.live) { s.bet = v; g.redraw(); } }, 10, 1e9);
 	return h("div", { className: "rpk rpk-" + (o.theme || "purple") },
 		h("div", { className: "rpk-art", style: { backgroundImage: "url(" + CUSTOM_GAME_DP[id] + ")" } }),
 		h("div", { className: "rpk-top" },
@@ -15995,7 +15998,7 @@ const rankHand = (c) => { const v = c.map(hi).sort((a, b) => a - b), fl = c.ever
 	return k[0] === 2 && Object.keys(n).some((x) => n[x] === 2 && +x >= 11) ? 8 : -1; };
 add("video-poker", "Video Poker", "cards", function VideoPoker(props) {
 	const g = useGame(props, "video-poker", () => ({ hand: [], held: [], d: [] })), s = g.s;
-	g.value = () => s.stake;
+	g.value = () => { const r = rankHand(s.hand); return r < 0 ? 0 : s.stake * PT[r][1]; };
 	const deal = () => { if (!g.start()) return; s.fate = rtpx().flag("video-poker"); do { s.d = deck(); s.hand = s.d.splice(0, 5); } while (s.fate < 0 && rankHand(s.hand) >= 0); s.held = []; s.r = -1; s.msg = "Tap the cards to hold"; g.redraw(); };
 	const draw = () => { const kept = s.hand, all = [...s.d]; for (let k = 0; k < 2000; k++) { const d = k ? rp.shuffle(all) : [...all]; s.hand = kept.map((c, i) => s.held[i] ? c : d.pop()); s.r = rankHand(s.hand); if (!s.fate || (s.fate < 0) === (s.r < 0)) break; } g.end(s.r < 0 ? 0 : s.stake * PT[s.r][1], s.r < 0 ? "No win" : PT[s.r][0]); };
 	return Frame(g, "video-poker", { theme: "blue", hint: "Press DEAL" },
@@ -16017,7 +16020,7 @@ add("card-war", "Card War", "cards", function War(props) {
 
 add("red-dog", "Red Dog", "cards", function RedDog(props) {
 	const g = useGame(props, "red-dog", () => ({ a: null, b: null, c: null })), s = g.s;
-	g.value = () => s.stake;
+	g.value = () => s.wait ? s.stake * worth(hi(s.a), hi(s.b), hi(s.nx)) : s.stake;
 	const spread = () => Math.abs(hi(s.a) - hi(s.b)) - 1, mult = () => [0, 6, 5, 3][spread()] || 2;
 	const third = () => { s.c = s.nx; const lo = Math.min(hi(s.a), hi(s.b)), up = Math.max(hi(s.a), hi(s.b)), v = hi(s.c), win = v > lo && v < up; s.wait = false; g.end(win ? s.stake * mult() : 0, win ? "Inside the gap" : "Outside the gap"); };
 	const worth = (a, b, c) => { const lo = Math.min(a, b), up = Math.max(a, b), d = up - lo; return d === 0 ? c === a ? 12 : 1 : d === 1 ? 1 : c > lo && c < up ? [0, 6, 5, 3][d - 1] || 2 : 0; };
@@ -16078,7 +16081,8 @@ add("sic-bo-royal", "Sic Bo", "dice", function SicBo(props) {
 
 add("craps-table", "Craps", "dice", function Craps(props) {
 	const g = useGame(props, "craps-table", () => ({ d: [3, 4], point: 0 })), s = g.s;
-	g.value = () => s.stake;
+	/* leaving: the dice are rolled to the end */
+	g.value = () => { for (let p = s.point;;) { const t = d6() + d6(), e = p ? t === p ? 1 : t === 7 ? -1 : 0 : t === 7 || t === 11 ? 1 : t === 2 || t === 3 || t === 12 ? -1 : 0; if (s.fate && e === -s.fate) continue; if (e) return e > 0 ? s.stake * 2 : 0; p = p || t; } };
 	const roll = () => { if (s.rolling) return; if (!s.live) { if (!g.start()) return; s.point = 0; s.fate = rtpx().flag("craps-table"); }
 		s.rolling = true; s.msg = "Rolling…"; g.redraw();
 		g.later(() => { const ends = (t) => s.point ? t === s.point ? 1 : t === 7 ? -1 : 0 : t === 7 || t === 11 ? 1 : t === 2 || t === 3 || t === 12 ? -1 : 0; do s.d = [d6(), d6()]; while (s.fate && ends(sum(s.d)) === -s.fate); s.rolling = false; const t = sum(s.d);
@@ -16088,21 +16092,22 @@ add("craps-table", "Craps", "dice", function Craps(props) {
 		btn("ROLL", roll, { cls: "go", off: s.rolling }));
 }, "Pass line: win on 7 or 11, then chase the point", ["First roll: 7 or 11 wins, 2, 3 or 12 loses.", "Any other total is the point. Roll it before a 7.", "Wins pay 1:1."]);
 
-const PD = [["Five of a kind", 30], ["Four of a kind", 8], ["Straight", 5], ["Full house", 4], ["Three of a kind", 2], ["Two pair", 1.2]];
+const PD = [["Five of a kind", 6], ["Four of a kind", 1.5], ["Straight", 2], ["Full house", 1], ["Three of a kind", .25], ["Two pair", .1]];
 const pdRank = (d) => { const n = {}; d.forEach((v) => n[v] = (n[v] || 0) + 1); const k = Object.values(n).sort((a, b) => b - a), st = k.length === 5 && Math.max(...d) - Math.min(...d) === 4;
 	return k[0] === 5 ? 0 : k[0] === 4 ? 1 : st ? 2 : k[0] === 3 && k[1] === 2 ? 3 : k[0] === 3 ? 4 : k[0] === 2 && k[1] === 2 ? 5 : -1; };
 add("poker-dice", "Poker Dice", "dice", function PokerDice(props) {
 	const g = useGame(props, "poker-dice", () => ({ d: [1, 2, 3, 4, 6], held: [], left: 0 })), s = g.s;
-	const pay = () => { const r = pdRank(s.d); return r < 0 ? 0 : s.stake * PD[r][1]; };
+	const pay = () => { const r = pdRank(s.live && s.rolling ? s.next : s.d); return r < 0 ? 0 : s.stake * PD[r][1]; };
 	g.value = pay;
 	const finish = () => { const r = pdRank(s.d); g.end(pay(), r < 0 ? "No win" : PD[r][0]); };
 	const roll = () => { if (s.rolling) return; if (!s.live) { if (!g.start()) return; s.held = []; s.left = 3; s.fate = rtpx().flag("poker-dice"); }
-		s.rolling = true; g.redraw(); g.later(() => { const was = s.d; for (let k = 0; k < 2000; k++) { s.d = was.map((v, i) => s.held[i] ? v : d6()); if (!s.fate || (s.fate < 0 ? pdRank(s.d) < 0 : s.left > 1 || pdRank(s.d) >= 0)) break; } s.rolling = false; s.left--; if (!s.left) return finish(); s.msg = "Tap dice to hold · " + s.left + " rolls left"; g.redraw(); }, 700); };
+		for (let k = 0; k < 2000; k++) { s.next = s.d.map((v, i) => s.held[i] ? v : d6()); if (!s.fate || (s.fate < 0 ? pdRank(s.next) < 0 : s.left > 1 || pdRank(s.next) >= 0)) break; }
+		s.rolling = true; g.redraw(); g.later(() => { s.d = s.next; s.rolling = false; s.left--; if (!s.left) return finish(); s.msg = "Tap dice to hold · " + s.left + " rolls left"; g.redraw(); }, 700); };
 	return Frame(g, "poker-dice", { theme: "purple", hint: "Three rolls to make the best hand" },
 		[h("div", { key: 1, style: { fontSize: "3.4cqw", width: "100%" } }, PD.map(([n, m]) => h("div", { key: n, style: { display: "flex", justifyContent: "space-between", padding: ".5cqw 8cqw" } }, h("span", null, n), h("span", null, "x" + m)))),
 			h("div", { key: 2 }, h("div", { className: "rpk-row" }, s.d.map((v, i) => die(v, { key: i, cls: (s.rolling && !s.held[i] ? "roll " : "") + (s.held[i] ? "held" : ""), onClick: () => { if (s.live && !s.rolling) { s.held[i] = !s.held[i]; soundFX.click(); g.redraw(); } } }))))],
 		[btn(s.live ? "ROLL AGAIN" : "ROLL", roll, { key: 1, cls: "go", off: s.rolling }), s.live ? btn("Keep this", finish, { key: 2, off: s.rolling }) : null]);
-}, "Roll, hold and make a poker hand", ["Up to three rolls. Tap a die to hold it.", "Two pair or better wins."]);
+}, "Roll, hold and make a poker hand", ["Up to three rolls. Tap a die to hold it.", "Four of a kind or a straight wins. A full house returns the bet, three of a kind and two pair return a part."]);
 
 add("pig-dice", "Lucky Pig", "dice", function Pig(props) {
 	const g = useGame(props, "pig-dice", () => ({ d: 6, pts: 0 })), s = g.s;
@@ -16195,7 +16200,7 @@ add("chicken-road", "Chicken Road", "skill", function Chicken(props) {
 
 add("penalty-kick", "Penalty Kick", "skill", function Penalty(props) {
 	const g = useGame(props, "penalty-kick", () => ({ n: 0, mult: 1, shot: null, keep: [] })), s = g.s;
-	g.value = () => s.stake * s.mult;
+	g.value = () => s.stake * (!s.busy ? s.mult : s.keep.includes(s.shot) ? 0 : +(rtpOr("penalty-kick", 0.96) * Math.pow(5 / 3, s.n + 1)).toFixed(2));
 	const SPOT = [[14, 20], [14, 62], [50, 38], [86, 20], [86, 62]];
 	const start = () => { if (!g.start()) return; s.n = 0; s.mult = 1; s.shot = null; s.keep = []; s.msg = "Tap a target"; g.redraw(); };
 	const shoot = (i) => { if (!s.live || s.busy) return; const keep = shuffle(range(5)).slice(0, 2); s.shot = i; s.keep = keep; s.busy = true; soundFX.click(); g.redraw();
@@ -16211,7 +16216,7 @@ add("penalty-kick", "Penalty Kick", "skill", function Penalty(props) {
 
 add("cup-shuffle", "Cup Shuffle", "mystery", function Cups(props) {
 	const g = useGame(props, "cup-shuffle", () => ({ pos: [0, 1, 2], ball: 1, phase: "idle" })), s = g.s;
-	g.value = () => s.stake;
+	g.value = () => s.phase === "show" ? s.stake : s.stake * .5;
 	const start = () => { if (!g.start()) return; s.pos = [0, 1, 2]; s.ball = rand(3); s.phase = "show"; s.msg = "Watch the ball"; g.redraw();
 		g.later(() => { s.phase = "mix"; s.msg = "Follow it…"; g.redraw(); }, 900);
 		range(14).forEach((k) => g.later(() => { const a = rand(3), b = (a + 1 + rand(2)) % 3, t = s.pos[a]; s.pos[a] = s.pos[b]; s.pos[b] = t; soundFX.tick(); g.redraw(); }, 1300 + k * 240));
@@ -16228,7 +16233,8 @@ add("cup-shuffle", "Cup Shuffle", "mystery", function Cups(props) {
 add("deal-boxes", "Deal Boxes", "mystery", function Boxes(props) {
 	const VAL = [0, 0, .1, .2, .3, .5, .7, 1, 1, 1.5, 2, 4];
 	const g = useGame(props, "deal-boxes", () => ({ v: [], open: [], mine: null, offer: 0 })), s = g.s;
-	g.value = () => s.offer ? s.stake * s.offer : s.stake * rtpx().leave("deal-boxes", .9);
+	const fair = () => { const left = s.v.filter((_, j) => !s.open.includes(j)); return +(left.reduce((a, b) => a + b) / left.length * rtpx().boxOffer("deal-boxes", left, VAL)).toFixed(2); };
+	g.value = () => s.stake * (s.offer || fair());
 	const start = () => { if (!g.start()) return; s.v = shuffle(VAL); s.fate = rtpx().flag("deal-boxes"); s.open = []; s.mine = null; s.offer = 0; s.msg = "Choose your own box"; g.redraw(); };
 	const tap = (i) => { if (!s.live || s.offer || s.open.includes(i) || i === s.mine) return; soundFX.tick();
 		if (s.mine === null) { s.mine = i; s.msg = "Now open 3 boxes"; return g.redraw(); }
@@ -16255,9 +16261,9 @@ add("three-doors", "Three Doors", "mystery", function Doors(props) {
 
 add("coin-flip", "Coin Flip", "special", function Coin(props) {
 	const g = useGame(props, "coin-flip", () => ({ face: "👑", turn: 0, pot: 0 })), s = g.s;
-	g.value = () => s.pot || s.stake;
+	g.value = () => s.busy ? s.due : s.pot || s.stake;
 	const flip = (side) => { if (s.busy) return; if (!s.live) { if (!g.start()) return; s.pot = 0; }
-		const ok = rtpx().step("coin-flip", !s.pot, 1.95), out = ok === null ? rand(2) ? "👑" : "⚔" : ok ? side : side === "👑" ? "⚔" : "👑"; s.busy = true; s.face = out; s.turn += 5; soundFX.click(); g.redraw();
+		const ok = rtpx().step("coin-flip", !s.pot, 1.95), out = ok === null ? rand(2) ? "👑" : "⚔" : ok ? side : side === "👑" ? "⚔" : "👑"; s.due = out === side ? Math.floor((s.pot || s.stake) * 1.95) : 0; s.busy = true; s.face = out; s.turn += 5; soundFX.click(); g.redraw();
 		g.later(() => { s.busy = false; if (out !== side) { s.pot = 0; return g.end(0, "Lost the flip"); } s.pot = Math.floor((s.pot || s.stake) * 1.95); s.msg = "Correct! Pot " + s.pot.toLocaleString(); soundFX.tick(); g.redraw(); }, 1100); };
 	return Frame(g, "coin-flip", { theme: "gold", hint: "Crown or Swords?" },
 		h("div", { style: { width: "48cqw", height: "48cqw", borderRadius: "50%", display: "grid", placeItems: "center", fontSize: "24cqw", border: "2cqw solid #ffe29a", background: "radial-gradient(circle at 35% 25%,#fff4b4,#e8ad35 55%,#8c4e0d)", boxShadow: "0 4cqw 6cqw #000a", transition: "transform 1.05s cubic-bezier(.2,.7,.3,1)", transform: "rotateX(" + s.turn * 360 + "deg)" } }, s.face),
@@ -16393,11 +16399,11 @@ arcade("coin-catch", "Coin Catch", "physics", "gold", "Catch the falling coins",
 }));
 
 arcade("claw-machine", "Claw Machine", "skill", "purple", "Drop the claw and grab a prize", ["Tap to drop the claw over a prize. 4 tries."], [[1, .5], [2, 1], [3, 2], [5, 3], [7, 6]], () => ({
-	init: () => ({ cx: 40, dir: 1, y: 70, phase: "move", left: 4, got: null, p: ["🧸", "🐰", "💎", "🦄", "⌚"].map((i, k) => ({ i, x: 55 + k * 62, v: k === 2 ? 3 : k === 4 ? 2 : 1 })) }),
+	init: () => ({ cx: 30 + rand(301), dir: rand(2) ? 1 : -1, y: 70, phase: "move", left: 4, got: null, p: ["🧸", "🐰", "💎", "🦄", "⌚"].map((i, k) => ({ i, x: 55 + k * 62, v: k === 2 ? 3 : k === 4 ? 2 : 1 })) }),
 	draw(x, s, dt) { const w = s.w;
 		if (w.phase === "move") { w.cx += w.dir * 150 * dt; if (w.cx > 330) w.dir = -1; if (w.cx < 30) w.dir = 1; }
-		else if (w.phase === "down") { w.y += 260 * dt; if (w.y >= 350) { w.phase = "up"; const hit = w.p.findIndex((q) => Math.abs(q.x - w.cx) < 17); if (hit >= 0 && rand(100) < 80) w.got = w.p.splice(hit, 1)[0]; } }
-		else if (dt) { w.y -= 260 * dt; if (w.y <= 70) { w.y = 70; w.phase = "move"; if (w.got) { s.score += w.got.v; soundFX.tick(); w.p.push({ ...w.got, x: w.got.x }); w.got = null; } if (!--w.left) s.over(); } }
+		else if (w.phase === "down") { w.y += 260 * dt; if (w.y >= 350) { w.phase = "up"; w.tx = 30 + rand(301); w.dir = rand(2) ? 1 : -1; const hit = w.p.findIndex((q) => Math.abs(q.x - w.cx) < 9); if (hit >= 0 && rand(100) < 80) w.got = w.p.splice(hit, 1)[0]; } }
+		else if (dt) { w.y -= 260 * dt; w.cx += (w.tx - w.cx) * Math.min(1, dt * 5); if (w.y <= 70) { w.y = 70; w.phase = "move"; if (w.got) { s.score += w.got.v; soundFX.tick(); w.p.push({ ...w.got, x: w.got.x }); w.got = null; } if (!--w.left) s.over(); } }
 		x.strokeStyle = "#ccd"; x.lineWidth = 3; x.beginPath(); x.moveTo(w.cx, 30); x.lineTo(w.cx, w.y); x.stroke(); text(x, "🪝", w.cx, w.y + 12, 38); if (w.got) text(x, w.got.i, w.cx, w.y + 44, 40);
 		w.p.forEach((q) => { text(x, q.i, q.x, 380, 42); text(x, "+" + q.v, q.x, 415, 13, "#ffe08a"); }); text(x, "Tries " + w.left, 320, 18, 15); },
 	down(s) { if (s.w.phase === "move") { s.w.phase = "down"; soundFX.click(); } }
@@ -16426,7 +16432,7 @@ arcade("bowling-strike", "Bowling Strike", "physics", "blue", "Swipe to roll and
 			if (w.wait > 0 && dt) { w.wait -= dt; if (w.wait <= 0) { if (!--w.left) return s.over(); w.p = pins(); } }
 			if (w.ball) ball(x, w.ball.x, w.ball.y, 17, "#d8383f"); else if (w.wait <= 0 && s.live) ball(x, 180, 390, 17, "#d8383f"); text(x, "Balls " + w.left, 320, 18, 15); },
 		down(s, px, py) { s.w.from = [px, py]; },
-		up(s, px, py) { const w = s.w, f = w.from; w.from = null; if (!f || w.ball || w.wait > 0 || f[1] - py < 30) return; const dy = f[1] - py; w.ball = { x: 180, y: 390, vx: (px - f[0]) / dy * 420 + rand(30) - 15, vy: -420 }; soundFX.click(); } };
+		up(s, px, py) { const w = s.w, f = w.from; w.from = null; if (!f || w.ball || w.wait > 0 || f[1] - py < 30) return; const dy = f[1] - py; w.ball = { x: 180, y: 390, vx: (px - f[0]) / dy * 420 + rand(261) - 130, vy: -420 }; soundFX.click(); } };
 });
 
 arcade("mini-golf", "Mini Golf", "physics", "green", "Pull back, let go and sink the ball", ["Drag backwards from the ball and release. 6 shots in all."], [[1, .5], [2, 1], [3, 2], [4, 3], [5, 6]], () => {
@@ -16558,7 +16564,7 @@ const bot3 = (b) => { const free = range(9).filter((i) => !b[i]); if (rand(100) 
 	return free.includes(4) ? 4 : free[rand(free.length)]; };
 add("tic-tac-toe", "Tic Tac Toe", "skill", function TicTac(props) {
 	const g = useGame(props, "tic-tac-toe", () => ({ b: Array(9).fill("") })), s = g.s;
-	g.value = () => s.stake * .5;
+	g.value = () => s.b.some(Boolean) ? 0 : s.stake;
 	const done = () => { const w = win3(s.b); if (w) { g.end(w === "X" ? s.stake * 2.5 : 0, w === "X" ? "You win!" : "Bot wins"); return true; } if (s.b.every(Boolean)) { g.end(s.stake, "Draw"); return true; } return false; };
 	const start = () => { if (!g.start()) return; s.b = Array(9).fill(""); s.busy = false; s.msg = "Your move"; g.redraw(); };
 	const tap = (i) => { if (!s.live || s.busy || s.b[i]) return; soundFX.click(); s.b[i] = "X"; if (done()) return; s.busy = true; g.redraw(); g.later(() => { s.b[bot3(s.b)] = "O"; s.busy = false; soundFX.tick(); if (!done()) g.redraw(); }, 450); };
@@ -16574,7 +16580,7 @@ const bot4 = (b) => { const cols = range(7).filter((c) => drop(b, c) >= 0), wins
 	return list.includes(3) && rand(2) ? 3 : list[rand(list.length)]; };
 add("connect-four", "Connect Four", "skill", function Four(props) {
 	const g = useGame(props, "connect-four", () => ({ b: Array(42).fill(0) })), s = g.s;
-	g.value = () => s.stake * .5;
+	g.value = () => s.b.some(Boolean) ? 0 : s.stake;
 	const put = (c, p) => { const i = drop(s.b, c); s.b[i] = p; soundFX.tick(); if (win4(s.b, i)) { g.end(p === 1 ? s.stake * 2.5 : 0, p === 1 ? "You connected four!" : "Bot connected four"); return true; } if (s.b.every(Boolean)) { g.end(s.stake, "Draw"); return true; } return false; };
 	const start = () => { if (!g.start()) return; s.b = Array(42).fill(0); s.busy = false; s.msg = "Tap a column"; g.redraw(); };
 	const tap = (c) => { if (!s.live || s.busy || drop(s.b, c) < 0 || put(c, 1)) return; s.busy = true; g.redraw(); g.later(() => { s.busy = false; if (!put(bot4(s.b), 2)) g.redraw(); }, 500); };
@@ -16776,7 +16782,7 @@ const pays = (...k) => Object.fromEntries(k.map((s, i) => [s, Object.values(low)
 const art = (names) => Object.fromEntries(names.map((n) => [n, n]));
 const BIG = [[1, 56], [2, 24], [3, 10], [5, 6], [10, 3], [20, .8], [50, .2]];
 return [
- { id: "xm-nutcracker", name: "Nutcracker Nights", theme: "purple", cols: 5, rows: 3, lines: 25, wild: "nut_wild", wildMult: [[1, 80], [2, 20]], scatter: "nut_gift", freeSpins: 10, top: "nut_queen", k: 2.74,
+ { id: "xm-nutcracker", name: "Nutcracker Nights", theme: "purple", cols: 5, rows: 3, lines: 25, wild: "nut_wild", wildMult: [[1, 80], [2, 20]], scatter: "nut_gift", freeSpins: 10, top: "nut_queen", k: 2.35,
    bonus: { key: "nut_star", values: [[2, 40], [3, 30], [5, 18], [8, 8], [15, 4]] },
    pays: pays("nut_queen", "nut_cracker", "nut_crown", "nut_tree", "nut_horse", "nut_globe", "nut_drum", "nut_bear"),
    weights: W({ nut_queen: 5, nut_cracker: 6, nut_crown: 7, nut_tree: 9, nut_horse: 10, nut_globe: 11, nut_drum: 12, nut_bear: 13, nut_wild: 3, nut_gift: 3, nut_star: 3 }),
@@ -16922,7 +16928,7 @@ Object.entries(RPG).forEach(([id, d], i) => {
 		CUSTOM_GAME_DP[id] = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480"><defs><radialGradient id="g" cy=".4" r=".8"><stop offset="0" stop-color="hsl(${hue},75%,52%)"/><stop offset="1" stop-color="#140a22"/></radialGradient><linearGradient id="y" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3bd"/><stop offset="1" stop-color="#e79a1c"/></linearGradient></defs><rect width="640" height="480" fill="url(#g)"/>${rays}<ellipse cx="320" cy="292" rx="150" ry="22" fill="#000" opacity=".45"/><circle cx="320" cy="180" r="112" fill="#fff" opacity=".14" stroke="url(#y)" stroke-width="8"/><text x="320" y="228" font-size="138" text-anchor="middle">${icon}</text>${title}</svg>`);
 	}
 	const slot = d.category === "slots";
-	GAMES.push({ id, number: 57 + i, name: d.name, category: d.category, categoryLabel: { cards: "Cards", dice: "Dice", numbers: "Numbers", mystery: "Mystery", skill: "Skill", special: "Special", physics: "Physics", slots: "Slots" }[d.category], tagline: d.tagline, instructions: d.rules[0], rules: d.rules, accentFrom: "#4C1D95", accentTo: "#F59E0B", glowColor: "#F59E0B", featured: false, popular: false, defaultWager: 100, minWager: 10, maxWager: 5000 });
+	GAMES.push({ id, number: 57 + i, name: d.name, category: d.category, categoryLabel: { cards: "Cards", dice: "Dice", numbers: "Numbers", mystery: "Mystery", skill: "Skill", special: "Special", physics: "Physics", slots: "Slots" }[d.category], tagline: d.tagline, instructions: d.rules[0], rules: d.rules, accentFrom: "#4C1D95", accentTo: "#F59E0B", glowColor: "#F59E0B", featured: false, popular: false, defaultWager: 100, minWager: 10, maxWager: 1e9 });
 });
 GAMES = GAMES.filter((g) => ['lucky-spin-wheel', 'andar-bahar', 'dragon-tiger', 'crash-100x', 'teen-patti', 'aviator', 'rocket-run', 'balloon-pop', 'classic-slots', 'roulette', 'blackjack', 'dice-king', 'crystal-cascade', 'burning-hot', 'western-slots', 'royal-spin-777', 'crash-multiplier','lucky-dice-100','mega-plinko','diamond-mines'].includes(g.id) || RPG[g.id]);
 GAME_CATEGORIES = GAME_CATEGORIES.filter((c) => GAMES.some((g) => g.category === c.id));
@@ -17834,7 +17840,7 @@ function bjTotal(hand) {
 	return total;
 }
 var BlackjackGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b1 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b1 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [activeStake, setActiveStake] = import_react.useState(game.defaultWager);
 	const [deck, setDeck] = import_react.useState([]);
 	const [player, setPlayer] = import_react.useState([]);
@@ -18094,7 +18100,7 @@ function evaluatePoker(hand) {
 	};
 }
 var PokerGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b2 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b2 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [deck, setDeck] = import_react.useState([]);
 	const [hand, setHand] = import_react.useState([]);
 	const [held, setHeld] = import_react.useState([
@@ -18210,7 +18216,7 @@ function bacVal(c) {
 }
 var bacScore = (cards) => cards.reduce((acc, c) => acc + bacVal(c), 0) % 10;
 var BaccaratGame = ({ game, balance, onCompleteInstantRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b3 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b3 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [side, setSide] = import_react.useState("player");
 	const [pCards, setPCards] = import_react.useState([]);
 	const [bCards, setBCards] = import_react.useState([]);
@@ -18346,7 +18352,7 @@ var BaccaratGame = ({ game, balance, onCompleteInstantRound }) => {
 	});
 };
 var WarCardsGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b4 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b4 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [pCard, setPCard] = import_react.useState(null);
 	const [dCard, setDCard] = import_react.useState(null);
 	const [warTie, setWarTie] = import_react.useState(false);
@@ -18495,7 +18501,7 @@ var WarCardsGame = ({ game, balance, onReserveWager, onSettleRound }) => {
 	});
 };
 var HighCardGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b5 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b5 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [active, setActive] = import_react.useState(false);
 	const [current, setCurrent] = import_react.useState(null);
 	const [historyCards, setHistoryCards] = import_react.useState([]);
@@ -18650,6 +18656,8 @@ var HighCardGame = ({ game, balance, onReserveWager, onSettleRound }) => {
 };
 CUSTOM_GAME_DP["teen-patti"]="assets/img/7dfef6d673df.webp";
 var TP_LOGO=CUSTOM_GAME_DP["teen-patti"];
+/* a winner takes from each player at most what he put in himself; the table keeps 13% */
+var tpWin=(g)=>Math.floor(g.p.reduce((t,p)=>t+Math.min(p.sum+(g.boot||200),g.paid),0)*.87);
 var TP_LV=[200,400,800,1600,2500];
 var tpScore=(c)=>{const r=c.map(x=>x.r).sort((a,b)=>b-a),fl=c.every(x=>x.s===c[0].s),low=r.join()==="14,3,2",sq=low||(r[0]-r[1]===1&&r[1]-r[2]===1),sv=low?[13.5,0,0]:r;
 let k,v=r;if(r[0]===r[2])k=6;else if(sq){k=fl?5:4;v=sv}else if(fl)k=3;else if(r[0]===r[1]||r[1]===r[2]){k=2;v=[r[1],r[0]===r[1]?r[2]:r[0]]}else k=1;
@@ -18657,28 +18665,28 @@ return v.reduce((t,x,i)=>t+x*Math.pow(20,2-i),k*10000)};
 var TP_NAME=["","High Card","Pair","Color","Sequence","Pure Sequence","Trail / Trio"];
 function TeenPatti({balance,onReserveWager,onSettleRound}){
 const h=import_react.createElement,G=import_react.useRef(null),bal=import_react.useRef(balance),done=import_react.useRef(onSettleRound);bal.current=balance;done.current=onSettleRound;
-const [,setN]=import_react.useState(0),[lv,setLv]=import_react.useState(0),[info,setInfo]=import_react.useState(false),g=G.current,draw=()=>setN(n=>n+1);
-const live=()=>g.p.filter(p=>!p.out),cost=(p,l)=>TP_LV[l]*(p.seen?2:1),name=p=>TP_NAME[Math.floor(tpScore(p.c)/10000)];
-const pay=(p,a)=>{p.bet=a;g.pot+=a;if(p===g.p[0]){g.paid+=a;bal.current-=a}};
-const end=(w,why)=>{g.over=true;g.win=w;const me=w===g.p[0];g.msg=(me?"You win +"+g.pot.toLocaleString():w.n+" wins")+" • "+why;done.current({wager:g.paid,payout:me?g.pot:0,outcome:me?"win":"loss",detail:"Teen Patti: "+why})};
+const [,setN]=import_react.useState(0),[lv,setLv]=import_react.useState(0),[info,setInfo]=import_react.useState(false),[boot,setBoot]=import_react.useState(200),g=G.current,draw=()=>setN(n=>n+1);
+const live=()=>g.p.filter(p=>!p.out),cost=(p,l)=>Math.round(TP_LV[l]*(g.boot||200)/200)*(p.seen?2:1),name=p=>TP_NAME[Math.floor(tpScore(p.c)/10000)];
+const pay=(p,a)=>{p.bet=a;p.sum+=a;g.pot+=a;if(p===g.p[0]){g.paid+=a;bal.current-=a}};
+const end=(w,why)=>{g.over=true;g.win=w;const me=w===g.p[0];g.msg=(me?"You win +"+tpWin(g).toLocaleString():w.n+" wins")+" • "+why;done.current({wager:g.paid,payout:me?tpWin(g):0,outcome:me?"win":"loss",detail:"Teen Patti: "+why})};
 /* tie: the player who asked for the show loses */
 const show=(asker)=>{g.reveal=true;const w=live().sort((a,b)=>tpScore(b.c)-tpScore(a.c)||(a===asker)-(b===asker))[0];end(w,name(w))};
-const next=()=>{if(g.over)return;if(live().length===1)return end(live()[0],"others packed");if(g.pot>=30000)return show();do{g.turn=(g.turn+1)%3}while(g.p[g.turn].out)};
+const next=()=>{if(g.over)return;if(live().length===1)return end(live()[0],"others packed");if(g.pot>=(g.boot||200)*150)return show();do{g.turn=(g.turn+1)%3}while(g.p[g.turn].out)};
 const bot=()=>{const p=g.p[g.turn];p.turns++;if(!p.seen&&p.turns>1&&Math.random()<.5)p.seen=true;const s=tpScore(p.c);
 if(!(g.hero&&p===g.p[g.hero])&&p.seen&&s<22000&&p.turns>1&&Math.random()<(s<12800?.6:.25)){p.out=true;g.msg=p.n+" packed";return next()}
-if(live().length===2&&p.turns>3&&(s>=20000||Math.random()<.35)){pay(p,cost(p,g.lv));return show(p)}
+if(live().length===2&&p.turns>2){pay(p,cost(p,g.lv));return show(p)}
 if(s>=30000&&p.seen&&g.lv<4&&Math.random()<.5)g.lv++;pay(p,cost(p,g.lv));g.msg=p.n+" bet "+p.bet;next()};
 import_react.useEffect(()=>{if(g&&!g.over&&g.turn!==0){const t=setTimeout(()=>{bot();draw()},900);return()=>clearTimeout(t)}});
 usePending("teenpatti",()=>g&&!g.over?{game:"teen-patti",wager:g.paid,payout:0,detail:"Teen Patti: left table",paid:true}:null);
 /* leaving mid-hand counts as pack */
 import_react.useEffect(()=>()=>{const x=G.current;if(x&&!x.over){x.over=true;done.current({wager:x.paid,payout:0,outcome:"loss",detail:"Teen Patti: left table"})}},[]);
-const deal=()=>{if(!onReserveWager(200))return;bal.current-=200;const d=[];for(let s=0;s<4;s++)for(let r=2;r<15;r++)d.push({r,s});for(let i=51;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}
+const deal=()=>{if(!onReserveWager(boot))return;bal.current-=boot;const d=[];for(let s=0;s<4;s++)for(let r=2;r<15;r++)d.push({r,s});for(let i=51;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}
 const sc=i=>tpScore(d.slice(i*3,i*3+3));let hero=0;if(rtpx().flag("teen-patti")<0){while(Math.max(sc(1),sc(2))<=sc(0)){for(let i=51;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}}hero=sc(1)>=sc(2)?1:2}
-G.current={hero,p:["You","User_01","User_02"].map((n,i)=>({n,c:d.slice(i*3,i*3+3),seen:false,out:false,turns:0,bet:200})),pot:600,paid:200,lv:0,turn:0,over:false,msg:"Boot 200 • your turn"};setLv(0);draw()};
-const me=g&&g.p[0],mine=g&&!g.over&&g.turn===0,use=g?Math.min(Math.max(lv,g.lv),g.lv+1,4):0,two=g&&live().length===2;
+G.current={hero,p:["You","User_01","User_02"].map((n,i)=>({n,c:d.slice(i*3,i*3+3),seen:false,out:false,turns:0,sum:0,bet:boot})),boot,pot:3*boot,paid:boot,lv:0,turn:0,over:false,msg:"Boot "+boot+" • your turn"};setLv(0);draw()};
+if(window.ts99Bet&&(!g||g.over))window.ts99Bet(boot,setBoot,10,1e9);const me=g&&g.p[0],mine=g&&!g.over&&g.turn===0,use=g?me.seen?g.lv:Math.min(Math.max(lv,g.lv),g.lv+1,4):0,two=g&&live().length===2;
 const prev=g&&[2,1].map(i=>g.p[i]).find(p=>!p.out),side=mine&&!two&&me.seen&&prev&&prev.seen;
 const spend=a=>{if(!onReserveWager(a))return false;pay(me,a);return true};
-const chaal=()=>{const a=cost(me,use);if(!spend(a))return;g.lv=use;g.msg="You bet "+a;next();draw()};
+const chaal=()=>{const a=cost(me,use);if(!spend(a))return;g.lv=use;me.turns++;g.msg="You bet "+a;next();draw()};
 const act=(isSide)=>{if(!spend(cost(me,g.lv)))return;if(isSide){const lose=tpScore(me.c)>tpScore(prev.c)?prev:me;lose.out=true;g.msg="Side show: "+lose.n+" packed";next()}else show(me);draw()};
 const card=(c,open,i)=>h("div",{key:i,className:"tpc"+(open?"":" back"),style:open&&(c.s===1||c.s===2)?{color:"#c81e2b"}:null},open?[({11:"J",12:"Q",13:"K",14:"A"})[c.r]||c.r,h("b",{key:"s"},"♠♥♦♣"[c.s])]:null);
 const seat=(i,cls)=>{const p=g&&g.p[i];return h("div",{className:"tps "+cls+(p&&p.out?" out":"")+(g&&!g.over&&g.turn===i?" on":"")},h("i",null,i===1?"👨":"🧔"),h("span",null,"User_0"+i),p&&h("small",null,p.out?"PACKED":(p.seen?"SEEN":"BLIND")+" • Bet "+p.bet),p&&h("div",{className:"tpm"},p.c.map((c,k)=>card(c,g.reveal&&!p.out,k))))};
@@ -18686,15 +18694,15 @@ const B=(t,c,on,dis)=>h("button",{type:"button",className:c,onClick:on,disabled:
 return h("div",{className:"tp"},
 h("div",{className:"tph"},h("b",null,"🪙 "+balance.toLocaleString()),h("span",null,"TEEN PATTI ROYALE"),B("?","q",()=>setInfo(!info))),
 h("div",{className:"tpp"},"POT: "+(g?g.pot.toLocaleString():0)),
-info&&h("div",{className:"tpr"},["Ranking (high → low): Trail (A-A-A) > Pure Sequence (A-K-Q ♥) > Sequence > Color (K-8-3 ♥) > Pair > High Card.","A-K-Q is the top sequence, then A-2-3.","Boot 200. Blind players bet half of seen players.","Side show: with 3 players, both seen. Lower hand packs; a tie packs the asker.","Show: when 2 players remain. Pot limit 30,000 forces a show.","Demo coins only."].map(t=>h("p",{key:t},t))),
+info&&h("div",{className:"tpr"},["Ranking (high → low): Trail (A-A-A) > Pure Sequence (A-K-Q ♥) > Sequence > Color (K-8-3 ♥) > Pair > High Card.","A-K-Q is the top sequence, then A-2-3.","You choose the boot. Blind players bet half of seen players.","You can see your cards from your third turn. After seeing them you can call, not raise.","You win from each player at most what you put in yourself, minus a 13% table fee.","Side show: with 3 players, both seen. Lower hand packs; a tie packs the asker.","Show: when 2 players remain. A pot of 150 boots forces a show.","Demo coins only."].map(t=>h("p",{key:t},t))),
 h("div",{className:"tpt"},seat(1,"a"),seat(2,"b"),h("div",{className:"tps d"},h("i",null,"👩"),h("span",null,"Dealer")),
 h("div",{className:"tpmsg"+(g&&g.over?" big":"")},g?g.msg:h("img",{src:TP_LOGO,alt:"Teen Patti Royale"})),
 g&&h("div",{className:"tph3"},me.c.map((c,k)=>card(c,me.seen||g.over,k))),
 g&&h("div",{className:"tpme"},me.out?"PACKED":me.seen||g.over?name(me)+(me.seen?" (SEEN)":""):"BLIND")),
-!g||g.over?B(balance<200?"Not enough coins":g?"NEW ROUND • Boot 200":"DEAL • Boot 200","deal",deal,balance<200):h(import_react.Fragment,null,
-!me.seen&&!me.out&&B("👁 SEE CARDS","deal",()=>{me.seen=true;draw()}),
+!g||g.over?B(balance<boot?"Not enough coins":g?"NEW ROUND • Boot "+boot:"DEAL • Boot "+boot,"deal",deal,balance<boot):h(import_react.Fragment,null,
+!me.seen&&!me.out&&B(me.turns<2?"👁 SEE CARDS • after 2 bets":"👁 SEE CARDS","deal",()=>{me.seen=true;draw()},me.turns<2),
 h("div",{className:"tpa"},B("PACK","r",()=>{me.out=true;g.msg="You packed";next();draw()},!mine),B("SIDE SHOW","bl",()=>act(true),!side||balance<cost(me,g.lv)),B("SHOW","y",()=>act(false),!mine||!two||balance<cost(me,g.lv)),B("CHAAL "+cost(me,use),"o",chaal,!mine||balance<cost(me,use))),
-h("div",{className:"tpl"},TP_LV.map((v,i)=>B((v*(me.seen?2:1)).toLocaleString(),i===use?"sel":"",()=>setLv(i),!mine||i<g.lv||i>g.lv+1))),
+h("div",{className:"tpl"},TP_LV.map((v,i)=>B((v*(me.seen?2:1)).toLocaleString(),i===use?"sel":"",()=>setLv(i),!mine||i<g.lv||i>g.lv+(me.seen?0:1)))),
 mine&&balance<cost(me,g.lv)&&B("Coins low — free showdown","deal",()=>{show(me);draw()})));
 }
 var DT_BG="assets/img/3f81379d941d.webp";
@@ -18713,7 +18721,7 @@ const payback = (b, d, t) => { const w = result(d, t), st = w === "tie" && d.u =
 const total = (b) => Object.values(b).reduce((a, v) => a + v, 0);
 return function DragonTiger({ balance, onReserveWager, onSettleRound, soundEnabled, onToggleSound }) {
 	const R = import_react, h = R.createElement;
-	const [, draw] = R.useState(0), [chip, setChip] = R.useState(100), ts99b6 = window.ts99Bet && window.ts99Bet(chip, setChip, 10, 5000), [rules, setRules] = R.useState(false);
+	const [, draw] = R.useState(0), [chip, setChip] = R.useState(100), ts99b6 = window.ts99Bet && window.ts99Bet(chip, setChip, 10, 1e9), [rules, setRules] = R.useState(false);
 	const s = R.useRef({ deck: [], bets: {}, last: {}, phase: "bet", d: null, t: null, hist: [], win: 0, round: 0, pend: null, tm: [] }).current;
 	const settleRef = R.useRef(onSettleRound); settleRef.current = onSettleRound;
 	const redraw = () => draw((v) => v + 1);
@@ -18777,7 +18785,7 @@ const step = 360 / SEG.length;
 const pt = (r, d) => (r * Math.sin(d * Math.PI / 180)).toFixed(2) + " " + (-r * Math.cos(d * Math.PI / 180)).toFixed(2);
 return function RoyalWheel({ balance, onReserveWager, onSettleRound, soundEnabled, onToggleSound }) {
 	const R = import_react, h = R.createElement;
-	const [bet, setBet] = R.useState(100), ts99b7 = window.ts99Bet && window.ts99Bet(bet, setBet, 10, 5000), [, draw] = R.useState(0), [rules, setRules] = R.useState(false);
+	const [bet, setBet] = R.useState(100), ts99b7 = window.ts99Bet && window.ts99Bet(bet, setBet, 10, 1e9), [, draw] = R.useState(0), [rules, setRules] = R.useState(false);
 	const s = R.useRef({ rot: 0, busy: false, res: null, hist: [], pend: null, tm: [] }).current;
 	const settleRef = R.useRef(onSettleRound); settleRef.current = onSettleRound;
 	const redraw = () => draw((v) => v + 1);
@@ -18793,7 +18801,7 @@ return function RoyalWheel({ balance, onReserveWager, onSettleRound, soundEnable
 		s.tm = []; for (let t = 100, gap = 80; t < 4300; t += gap, gap *= 1.09) s.tm.push(setTimeout(() => soundFX.tick(), t));
 		s.tm.push(setTimeout(() => { s.busy = false; s.res = { x, pay }; s.hist = [x, ...s.hist].slice(0, 10); settle(); redraw(); }, 4600));
 	};
-	const set = (v) => setBet(Math.max(10, Math.min(5000, Math.floor(v))));
+	const set = (v) => setBet(Math.max(10, Math.floor(v)));
 	return h("div", { className: "lw", style: { backgroundImage: "url(" + LW_BG + ")" } },
 		h("div", { className: "lw-bal" }, h("small", null, "DEMO COINS"), h("b", null, balance.toLocaleString())),
 		h("button", { type: "button", className: "lw-mini left", "aria-label": "Rules", onClick: () => setRules(!rules) }, "?"),
@@ -18833,7 +18841,7 @@ const dealOut = (joker, rest) => { const n = rest.findIndex((c) => c.r === joker
 const payback = (side, bet, win) => side !== win ? 0 : Math.floor(bet * (side === "andar" ? 1.9 : 2));
 return function AndarBahar({ balance, onReserveWager, onSettleRound, soundEnabled, onToggleSound }) {
 	const R = import_react, h = R.createElement;
-	const [chip, setChip] = R.useState(100), ts99b8 = window.ts99Bet && window.ts99Bet(chip, setChip, 10, 5000), [, draw] = R.useState(0), [rules, setRules] = R.useState(false);
+	const [chip, setChip] = R.useState(100), ts99b8 = window.ts99Bet && window.ts99Bet(chip, setChip, 10, 1e9), [, draw] = R.useState(0), [rules, setRules] = R.useState(false);
 	const s = R.useRef({ busy: false, side: null, joker: null, cards: [], shown: 0, done: false, win: null, pay: 0, stake: 0, round: 0, hist: [], pend: null, tm: [] }).current;
 	const settleRef = R.useRef(onSettleRound); settleRef.current = onSettleRound;
 	const redraw = () => draw((v) => v + 1);
@@ -19177,7 +19185,7 @@ var AviatorCinemaGame = ({ balance, soundEnabled, onReserveWager, onRefundWager,
 		return eng.slots.filter((s) => s.stake > 0 && (s.state === "active" || s.state === "queued")).map((s) => {
 			if (s.state === "queued" || eng.phase !== "fly") return { game: "aviator", wager: s.stake, payout: s.stake, paid: true, refund: true };
 			const m = Math.max(1, Math.floor(Math.min(eng.mult, eng.crash) * 100) / 100);
-			return { game: "aviator", wager: s.stake, payout: Math.round(s.stake * m), detail: `Left at ${m.toFixed(2)}x`, paid: true };
+			return { game: "aviator", wager: s.stake, payout: rpCoins(s.stake * m), detail: `Left at ${m.toFixed(2)}x`, paid: true };
 		});
 	});
 	const audioRef = import_react.useRef({
@@ -19217,7 +19225,9 @@ var AviatorCinemaGame = ({ balance, soundEnabled, onReserveWager, onRefundWager,
 		if (audioRef.current.ac.state === "suspended") audioRef.current.ac.resume().catch(() => {});
 	}, []);
 	const playTone = import_react.useCallback((f, d, type = "sine", to = f) => {
-		if (!propsRef.current.soundEnabled || !audioRef.current.ac) return;
+		if (!propsRef.current.soundEnabled) return;
+		if (window.ts99Sound) return window.ts99Sound.tone(f, d, type, to);
+		if (!audioRef.current.ac) return;
 		try {
 			const ac = audioRef.current.ac;
 			const o = ac.createOscillator();
@@ -19242,6 +19252,7 @@ var AviatorCinemaGame = ({ balance, soundEnabled, onReserveWager, onRefundWager,
 			audioRef.current.osc = null;
 			audioRef.current.gain = null;
 		}
+		if (window.ts99Sound) return window.ts99Sound.engine(on && propsRef.current.soundEnabled);
 		if (!on || !propsRef.current.soundEnabled || !audioRef.current.ac) return;
 		try {
 			const ac = audioRef.current.ac;
@@ -19322,8 +19333,8 @@ var AviatorCinemaGame = ({ balance, soundEnabled, onReserveWager, onRefundWager,
 		const eng = engineRef.current;
 		const s = eng.slots[slotIdx];
 		if (s.state !== "active") return;
-		const payoutExact = Math.round(s.stake * multAtCash * 100) / 100;
-		const payoutCoins = Math.round(s.stake * multAtCash);
+		const payoutExact = rpCoins(s.stake * multAtCash);
+		const payoutCoins = payoutExact;
 		s.won = payoutExact;
 		s.m = multAtCash;
 		s.state = "done";
@@ -19374,7 +19385,7 @@ var AviatorCinemaGame = ({ balance, soundEnabled, onReserveWager, onRefundWager,
 		unlockAudio
 	]);
 	const updateSlotAmt = import_react.useCallback((idx, rawVal) => {
-		const clean = Math.max(1, Math.round(Number.isFinite(rawVal) ? rawVal : 1));
+		const clean = Math.max(10, Math.round(Number.isFinite(rawVal) ? rawVal : 10));
 		engineRef.current.slots[idx].amt = clean;
 		setSlotInputs((prev) => prev.map((item, i) => i === idx ? {
 			...item,
@@ -19839,7 +19850,7 @@ var AviatorCinemaGame = ({ balance, soundEnabled, onReserveWager, onRefundWager,
 			eng.slots.forEach((s) => {
 				if (s.state === "active" && eng.phase === "fly" && s.stake > 0) {
 					const m = Math.max(1, Math.floor(Math.min(eng.mult, eng.crash) * 100) / 100);
-					propsRef.current.onSettleRound({ wager: s.stake, payout: Math.round(s.stake * m), outcome: m > 1 ? "win" : "push", detail: `Left at ${m.toFixed(2)}x`, silent: true });
+					propsRef.current.onSettleRound({ wager: s.stake, payout: rpCoins(s.stake * m), outcome: m > 1 ? "win" : "push", detail: `Left at ${m.toFixed(2)}x`, silent: true });
 					s.state = "done";
 				} else if (s.state === "queued" || s.state === "active" && eng.phase === "wait") {
 					if (s.stake > 0) propsRef.current.onRefundWager?.(s.stake);
@@ -20112,7 +20123,7 @@ function generateCrashPoint(bias = 1) {
 	return Math.max(1.05, Math.round(raw * 100) / 100);
 }
 var RocketRunGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b9 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b9 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [mode, setMode] = import_react.useState("standard");
 	const [phase, setPhase] = import_react.useState("idle");
 	const [mult, setMult] = import_react.useState(1);
@@ -20130,7 +20141,7 @@ var RocketRunGame = ({ game, balance, onReserveWager, onSettleRound }) => {
 	});
 	const settleRef = import_react.useRef(onSettleRound);
 	settleRef.current = onSettleRound;
-	const rocketRound = () => { const r = runRef.current; return r.active ? { game: "rocket-run", wager: r.wager, payout: Math.round(r.wager * r.mult), detail: `Left at ${r.mult.toFixed(2)}x`, paid: true } : null; };
+	const rocketRound = () => { const r = runRef.current; return r.active ? { game: "rocket-run", wager: r.wager, payout: rpCoins(r.wager * r.mult), detail: `Left at ${r.mult.toFixed(2)}x`, paid: true } : null; };
 	usePending("rocket", rocketRound);
 	import_react.useEffect(() => () => {
 		if (rafRef.current) cancelAnimationFrame(rafRef.current);
@@ -20178,7 +20189,7 @@ var RocketRunGame = ({ game, balance, onReserveWager, onSettleRound }) => {
 		if (!runRef.current.active) return;
 		runRef.current.active = false;
 		if (rafRef.current) cancelAnimationFrame(rafRef.current);
-		const payout = Math.round(runRef.current.wager * runRef.current.mult);
+		const payout = rpCoins(runRef.current.wager * runRef.current.mult);
 		setPhase("ejected");
 		setMessage(`Safe Ejection in ${altitudeZone} at ${runRef.current.mult.toFixed(2)}x! +${payout.toLocaleString()} coins`);
 		onSettleRound({
@@ -20287,7 +20298,7 @@ var RocketRunGame = ({ game, balance, onReserveWager, onSettleRound }) => {
 				className: "w-full py-3.5 rounded-xl bg-[#27C48F] hover:bg-[#0ea572] text-[#061325] font-display font-bold text-base tabular-nums",
 				children: [
 					"Eject Safely · ",
-					Math.round(wager * mult).toLocaleString(),
+					rpCoins(wager * mult).toLocaleString(),
 					" Coins"
 				]
 			}) : /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
@@ -20300,7 +20311,7 @@ var RocketRunGame = ({ game, balance, onReserveWager, onSettleRound }) => {
 	});
 };
 var BalloonPopGame = ({ game, balance, onReserveWager, onRefundWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b10 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b10 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [active, setActive] = import_react.useState(false);
 	const [pumps, setPumps] = import_react.useState(0);
 	const [maxSafePumps, setMaxSafePumps] = import_react.useState(5);
@@ -20308,7 +20319,7 @@ var BalloonPopGame = ({ game, balance, onReserveWager, onRefundWager, onSettleRo
 	const [status, setStatus] = import_react.useState("Start inflating the balloon to grow your virtual multiplier.");
 	const multiplierForPumps = (p) => p === 0 ? 1 : Math.round(Math.pow(1.28, p) * 100) / 100;
 	const currentMult = multiplierForPumps(pumps);
-	const balloonRound = () => !active ? null : pumps < 1 ? { game: "balloon-pop", wager, payout: wager, paid: true, refund: true } : { game: "balloon-pop", wager, payout: Math.round(wager * currentMult), detail: `Left after ${pumps} pumps (${currentMult.toFixed(2)}x)`, paid: true };
+	const balloonRound = () => !active ? null : pumps < 1 ? { game: "balloon-pop", wager, payout: wager, paid: true, refund: true } : { game: "balloon-pop", wager, payout: rpCoins(wager * currentMult), detail: `Left after ${pumps} pumps (${currentMult.toFixed(2)}x)`, paid: true };
 	usePending("balloon", balloonRound);
 	const leaveRef = import_react.useRef(null);
 	leaveRef.current = () => { const r = balloonRound(); if (!r) return; if (r.refund) onRefundWager(wager); else onSettleRound({ wager, payout: r.payout, outcome: "win", detail: r.detail }); };
@@ -20352,7 +20363,7 @@ var BalloonPopGame = ({ game, balance, onReserveWager, onRefundWager, onSettleRo
 	};
 	const collect = () => {
 		if (!active || pumps < 1) return;
-		const payout = Math.round(wager * currentMult);
+		const payout = rpCoins(wager * currentMult);
 		setActive(false);
 		setStatus(`Collected ${payout.toLocaleString()} coins at ${currentMult.toFixed(2)}x!`);
 		onSettleRound({
@@ -20430,14 +20441,14 @@ var BalloonPopGame = ({ game, balance, onReserveWager, onRefundWager, onSettleRo
 					disabled: pumps < 1,
 					onClick: collect,
 					className: "py-3.5 rounded-xl bg-[#27C48F] hover:bg-[#0ea572] disabled:opacity-40 text-[#0A0A1C] font-display font-bold text-base tabular-nums",
-					children: ["Collect ", Math.round(wager * currentMult).toLocaleString()]
+					children: ["Collect ", rpCoins(wager * currentMult).toLocaleString()]
 				})]
 			})
 		]
 	});
 };
 var TowerClimbGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b11 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b11 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [difficulty, setDifficulty] = import_react.useState("medium");
 	const [active, setActive] = import_react.useState(false);
 	const [floor, setFloor] = import_react.useState(0);
@@ -20619,7 +20630,7 @@ var TowerClimbGame = ({ game, balance, onReserveWager, onSettleRound }) => {
 	});
 };
 var LuckyJetGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b12 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b12 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [phase, setPhase] = import_react.useState("idle");
 	const [mult, setMult] = import_react.useState(1);
 	const [orbReady, setOrbReady] = import_react.useState(false);
@@ -20823,7 +20834,7 @@ var LuckyJetGame = ({ game, balance, onReserveWager, onSettleRound }) => {
 };
 // Crash Multiplier 100x
 CUSTOM_GAME_DP["crash-100x"] = "assets/img/52350683dd31.webp";
-var C100_KEY = "rp_crash100_v1", C100_STAKES = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000];
+var C100_KEY = "rp_crash100_v1", C100_STAKES = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 50000, 100000];
 /* 97% return at every cash-out point: chance of reaching m is 0.97 / m */
 var c100Point = (seed, rate) => Math.min(1000, Math.max(1, Math.floor((rate ? Math.round(rate * 1e4) / 100 : 97) / (1 - parseInt(sha256(seed + ":crash100").slice(0, 13), 16) / 2 ** 52)) / 100));
 var c100Tier = (m) => m <= 1.5 ? "low" : m <= 5 ? "mid" : m <= 20 ? "high" : "mega";
@@ -20849,7 +20860,7 @@ function c100Rocket(c, x, y, ang, k, t, fire) {
 function Crash100({ balance, soundEnabled, onToggleSound, onReserveWager, onSettleRound }) {
 	const R = import_react, h = R.createElement;
 	const [saved] = R.useState(() => { try { return JSON.parse(localStorage.getItem(C100_KEY)) || {}; } catch { return {}; } });
-	const [bets, setBets] = R.useState(() => [0, 1].map((i) => ({ amt: C100_STAKES.includes(saved.bets?.[i]?.amt) || (saved.bets?.[i]?.amt >= 10 && saved.bets?.[i]?.amt <= 5000) ? saved.bets[i].amt : 100, on: !!saved.bets?.[i]?.on, at: saved.bets?.[i]?.at >= 1.01 ? Math.min(1000, saved.bets[i].at) : i ? 5 : 2 })));
+	const [bets, setBets] = R.useState(() => [0, 1].map((i) => ({ amt: C100_STAKES.includes(saved.bets?.[i]?.amt) || (saved.bets?.[i]?.amt >= 10 && saved.bets?.[i]?.amt <= 1e9) ? saved.bets[i].amt : 100, on: !!saved.bets?.[i]?.on, at: saved.bets?.[i]?.at >= 1.01 ? Math.min(1000, saved.bets[i].at) : i ? 5 : 2 })));
 	const [dual, setDual] = R.useState(!!saved.dual), [auto, setAuto] = R.useState(false), [rules, setRules] = R.useState(false), [, draw] = R.useState(0);
 	const newSeed = () => createRandomHex16();
 	const s = R.useRef(null);
@@ -20939,8 +20950,8 @@ function Crash100({ balance, soundEnabled, onToggleSound, onReserveWager, onSett
 			btn("c1-ic" + (soundEnabled ? "" : " off"), soundEnabled ? rpL("শব্দ বন্ধ করুন", "Mute sound") : rpL("শব্দ চালু করুন", "Turn sound on"), onToggleSound, svg(soundEnabled ? ["M4 9v6h4l5 4V5L8 9z", "M16.5 8.5a5 5 0 0 1 0 7", "M19 6a9 9 0 0 1 0 12"] : ["M4 9v6h4l5 4V5L8 9z", "M17 9l5 6", "M22 9l-5 6"]))),
 		h("div", { className: "c1-stage" + (g.phase === "crash" ? " boom" : "") }, h("canvas", { ref: cv }), h("div", { className: "c1-big " + (g.phase === "crash" ? "dead" : c100Tier(g.m)), ref: big }), h("div", { className: "c1-word", role: "status" }, word, fly ? h("b", null, now.toLocaleString()) : g.phase === "crash" && won ? h("b", null, " +" + won.toLocaleString()) : null)),
 		used.map((b, i) => { const r = g.live.find((x) => x.i === i); return h("div", { className: "c1-bet", key: i },
-			h("div", { className: "c1-step" }, btn("", rpL("বেট কমান", "Lower bet"), () => step(i, -1), "−", { disabled: fly || b.amt === 10 }), h("input", { key: b.amt, type: "number", inputMode: "numeric", className: "c1-amt", defaultValue: b.amt, disabled: fly, "aria-label": rpL("বাজির পরিমাণ", "Bet amount"), onBlur: (e) => { const v = Math.floor(+e.target.value); if (v > 0) upd(i, { amt: Math.max(10, Math.min(5000, v)) }); else e.target.value = b.amt; }, onKeyDown: (e) => { if (e.key === "Enter") e.target.blur(); } }), btn("", rpL("বেট বাড়ান", "Raise bet"), () => step(i, 1), "+", { disabled: fly || b.amt === 5000 })),
-			h("div", { className: "c1-adds" }, [10, 50, 100, 500].map((v) => h("button", { key: v, type: "button", disabled: fly, onClick: () => upd(i, { amt: Math.min(5000, window.ts99Add ? window.ts99Add("c1-" + i, b.amt, v) : v) }) }, v))), h("label", { className: "c1-auto" + (b.on ? " on" : "") }, h("input", { type: "checkbox", checked: b.on, disabled: fly, onChange: (e) => upd(i, { on: e.target.checked }) }), h("span", null, rpL("অটো", "Auto")),
+			h("div", { className: "c1-step" }, btn("", rpL("বেট কমান", "Lower bet"), () => step(i, -1), "−", { disabled: fly || b.amt === 10 }), h("input", { key: b.amt, type: "number", inputMode: "numeric", className: "c1-amt", defaultValue: b.amt, disabled: fly, "aria-label": rpL("বাজির পরিমাণ", "Bet amount"), onBlur: (e) => { const v = Math.floor(+e.target.value); if (v > 0) upd(i, { amt: Math.max(10, v) }); else e.target.value = b.amt; }, onKeyDown: (e) => { if (e.key === "Enter") e.target.blur(); } }), btn("", rpL("বেট বাড়ান", "Raise bet"), () => step(i, 1), "+", { disabled: fly || b.amt === 5000 })),
+			h("div", { className: "c1-adds" }, [10, 50, 100, 500, 1000].map((v) => h("button", { key: v, type: "button", disabled: fly, onClick: () => upd(i, { amt: window.ts99Add ? window.ts99Add("c1-" + i, b.amt, v) : v }) }, v))), h("label", { className: "c1-auto" + (b.on ? " on" : "") }, h("input", { type: "checkbox", checked: b.on, disabled: fly, onChange: (e) => upd(i, { on: e.target.checked }) }), h("span", null, rpL("অটো", "Auto")),
 				h("input", { type: "number", inputMode: "decimal", min: 1.01, max: 1000, step: .1, defaultValue: b.at, disabled: fly, "aria-label": rpL("অটো ক্যাশআউট মাল্টিপ্লায়ার", "Auto cash out multiplier"), onChange: (e) => { const v = Math.round(+e.target.value * 100) / 100; if (v >= 1.01) upd(i, { at: Math.min(1000, v) }); }, onBlur: (e) => { e.target.value = b.at; } }), h("i", null, "x")),
 			h("div", { className: "c1-win" + (r?.state === "won" ? " won" : r?.state === "lost" ? " lost" : "") }, !r ? "0" : r.state === "won" ? "+" + r.pay.toLocaleString() : r.state === "lost" ? "−" + r.amt.toLocaleString() : Math.floor(r.amt * g.m).toLocaleString())); }),
 		h("div", { className: "c1-act" },
@@ -21021,7 +21032,7 @@ var DieFace = ({ value, rolling, tone = "white", locked, onClick }) => {
 	});
 };
 var DiceRollGame = ({ game, balance, onCompleteInstantRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b13 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b13 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [target, setTarget] = import_react.useState(50);
 	const [mode, setMode] = import_react.useState("over");
 	const [rollVal, setRollVal] = import_react.useState(null);
@@ -21160,7 +21171,7 @@ var DiceRollGame = ({ game, balance, onCompleteInstantRound }) => {
 	});
 };
 var HiLoDiceGame = ({ game, balance, onCompleteInstantRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b14 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b14 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [pick, setPick] = import_react.useState("over");
 	const [dice, setDice] = import_react.useState([4, 5]);
 	const [rolling, setRolling] = import_react.useState(false);
@@ -21258,7 +21269,7 @@ var HiLoDiceGame = ({ game, balance, onCompleteInstantRound }) => {
 	});
 };
 var SicBoGame = ({ game, balance, onCompleteInstantRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b15 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b15 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [bet, setBet] = import_react.useState("big");
 	const [dice, setDice] = import_react.useState([
 		3,
@@ -21407,7 +21418,7 @@ function scoreFiveDice(vals) {
 	};
 }
 var LuckyDiceGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b16 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b16 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [dice, setDice] = import_react.useState([
 		2,
 		3,
@@ -21519,7 +21530,7 @@ var LuckyDiceGame = ({ game, balance, onReserveWager, onSettleRound }) => {
 	});
 };
 var DoubleDiceGame = ({ game, balance, onCompleteInstantRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b17 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b17 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [playerDice, setPlayerDice] = import_react.useState([5, 5]);
 	const [houseDice, setHouseDice] = import_react.useState([3, 4]);
 	const [rolling, setRolling] = import_react.useState(false);
@@ -21642,7 +21653,7 @@ var DiceGamesRouter = (props) => {
 };
 // src/games/MysteryGames.tsx
 var MysteryBoxGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b18 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b18 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [active, setActive] = import_react.useState(false);
 	const [prizes, setPrizes] = import_react.useState([]);
 	const [opened, setOpened] = import_react.useState([]);
@@ -21741,7 +21752,7 @@ var MysteryBoxGame = ({ game, balance, onReserveWager, onSettleRound }) => {
 	});
 };
 var TreasureHuntGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b19 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b19 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [active, setActive] = import_react.useState(false);
 	const [relics, setRelics] = import_react.useState([]);
 	const [dug, setDug] = import_react.useState({});
@@ -21874,7 +21885,7 @@ var TIERS = [
 	}
 ];
 var LuckyChestGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b20 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b20 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [active, setActive] = import_react.useState(false);
 	const [tier, setTier] = import_react.useState(0);
 	const [securedMult, setSecuredMult] = import_react.useState(0);
@@ -22066,7 +22077,7 @@ function createCleanGemBoard() {
 	return b;
 }
 var GemMatchGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b21 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b21 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [active, setActive] = import_react.useState(false);
 	const [board, setBoard] = import_react.useState(() => createCleanGemBoard());
 	const [selected, setSelected] = import_react.useState(null);
@@ -22207,7 +22218,7 @@ var GemMatchGame = ({ game, balance, onReserveWager, onSettleRound }) => {
 	});
 };
 var GoldenKeyGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b22 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b22 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [active, setActive] = import_react.useState(false);
 	const [keys, setKeys] = import_react.useState([]);
 	const [tried, setTried] = import_react.useState([]);
@@ -22388,7 +22399,7 @@ function makeBingoCard() {
 	return nums;
 }
 var BingoGame = ({ game, balance, onCompleteInstantRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b23 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b23 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [card, setCard] = import_react.useState(() => makeBingoCard());
 	const [drawn, setDrawn] = import_react.useState([]);
 	const [drawing, setDrawing] = import_react.useState(false);
@@ -22515,7 +22526,7 @@ var BingoGame = ({ game, balance, onCompleteInstantRound }) => {
 	});
 };
 var KenoGame = ({ game, balance, onCompleteInstantRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b24 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b24 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [picks, setPicks] = import_react.useState([
 		3,
 		7,
@@ -22637,7 +22648,7 @@ var KenoGame = ({ game, balance, onCompleteInstantRound }) => {
 	});
 };
 var NumberMatchGame = ({ game, balance, onCompleteInstantRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b25 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b25 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [picks, setPicks] = import_react.useState([
 		4,
 		9,
@@ -22751,7 +22762,7 @@ var NumberMatchGame = ({ game, balance, onCompleteInstantRound }) => {
 	});
 };
 var Lucky7Game = ({ game, balance, onCompleteInstantRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b26 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b26 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [call, setCall] = import_react.useState("has7");
 	const [digits, setDigits] = import_react.useState([
 		7,
@@ -22869,7 +22880,7 @@ var Lucky7Game = ({ game, balance, onCompleteInstantRound }) => {
 	});
 };
 var NumberGuessGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b27 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b27 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [active, setActive] = import_react.useState(false);
 	const [secret, setSecret] = import_react.useState(50);
 	const [low, setLow] = import_react.useState(1);
@@ -23077,7 +23088,7 @@ var PLINKO_MULTS = {
 	]
 };
 var PlinkoGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b28 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b28 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [risk, setRisk] = import_react.useState("med");
 	const [msg, setMsg] = import_react.useState("Drop glowing orbs down the 10-row physics pegboard!");
 	const canvasRef = import_react.useRef(null);
@@ -23258,7 +23269,7 @@ var PlinkoGame = ({ game, balance, onReserveWager, onSettleRound }) => {
 	});
 };
 var PachinkoGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b29 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b29 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [power, setPower] = import_react.useState(70);
 	const [active, setActive] = import_react.useState(false);
 	const [msg, setMsg] = import_react.useState("Set launch power and fire the steel orb into the Pachinko board!");
@@ -23507,7 +23518,7 @@ var PachinkoGame = ({ game, balance, onReserveWager, onSettleRound }) => {
 	});
 };
 var BallDropGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b30 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b30 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [chute, setChute] = import_react.useState(2);
 	const [dropping, setDropping] = import_react.useState(false);
 	const [msg, setMsg] = import_react.useState("Pick a top entry chute (1–5) and time the oscillating deflectors!");
@@ -23713,7 +23724,7 @@ var BallDropGame = ({ game, balance, onReserveWager, onSettleRound }) => {
 	});
 };
 var PinballGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b31 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b31 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [playing, setPlaying] = import_react.useState(false);
 	const [score, setScore] = import_react.useState(0);
 	const [ballsLeft, setBallsLeft] = import_react.useState(3);
@@ -24011,7 +24022,7 @@ var MARBLES = [
 	}
 ];
 var MarbleRaceGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b32 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b32 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [pick, setPick] = import_react.useState(0);
 	const [racing, setRacing] = import_react.useState(false);
 	const [msg, setMsg] = import_react.useState("Pick your racing marble (1st = 5x, 2nd = 1.5x) and start the derby!");
@@ -24200,7 +24211,7 @@ var PhysicsGamesRouter = (props) => {
 };
 // src/games/SkillGames.tsx
 var FishingArcadeGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b33 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b33 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [active, setActive] = import_react.useState(false);
 	const [nets, setNets] = import_react.useState(15);
 	const [score, setScore] = import_react.useState(0);
@@ -24429,7 +24440,7 @@ var FishingArcadeGame = ({ game, balance, onReserveWager, onSettleRound }) => {
 	});
 };
 var ReactionTestGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b34 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b34 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [phase, setPhase] = import_react.useState("idle");
 	const [times, setTimes] = import_react.useState([]);
 	const [msg, setMsg] = import_react.useState("Complete 5 reflex signals! Average <260ms for 4x, <330ms for 2.5x, <420ms for 1.5x.");
@@ -24548,7 +24559,7 @@ var MEM_ICONS = [
 	"🍀"
 ];
 var MemoryMatchGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b35 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b35 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [active, setActive] = import_react.useState(false);
 	const [cards, setCards] = import_react.useState(() => [...MEM_ICONS, ...MEM_ICONS]);
 	const [flipped, setFlipped] = import_react.useState([]);
@@ -24702,7 +24713,7 @@ var CATCH_COLORS = [
 	}
 ];
 var ColorCatchGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b36 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b36 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [active, setActive] = import_react.useState(false);
 	const [score, setScore] = import_react.useState(0);
 	const [timeLeft, setTimeLeft] = import_react.useState(20);
@@ -24887,7 +24898,7 @@ var ColorCatchGame = ({ game, balance, onReserveWager, onSettleRound }) => {
 	});
 };
 var SpeedTapGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b37 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b37 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [active, setActive] = import_react.useState(false);
 	const [taps, setTaps] = import_react.useState(0);
 	const [timeLeft, setTimeLeft] = import_react.useState(10);
@@ -25043,7 +25054,7 @@ var CLASSIC_SYMS = [
 ];
 var DiceKingGame = ({ game, balance, onCompleteInstantRound }) => {
 	const h = import_react.createElement, R = import_react;
-	const [pick, setPick] = R.useState("over"), [bet, setBet] = R.useState(game.defaultWager), ts99b38 = window.ts99Bet && window.ts99Bet(bet, setBet, game.minWager, game.maxWager), [dice, setDice] = R.useState([3, 5]), [turn, setTurn] = R.useState(0);
+	const [pick, setPick] = R.useState("over"), [bet, setBet] = R.useState(game.defaultWager), ts99b38 = window.ts99Bet && window.ts99Bet(bet, setBet, 10, 1e9), [dice, setDice] = R.useState([3, 5]), [turn, setTurn] = R.useState(0);
 	const [rolling, setRolling] = R.useState(false), [auto, setAuto] = R.useState(false), [msg, setMsg] = R.useState("Select your odds");
 	const pend = R.useRef(null), settle = () => { const x = pend.current; if (x) { pend.current = null; onCompleteInstantRound(x); } };
 	usePending("dice-king", () => pend.current && { game: game.id, ...pend.current });
@@ -25054,7 +25065,7 @@ var DiceKingGame = ({ game, balance, onCompleteInstantRound }) => {
 		if (rolling) return;
 		if (balance < bet) { setAuto(false); setMsg("Not enough coins"); return; }
 		const o = opts.find((x) => x[0] === pick), side = (n) => n > 7 ? "over" : n < 7 ? "under" : "equal", val = (n) => side(n) === pick ? o[2] : 0;
-		const d = rtpx().pick("dice-king", () => [die(), die()], (d) => val(d[0] + d[1]), () => Array.from({ length: 36 }, (_, i) => [1, val(2 + i % 6 + (i / 6 | 0))]), pick), sum = d[0] + d[1], res = side(sum), payout = res === pick ? Math.round(bet * o[2]) : 0;
+		const d = rtpx().pick("dice-king", () => [die(), die()], (d) => val(d[0] + d[1]), () => Array.from({ length: 36 }, (_, i) => [1, val(2 + i % 6 + (i / 6 | 0))]), pick), sum = d[0] + d[1], res = side(sum), payout = res === pick ? rpCoins(bet * o[2]) : 0;
 		pend.current = { wager: bet, payout, outcome: payout ? "win" : "loss", detail: `${o[1]}: rolled ${d[0]} + ${d[1]} = ${sum}` };
 		setRolling(true); setMsg("Rolling..."); setDice(d); setTurn((v) => v + 1); soundFX.tick();
 		timer.current = window.setTimeout(() => {
@@ -25075,7 +25086,7 @@ var DiceKingGame = ({ game, balance, onCompleteInstantRound }) => {
 		h("div", { className: "dk-odds" }, opts.map(([id, n, m]) => h("button", { type: "button", key: id, disabled: rolling, "aria-pressed": pick === id, className: "dk-" + id, onClick: () => { soundFX.click(); setPick(id); } }, n, h("span", null, "🪙 x " + m)))),
 		h("div", { className: "dk-quick" }, btn("MIN", () => fit(game.minWager)), btn("X2", () => fit(bet * 2)), btn("X/2", () => fit(bet / 2)), btn("MAX", () => fit(game.maxWager))),
 		h("select", { className: "dk-amount", "aria-label": "Bet amount", value: bet, disabled: rolling, onChange: (e) => fit(Number(e.target.value)) },
-			[...new Set([game.minWager, 50, 100, 250, 500, 1000, game.maxWager, bet])].sort((a, b) => a - b).map((v) => h("option", { key: v, value: v }, `🪙 ${v.toLocaleString()} COINS`))),
+			[...new Set([game.minWager, 50, 100, 250, 500, 1000, 5000, 10000, bet])].sort((a, b) => a - b).map((v) => h("option", { key: v, value: v }, `🪙 ${v.toLocaleString()} COINS`))),
 		h("div", { className: "dk-actions" }, btn("🪙 Bet All", () => fit(balance), "dk-side"), btn("▶ ROLL", roll, "dk-roll"),
 			h("button", { type: "button", className: "dk-side", "aria-pressed": auto, onClick: () => setAuto(!auto) }, auto ? "■ Stop" : "🔄 Auto")),
 		h("details", { className: "dk-rules" }, h("summary", null, "👑 Game Logic & Rules"),
@@ -25089,7 +25100,7 @@ var CrystalGame = ({ game, balance, onCompleteInstantRound }) => {
 	const PAY = [[2.1, 7, 35], [.7, 2.8, 17], [.7, 2.8, 17], [.55, 2.1, 14], [.4, 1.7, 11], [.3, 1.4, 8]];
 	const rnd = () => { const a = new Uint32Array(1); do crypto.getRandomValues(a); while (a[0] >= 4294967292); return a[0] % 6; };
 	const [grid, setGrid] = R.useState(() => Array.from({ length: 49 }, rnd)), [hit, setHit] = R.useState([]), [wins, setWins] = R.useState([]);
-	const [bet, setBet] = R.useState(game.defaultWager), ts99b39 = window.ts99Bet && window.ts99Bet(bet, setBet, game.minWager, game.maxWager), [busy, setBusy] = R.useState(false), [msg, setMsg] = R.useState("Press the Play button");
+	const [bet, setBet] = R.useState(game.defaultWager), ts99b39 = window.ts99Bet && window.ts99Bet(bet, setBet, 10, 1e9), [busy, setBusy] = R.useState(false), [msg, setMsg] = R.useState("Press the Play button");
 	const [fast, setFast] = R.useState(false), [auto, setAuto] = R.useState(false), [help, setHelp] = R.useState(false), [mute, setMute] = R.useState(false), [drop, setDrop] = R.useState(0);
 	const timers = R.useRef([]), pending = R.useRef(null);
 	const settle = () => { const p = pending.current; if (p) { pending.current = null; onCompleteInstantRound(p); } };
@@ -25105,7 +25116,7 @@ var CrystalGame = ({ game, balance, onCompleteInstantRound }) => {
 		for (let n = 0; n < 30; n++) {
 			const found = clusters(g); if (!found.length) break;
 			const factor = [1, 2, 3, 5][Math.min(n, 3)];
-			const list = found.map((c) => { const k = c.cells.length, m = k >= 20 ? 500 : k >= 15 ? 100 : PAY[c.gem][k >= 10 ? 2 : k >= 7 ? 1 : 0]; return { gem: c.gem, m: m * factor, coins: Math.round(bet * m * factor) }; });
+			const list = found.map((c) => { const k = c.cells.length, m = k >= 20 ? 500 : k >= 15 ? 100 : PAY[c.gem][k >= 10 ? 2 : k >= 7 ? 1 : 0]; return { gem: c.gem, m: m * factor, coins: rpCoins(bet * m * factor) }; });
 			total += list.reduce((a, x) => a + x.coins, 0);
 			const gone = found.flatMap((c) => c.cells); g = tumble(g, gone); steps.push({ gone, list, after: g, factor });
 		}
@@ -25154,9 +25165,11 @@ var BurningHotGame = ({ game, balance, onCompleteInstantRound }) => {
 	const WEIGHT = [26, 90, 110, 130, 80, 100, 120, 140], LINES = [[1, 1, 1, 1, 1], [0, 0, 0, 0, 0], [2, 2, 2, 2, 2], [0, 1, 2, 1, 0], [2, 1, 0, 1, 2]];
 	const pickSym = () => { const sum = WEIGHT.reduce((a, b) => a + b), a = new Uint32Array(1); do crypto.getRandomValues(a); while (a[0] >= 4294967296 - 4294967296 % sum); let n = a[0] % sum; return WEIGHT.findIndex((w) => (n -= w) < 0); };
 	const [grid, setGrid] = R.useState([0, 2, 6, 3, 4, 3, 4, 1, 7, 5, 7, 5, 0, 2, 6]), [spin, setSpin] = R.useState(5), [win, setWin] = R.useState([]);
-	const [bet, setBet] = R.useState(game.defaultWager), ts99b40 = window.ts99Bet && window.ts99Bet(bet, setBet, game.minWager, game.maxWager), [msg, setMsg] = R.useState("Place a bet"), [auto, setAuto] = R.useState(false), [help, setHelp] = R.useState(false), [streak, setStreak] = R.useState(0);
+	const [bet, setBet] = R.useState(game.defaultWager), ts99b40 = window.ts99Bet && window.ts99Bet(bet, setBet, 10, 1e9), [msg, setMsg] = R.useState("Place a bet"), [auto, setAuto] = R.useState(false), [help, setHelp] = R.useState(false), [streak, setStreak] = R.useState(0);
 	const busy = spin < 5, timers = R.useRef([]), pending = R.useRef(null);
 	const settle = () => { const x = pending.current; if (x) { pending.current = null; onCompleteInstantRound(x); } };
+	/* the streak belongs to the bet it was built with: a bigger bet starts again at 1x */
+	const chain = R.useRef(0);
 	usePending("burning", () => pending.current && { game: game.id, ...pending.current });
 	const play = () => {
 		if (busy) return;
@@ -25174,7 +25187,7 @@ var BurningHotGame = ({ game, balance, onCompleteInstantRound }) => {
 		const full = new Set(g.filter((x) => x !== 0)).size <= 1; if (full) mult = 1000;
 		return { g, mult, cells, full };
 		}, (r) => r.mult);
-		const run = mult ? streak + 1 : 0, factor = [1, 1, 2, 3, 5][Math.min(run, 4)], total = Math.round(bet * Math.min(1000, mult * factor));
+		const kept = bet > chain.current ? 0 : streak; chain.current = bet; const run = mult ? kept + 1 : 0, factor = [1, 1, 2, 3, 5][Math.min(run, 4)], total = rpCoins(bet * Math.min(1000, mult * factor));
 		pending.current = { wager: bet, payout: total, outcome: total ? "win" : "loss", detail: total ? `Won ${total} (x${factor} streak)` : "No winning line" };
 		setSpin(0); setWin([]); setMsg("Spinning..."); soundFX.tick();
 		timers.current = [0, 1, 2, 3, 4].map((c) => window.setTimeout(() => {
@@ -25201,7 +25214,7 @@ var BurningHotGame = ({ game, balance, onCompleteInstantRound }) => {
 				btn("Auto play", "bh-btn", () => setAuto(!auto), auto ? h("span", null, "■") : img(BH_ART.auto), { "aria-pressed": auto }))),
 		help && h("div", { className: "bh-help", role: "dialog" },
 			h("h3", null, "GAME RULES & PAYOUT LOGIC"), h("p", null, rpL("গেমের নিয়মাবলী ও পয়েন্ট বৃদ্ধির লজিক", "Game rules and how wins grow")),
-			rpL(["1. কয়েন বাটনে চেপে বেট ঠিক করুন (10 থেকে 5,000)।", "2. PLAY চেপে 5x3 রিল ঘোরান।", "3. 5টি পেলাইনে (3টি সোজা, 2টি V) বাম থেকে 3, 4 বা 5টি একই চিহ্ন মিললে জয়।", "4. Blazing 7 ওয়াইল্ড: অন্য চিহ্নের জায়গা নেয় ও জয় দ্বিগুণ করে।", "5. পরপর জিতলে 1x → 2x → 3x → 5x।", "6. পুরো 5x3 একই চিহ্নে ভরলে 1000x। এক স্পিনে সর্বোচ্চ 1000x।"], ["1. Tap the coin button to set your bet (10 to 5,000).", "2. Press PLAY to spin the 5x3 reels.", "3. On 5 paylines (3 straight, 2 V-shaped), 3, 4 or 5 matching symbols from the left win.", "4. Blazing 7 is wild: it replaces other symbols and doubles the win.", "5. Wins in a row pay 1x → 2x → 3x → 5x.", "6. Fill all 5x3 with one symbol for 1000x. The most one spin can pay is 1000x."]).map((t) => h("p", { key: t }, t)),
+			rpL(["1. কয়েন বাটনে চেপে বেট ঠিক করুন (10 থেকে 5,000)।", "2. PLAY চেপে 5x3 রিল ঘোরান।", "3. 5টি পেলাইনে (3টি সোজা, 2টি V) বাম থেকে 3, 4 বা 5টি একই চিহ্ন মিললে জয়।", "4. Blazing 7 ওয়াইল্ড: অন্য চিহ্নের জায়গা নেয় ও জয় দ্বিগুণ করে।", "5. পরপর জিতলে 1x → 2x → 3x → 5x। বাজি বাড়ালে আবার 1x থেকে শুরু।", "6. পুরো 5x3 একই চিহ্নে ভরলে 1000x। এক স্পিনে সর্বোচ্চ 1000x।"], ["1. Tap the coin button to set your bet (10 to 5,000).", "2. Press PLAY to spin the 5x3 reels.", "3. On 5 paylines (3 straight, 2 V-shaped), 3, 4 or 5 matching symbols from the left win.", "4. Blazing 7 is wild: it replaces other symbols and doubles the win.", "5. Wins in a row pay 1x → 2x → 3x → 5x. Raising the bet starts again at 1x.", "6. Fill all 5x3 with one symbol for 1000x. The most one spin can pay is 1000x."]).map((t) => h("p", { key: t }, t)),
 			h("table", null, h("tbody", null, h("tr", null, ["", "3", "4", "5"].map((t) => h("th", { key: t }, t))), PAY.map((row, n) => h("tr", { key: n }, h("td", null, img(BH_SYMS[n]), names[n]), row.map((m, i) => h("td", { key: i }, "x" + m)))))),
 			btn("Close", "bh-close", () => setHelp(false), rpL("খেলায় ফিরে যান", "Back to game"))));
 };
@@ -25216,7 +25229,7 @@ var WesternSlotsGame = ({ game, balance, onCompleteInstantRound }) => {
 	const load = () => { try { return JSON.parse(localStorage.getItem("rp_western_free")) || { n: 0, bet: 0 }; } catch (e) { return { n: 0, bet: 0 }; } };
 	const [free, setFree] = R.useState(load);
 	const [grid, setGrid] = R.useState([6, 3, 1, 3, 0, 2, 3, 3, 4, 5, 3, 7, 5, 4, 6]), [spin, setSpin] = R.useState(5), [win, setWin] = R.useState([]), [lines, setLines] = R.useState([]);
-	const [stake, setStake] = R.useState(game.defaultWager), ts99b41 = window.ts99Bet && window.ts99Bet(stake, setStake, game.minWager, game.maxWager), [msg, setMsg] = R.useState('CLICK "SPIN" TO START THE GAME');
+	const [stake, setStake] = R.useState(game.defaultWager), ts99b41 = window.ts99Bet && window.ts99Bet(stake, setStake, 10, 1e9), [msg, setMsg] = R.useState('CLICK "SPIN" TO START THE GAME');
 	const [auto, setAuto] = R.useState(false), [turbo, setTurbo] = R.useState(false), [mute, setMute] = R.useState(false), [help, setHelp] = R.useState(false);
 	usePending("western", () => pending.current && { game: game.id, ...pending.current.round });
 	const busy = spin < 5, locked = busy || free.n > 0, bet = free.n > 0 ? free.bet : stake, timers = R.useRef([]), pending = R.useRef(null);
@@ -25240,7 +25253,7 @@ var WesternSlotsGame = ({ game, balance, onCompleteInstantRound }) => {
 		return { g, cells, hits, mult, tnt };
 		};
 		const { g, cells, hits, mult, tnt } = isFree ? draw() : rtpx().pick("western-slots", draw, (r) => Math.min(1000, r.mult) + (r.tnt >= 3 ? rtpx().free("western-slots") : 0));
-		const total = Math.round(bet * Math.min(1000, mult * (isFree ? 3 : 1)));
+		const total = rpCoins(bet * Math.min(1000, mult * (isFree ? 3 : 1)));
 		const next = { n: free.n - (isFree ? 1 : 0) + (tnt >= 3 ? 10 : 0), bet };
 		pending.current = { free: next, round: { wager: isFree ? 0 : bet, payout: total, outcome: total ? "win" : "loss", detail: (isFree ? "Free spin: " : "") + (total ? `won ${total}` : "no winning line") } };
 		try { localStorage.setItem("rp_western_free", JSON.stringify(next)); } catch (e) {}
@@ -25283,7 +25296,7 @@ var WesternSlotsGame = ({ game, balance, onCompleteInstantRound }) => {
 };
 var ClassicSlotsGame = ({ game, balance, onCompleteInstantRound }) => {
 	const h = import_react.createElement;
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b42 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b42 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [reels, setReels] = import_react.useState([CLASSIC_SYMS[0], CLASSIC_SYMS[1], CLASSIC_SYMS[0]]);
 	const [held, setHeld] = import_react.useState([false, false, false]);
 	const [canHold, setCanHold] = import_react.useState(false);
@@ -25349,7 +25362,7 @@ var ClassicSlotsGame = ({ game, balance, onCompleteInstantRound }) => {
 		const t = window.setTimeout(spin, 900);
 		return () => window.clearTimeout(t);
 	}, [auto, spinning, balance, wager]);
-	const stakes = [...new Set([game.minWager, 1, 5, 10, 25, 50, 100, 250, 500, 1000, game.maxWager])].filter((v) => v >= game.minWager && v <= game.maxWager).sort((m, n) => m - n);
+	const stakes = [...new Set([game.minWager, 1, 5, 10, 25, 50, 100, 250, 500, 1000, 5000, 10000, 50000, 100000])].filter((v) => v >= game.minWager).sort((m, n) => m - n);
 	const nextStake = () => { soundFX.click(); setWager(stakes[(stakes.indexOf(wager) + 1) % stakes.length]); };
 	return h("div", { className: "cs" },
 		h("div", { className: "cs-top" },
@@ -25435,7 +25448,7 @@ var FRUIT_LINES = [
 	]
 ];
 var FruitSlotsGame = ({ game, balance, onCompleteInstantRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b43 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b43 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [grid, setGrid] = import_react.useState(() => Array.from({ length: 9 }, (_, i) => FRUIT_SYMS[i % FRUIT_SYMS.length]));
 	const [winningCells, setWinningCells] = import_react.useState([]);
 	const [spinning, setSpinning] = import_react.useState(false);
@@ -25573,7 +25586,7 @@ var MEGA_SYMS = [
 	}
 ];
 var MegaSlotsGame = ({ game, balance, onCompleteInstantRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b44 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b44 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [jackpotPool, setJackpotPool] = import_react.useState(12500);
 	const [freeSpins, setFreeSpins] = import_react.useState(0);
 	const [rows, setRows] = import_react.useState(() => Array.from({ length: 3 }, () => Array.from({ length: 5 }, () => pickRandom(MEGA_SYMS))));
@@ -25733,7 +25746,7 @@ var BOOK_SYMS = [
 	}
 ];
 var BookSlotsGame = ({ game, balance, onCompleteInstantRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b45 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b45 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [reels, setReels] = import_react.useState(() => Array.from({ length: 5 }, () => pickRandom(BOOK_SYMS)));
 	const [bonusSpins, setBonusSpins] = import_react.useState(0);
 	const [expandingIcon, setExpandingIcon] = import_react.useState(null);
@@ -25868,7 +25881,7 @@ var TREASURE_SYMS = [
 	}
 ];
 var TreasureSlotsGame = ({ game, balance, onCompleteInstantRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b46 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b46 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [reels, setReels] = import_react.useState(() => Array.from({ length: 4 }, () => pickRandom(TREASURE_SYMS)));
 	const [locked, setLocked] = import_react.useState([
 		false,
@@ -25993,7 +26006,7 @@ const LINES = "11111,00000,22222,01210,21012,00100,22122,12221,10001,10101,12121
 function RoyalSpin777({ game, balance, onCompleteInstantRound, soundEnabled, onToggleSound }) {
 	const R = import_react, h = R.createElement;
 	const pick = () => { let r = rnd01() * RPW.reduce((a, b) => a + b), i = 0; while ((r -= RPW[i]) >= 0) i++; return i; };
-	const [g, setG] = R.useState([0,1,2,3,4,2,5,6,5,7,4,6,5,3,7]), [bet, setBet] = R.useState(100), ts99b47 = window.ts99Bet && window.ts99Bet(bet, setBet, 10, 5000), [busy, setBusy] = R.useState(false), [auto, setAuto] = R.useState(false);
+	const [g, setG] = R.useState([0,1,2,3,4,2,5,6,5,7,4,6,5,3,7]), [bet, setBet] = R.useState(100), ts99b47 = window.ts99Bet && window.ts99Bet(bet, setBet, 10, 1e9), [busy, setBusy] = R.useState(false), [auto, setAuto] = R.useState(false);
 	const [col, setCol] = R.useState(5), [win, setWin] = R.useState(0), [hit, setHit] = R.useState([]), [saved] = R.useState(() => { try { return JSON.parse(localStorage.getItem("rp_royal_free")) || {}; } catch { return {}; } }), [free, setFree] = R.useState(saved.n || 0), [rules, setRules] = R.useState(false);
 	const pend = R.useRef(null), t = R.useRef([]), freeBet = R.useRef(saved.bet || 100);
 	usePending("royal777", () => pend.current && { game: "royal-spin-777", ...pend.current });
@@ -26010,7 +26023,7 @@ function RoyalSpin777({ game, balance, onCompleteInstantRound, soundEnabled, onT
 			PAY.forEach((m, s) => { let k = 0; while (k < 5 && (n[idx[k]] === s || n[idx[k]] === 6)) k++; const v = k >= 3 ? m * (idx.slice(0, 3).some((i) => n[i] === 6) ? 2 : 1) : 0; if (v > best) { best = v; len = k; } });
 			if (best) { total += best * stake / 50; idx.slice(0, len).forEach((i) => cells.add(i)); }
 		});
-		const scat = n.filter((x) => x === 7).length >= 3, payout = Math.round(total);
+		const scat = n.filter((x) => x === 7).length >= 3, payout = rpCoins(total);
 		return { n, cells, scat, payout, total };
 		};
 		const { n, cells, scat, payout } = isFree ? draw() : rtpx().pick("royal-spin-777", draw, (r) => r.total / stake + (r.scat ? rtpx().free("royal-spin-777") : 0));
@@ -26024,7 +26037,7 @@ function RoyalSpin777({ game, balance, onCompleteInstantRound, soundEnabled, onT
 		}, 700 + c * 300));
 	};
 	R.useEffect(() => { if ((!auto && !free) || busy) return; const id = setTimeout(spin, 1100); return () => clearTimeout(id); }, [auto, free, busy, balance]);
-	const locked = busy || free > 0, step = (d) => setBet(Math.max(100, Math.min(5000, d))), P = at([62,105,694,1340]);
+	const locked = busy || free > 0, step = (d) => setBet(Math.max(10, d)), P = at([62,105,694,1340]);
 	return stage("slot", [62,105,694,1340],
 		P("t", [300,132,462,184], "#3a1d5c", h("b", null, balance.toLocaleString(), h("small", null, "CREDITS"))),
 		h("div", { className: "reels", style: P.s([84,478,676,884]) }, [0,1,2,3,4].map((c) => h("div", { key: c, className: busy && col <= c ? "roll" : "" },
@@ -26042,7 +26055,7 @@ function RoyalSpin777({ game, balance, onCompleteInstantRound, soundEnabled, onT
 const sha = async (s) => sha256(s);
 function CrashMulti({ balance, onReserveWager, onSettleRound, soundEnabled, onToggleSound }) {
 	const R = import_react, h = R.createElement;
-	const [bet, setBet] = R.useState(100), ts99b48 = window.ts99Bet && window.ts99Bet(bet, setBet, 10, 5000), [auto, setAuto] = R.useState(true), [at_, setAt] = R.useState(2), [rules, setRules] = R.useState(false), [, draw] = R.useState(0);
+	const [bet, setBet] = R.useState(100), ts99b48 = window.ts99Bet && window.ts99Bet(bet, setBet, 10, 1e9), [auto, setAuto] = R.useState(true), [at_, setAt] = R.useState(2), [rules, setRules] = R.useState(false), [, draw] = R.useState(0);
 	const s = R.useRef({ phase: "idle", m: 1, t: 0, pts: [], hist: [], stake: 0, won: 0, hash: "", proof: "" }).current, raf = R.useRef(0), live = R.useRef({});
 	live.current = { auto, at: at_, onSettleRound };
 	usePending("crash", () => s.stake ? { game: "crash-multiplier", wager: s.stake, payout: Math.floor(s.stake * s.m), detail: "Left at " + s.m.toFixed(2) + "x", paid: true } : null);
@@ -26068,7 +26081,7 @@ function CrashMulti({ balance, onReserveWager, onSettleRound, soundEnabled, onTo
 	};
 	const fly = s.phase === "fly", top = Math.max(12, s.m * 1.25), n = s.pts.length - 1 || 1, P = at([58,105,698,1344]);
 	const xy = s.pts.map((m, i) => [i / n * Math.min(84, s.t * 14), 100 - Math.pow((m - 1) / (top - 1), .6) * 82]), end = xy[xy.length - 1] || [0, 100];
-	const set = (v) => setBet(Math.max(10, Math.min(5000, Math.floor(v))));
+	const set = (v) => setBet(Math.max(10, Math.floor(v)));
 	return stage("crash", [58,105,698,1344],
 		P("t gold left", [138,183,285,205], "#1a2247", balance.toLocaleString() + " COINS"),
 		...rpIcons(P, null, [498,154,554,206], soundEnabled, onToggleSound, () => setRules(!rules)),
@@ -26125,7 +26138,7 @@ function betAt(x, y) {
 const rouletteWin = (bets, n) => bets.reduce((a, b) => a + (b.nums.includes(n) ? b.amt * 36 / b.nums.length : 0), 0);
 function RouletteRoyale({ balance, onReserveWager, onSettleRound }) {
 	const R = import_react, h = R.createElement, P = at([0,0,756,1344]);
-	const [chip, setChip] = R.useState(10), ts99b49 = window.ts99Bet && window.ts99Bet(chip, setChip, 10, 5000), [bets, setBets] = R.useState([]), [last, setLast] = R.useState([]), [busy, setBusy] = R.useState(false), [rules, setRules] = R.useState(false);
+	const [chip, setChip] = R.useState(10), ts99b49 = window.ts99Bet && window.ts99Bet(chip, setChip, 10, 1e9), [bets, setBets] = R.useState([]), [last, setLast] = R.useState([]), [busy, setBusy] = R.useState(false), [rules, setRules] = R.useState(false);
 	const [res, setRes] = R.useState(null), [hist, setHist] = R.useState([]), [rot, setRot] = R.useState([0, 0]), pend = R.useRef(null), tm = R.useRef(0);
 	const total = bets.reduce((a, b) => a + b.amt, 0);
 	const settle = () => { if (pend.current) { onSettleRound(pend.current); pend.current = null; } };
@@ -26194,7 +26207,7 @@ function dealerPlay(d, shoe, hands, split, fate) {
 function newShoe() { const s = []; for (let d = 0; d < 6; d++) for (let su = 0; su < 4; su++) for (let r = 0; r < 13; r++) s.push({ r, s: su }); for (let i = s.length - 1; i > 0; i--) { const a = new Uint32Array(1); crypto.getRandomValues(a); const j = a[0] % (i + 1); [s[i], s[j]] = [s[j], s[i]]; } return s; }
 function Blackjack21({ balance, onReserveWager, onSettleRound, soundEnabled, onToggleSound }) {
 	const R = import_react, h = R.createElement, P = at([104,105,652,1300]);
-	const [, draw] = R.useState(0), [chip, setChip] = R.useState(100), ts99b50 = window.ts99Bet && window.ts99Bet(chip, setChip, 10, 5000), [rules, setRules] = R.useState(false), tm = R.useRef(0);
+	const [, draw] = R.useState(0), [chip, setChip] = R.useState(100), ts99b50 = window.ts99Bet && window.ts99Bet(chip, setChip, 10, 1e9), [rules, setRules] = R.useState(false), tm = R.useRef(0);
 	const s = R.useRef({ shoe: [], phase: "bet", hands: [], dealer: [], i: 0, ins: 0, msg: "PLACE YOUR BET" }).current;
 	const redraw = () => draw((v) => v + 1), take = () => s.shoe.pop(), settleRef = R.useRef(onSettleRound); settleRef.current = onSettleRound;
 	/* page closed mid-hand: the player stands and the dealer plays the hand out */
@@ -26222,7 +26235,7 @@ function Blackjack21({ balance, onReserveWager, onSettleRound, soundEnabled, onT
 		Object.assign(s, { hands: [{ cards: [a, b], bet: chip }], dealer: [d1, d2], i: 0, ins: 0, msg: "" });
 		if (d1.r === 0) { s.phase = "insure"; redraw(); } else afterPeek();
 	};
-	const insure = (yes) => { if (yes && onReserveWager(chip / 2)) s.ins = chip / 2; afterPeek(); };
+	const insure = (yes) => { const half = Math.floor(chip / 2); if (yes && onReserveWager(half)) s.ins = half; afterPeek(); };
 	const cur = s.phase === "play" ? s.hands[s.i] : null, two = cur && cur.cards.length === 2;
 	const hit = () => { cur.cards.push(take()); next(); };
 	const stand = () => { cur.done = true; next(); };
@@ -26265,14 +26278,14 @@ const stage = (key, c, rules, setRules, rulesBox, ...kids) => { const P = at(c);
 	h("button", { type: "button", className: "rb", style: P.s(rulesBox), onClick: () => setRules(!rules) }, "RULES"),
 	rules ? h("img", { className: "rov", src: RPX.rules[key], alt: "Game rules. Tap to close", onClick: () => setRules(false) }) : null,
 	rules ? rtpNote({ dice: "lucky-dice-100", plinko: "mega-plinko", mines: "diamond-mines" }[key]) : null); };
-const clampBet = (v, min) => Math.max(min, Math.min(5000, Math.floor(v)));
+const clampBet = (v, min) => Math.max(10, Math.floor(v));
 
 // Lucky Dice 100: result 0.00-99.99, 98% RTP
 const diceMult = (chance) => Math.floor(Math.round(rtpOr("lucky-dice-100", .98) * 1e4) / chance + 1e-9) / 100;
 const diceWin = (r, target, over) => over ? r >= target * 100 : r < target * 100;
 function LuckyDice100({ balance, onCompleteInstantRound, soundEnabled, onToggleSound }) {
 	const R = import_react, c = [103,130,654,1280], P = at(c);
-	const [bet, setBet] = R.useState(100), ts99b51 = window.ts99Bet && window.ts99Bet(bet, setBet, 10, 5000), [target, setTarget] = R.useState(50), [over, setOver] = R.useState(false), [val, setVal] = R.useState(5000), [out, setOut] = R.useState(null), [busy, setBusy] = R.useState(false), [rules, setRules] = R.useState(false);
+	const [bet, setBet] = R.useState(100), ts99b51 = window.ts99Bet && window.ts99Bet(bet, setBet, 10, 1e9), [target, setTarget] = R.useState(50), [over, setOver] = R.useState(false), [val, setVal] = R.useState(5000), [out, setOut] = R.useState(null), [busy, setBusy] = R.useState(false), [rules, setRules] = R.useState(false);
 	const pend = R.useRef(null), timers = R.useRef([]);
 	const settle = () => { if (pend.current) { onCompleteInstantRound(pend.current); pend.current = null; } };
 	usePending("dice100", () => pend.current && { game: "lucky-dice-100", ...pend.current });
@@ -26324,7 +26337,7 @@ function table(rows, risk) {
 const bucketColor = (i, n) => ["#c026d3","#dc2626","#ea580c","#d97706","#16a34a","#2563eb","#7c3aed"][Math.min(6, Math.floor(Math.min(i, n - 1 - i) / ((n - 1) / 2) * 6.99))];
 function MegaPlinko({ balance, onReserveWager, onSettleRound, soundEnabled, onToggleSound }) {
 	const R = import_react, c = [80,108,679,1295], P = at(c);
-	const [bet, setBet] = R.useState(100), ts99b52 = window.ts99Bet && window.ts99Bet(bet, setBet, 10, 5000), [rows, setRows] = R.useState(16), [risk, setRisk] = R.useState("HIGH"), [auto, setAuto] = R.useState(false), [rules, setRules] = R.useState(false), [, draw] = R.useState(0), [last, setLast] = R.useState(null);
+	const [bet, setBet] = R.useState(100), ts99b52 = window.ts99Bet && window.ts99Bet(bet, setBet, 10, 1e9), [rows, setRows] = R.useState(16), [risk, setRisk] = R.useState("HIGH"), [auto, setAuto] = R.useState(false), [rules, setRules] = R.useState(false), [, draw] = R.useState(0), [last, setLast] = R.useState(null);
 	const s = R.useRef({ balls: [], id: 0 }).current, raf = R.useRef(0), settleRef = R.useRef(onSettleRound); settleRef.current = onSettleRound;
 	usePending("plinko", () => s.balls.map((b) => ({ game: "mega-plinko", wager: b.bet, payout: Math.floor(b.bet * b.m), detail: `Plinko ${b.m}x`, paid: true })));
 	const tbl = table(rows, risk), gap = 520 / (rows + 2), dy = 430 / rows;
@@ -26367,7 +26380,7 @@ function MegaPlinko({ balance, onReserveWager, onSettleRound, soundEnabled, onTo
 const minesMult = (mines, gems) => gems ? Math.round(Math.round(rtpOr("diamond-mines", .97) * 1e4) / 100 * choose(25, gems) / choose(25 - mines, gems)) / 100 : 1;
 function DiamondMines({ balance, onReserveWager, onRefundWager, onSettleRound, soundEnabled, onToggleSound }) {
 	const R = import_react, c = [100,105,657,1285], P = at(c);
-	const [bet, setBet] = R.useState(100), ts99b53 = window.ts99Bet && window.ts99Bet(bet, setBet, 10, 5000), [mines, setMines] = R.useState(3), [rules, setRules] = R.useState(false), [, draw] = R.useState(0);
+	const [bet, setBet] = R.useState(100), ts99b53 = window.ts99Bet && window.ts99Bet(bet, setBet, 10, 1e9), [mines, setMines] = R.useState(3), [rules, setRules] = R.useState(false), [, draw] = R.useState(0);
 	const s = R.useRef({ live: false, bombs: new Set(), open: new Set(), stake: 0, m: 3, msg: "" }).current, ref = R.useRef({}); ref.current = { onRefundWager, onSettleRound };
 	usePending("mines", () => !s.live ? null : s.open.size ? { game: "diamond-mines", wager: s.stake, payout: Math.floor(s.stake * minesMult(s.m, s.open.size)), detail: `Mines ${minesMult(s.m, s.open.size)}x`, paid: true } : { game: "diamond-mines", wager: s.stake, payout: s.stake, paid: true, refund: true });
 	const redraw = () => draw((v) => v + 1);
@@ -26419,7 +26432,7 @@ var SlotGamesRouter = (props) => {
 };
 // src/games/SpecialGames.tsx
 var MinePuzzleGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b54 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b54 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [mineCount, setMineCount] = import_react.useState(3);
 	const [active, setActive] = import_react.useState(false);
 	const [mines, setMines] = import_react.useState([]);
@@ -26572,7 +26585,7 @@ var MinePuzzleGame = ({ game, balance, onReserveWager, onSettleRound }) => {
 	});
 };
 var SafeCrackerGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b55 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b55 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [active, setActive] = import_react.useState(false);
 	const [secret, setSecret] = import_react.useState([
 		1,
@@ -26742,7 +26755,7 @@ var SafeCrackerGame = ({ game, balance, onReserveWager, onSettleRound }) => {
 	});
 };
 var MultiplierChallengeGame = ({ game, balance, onCompleteInstantRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b56 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b56 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [target, setTarget] = import_react.useState(2.5);
 	const [rolled, setRolled] = import_react.useState(null);
 	const [wonLast, setWonLast] = import_react.useState(null);
@@ -26860,7 +26873,7 @@ var MultiplierChallengeGame = ({ game, balance, onCompleteInstantRound }) => {
 	});
 };
 var DragonQuestGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b57 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b57 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [active, setActive] = import_react.useState(false);
 	const [heroHp, setHeroHp] = import_react.useState(100);
 	const [dragonHp, setDragonHp] = import_react.useState(120);
@@ -27078,7 +27091,7 @@ var TOWER_MULTS = [
 	25
 ];
 var TreasureTowerGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b58 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b58 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [active, setActive] = import_react.useState(false);
 	const [level, setLevel] = import_react.useState(0);
 	const [shieldReady, setShieldReady] = import_react.useState(true);
@@ -27299,7 +27312,7 @@ var RED_NUMS = /* @__PURE__ */ new Set([
 	36
 ]);
 var RouletteGame = ({ game, balance, onCompleteInstantRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b59 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b59 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [betType, setBetType] = import_react.useState("red");
 	const [exactNum, setExactNum] = import_react.useState(7);
 	const [spinning, setSpinning] = import_react.useState(false);
@@ -27836,7 +27849,7 @@ var LUCKY_TIERS = {
 	]
 };
 var LuckyWheelGame = ({ game, balance, onCompleteInstantRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b60 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b60 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [risk, setRisk] = import_react.useState("balanced");
 	const [rotation, setRotation] = import_react.useState(0);
 	const [spinning, setSpinning] = import_react.useState(false);
@@ -28013,7 +28026,7 @@ var COLOR_SEGMENTS = [
 	}
 ];
 var ColorWheelGame = ({ game, balance, onCompleteInstantRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b61 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b61 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [pick, setPick] = import_react.useState("blue");
 	const [rotation, setRotation] = import_react.useState(0);
 	const [spinning, setSpinning] = import_react.useState(false);
@@ -28159,7 +28172,7 @@ var INNER_MULTS = [
 	5
 ];
 var PrizeWheelGame = ({ game, balance, onCompleteInstantRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b62 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b62 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [outerRot, setOuterRot] = import_react.useState(0);
 	const [innerRot, setInnerRot] = import_react.useState(0);
 	const [spinning, setSpinning] = import_react.useState(false);
@@ -28269,7 +28282,7 @@ var NUM_SEGMENTS = Array.from({ length: 20 }, (_, i) => ({
 	value: i + 1
 }));
 var NumberWheelGame = ({ game, balance, onCompleteInstantRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b63 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b63 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
 	const [mode, setMode] = import_react.useState("high");
 	const [exact, setExact] = import_react.useState(14);
 	const [rotation, setRotation] = import_react.useState(0);
@@ -28399,7 +28412,7 @@ var WheelGamesRouter = (props) => {
 	}
 };
 // src/games/GameEngineHost.tsx
-var GameEngineHost = ({ game, balance, isFavorite, soundEnabled, history, onBack, onToggleFavorite, onToggleSound, onSelectGame, onReserveWager, onRefundWager, onSettleRound, onCompleteInstantRound, onFreeRefill }) => {
+var GameEngineHost = ({ game, balance, isFavorite, soundEnabled, history, onBack, onToggleFavorite, onToggleSound, onSelectGame, onReserveWager, onRefundWager, onSettleRound, onCompleteInstantRound, onFreeRefill, kit, onInfo }) => {
 	const [showRules, setShowRules] = import_react.useState(false);
 	const [showHist, setShowHist] = import_react.useState(false);
 	import_react.useEffect(() => setShowHist(false), [game.id]);
@@ -28551,7 +28564,7 @@ var GameEngineHost = ({ game, balance, isFavorite, soundEnabled, history, onBack
 			}),
 			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 				className: "grid grid-cols-1 xl:grid-cols-12 gap-6 items-start",
-				children: [isFullWidthCinema ? /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+				children: [kit ? import_react.createElement("div", { className: "xl:col-span-12", key: "kit" }, import_react.createElement(TS99KitFrame, { ...engineProps, key: "kit:" + resetKey, html: kit, onInfo })) : isFullWidthCinema ? /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 					className: "xl:col-span-12",
 					children: renderEngine()
 				}) : /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
@@ -28681,7 +28694,7 @@ function applyPending(st) {
 	let list = [];
 	try { list = JSON.parse(localStorage.getItem(PENDING_KEY)) || []; localStorage.removeItem(PENDING_KEY); } catch {}
 	for (const r of Array.isArray(list) ? list : []) {
-		const game = GAME_MAP[r.game], wager = Math.round(+r.wager) || 0, payout = Math.round(+r.payout) || 0;
+		const game = GAME_MAP[r.game], wager = Math.round(+r.wager) || 0, payout = rpCoins(+r.payout) || 0;
 		if (!game) continue;
 		st = { ...st, balance: Math.max(0, st.balance + payout - (r.paid ? 0 : wager)) };
 		if (r.refund) continue;
@@ -28781,7 +28794,7 @@ function useArcadeState() {
 	const canClaimDailyBonus = state.dailyBonusLastClaim !== getTodayKey();
 	const reserveWager = import_react.useCallback((amount) => {
 		const clean = Math.round(amount);
-		if (clean <= 0 || stateRef.current.balance < clean) return false;
+		if (clean < 10 || stateRef.current.balance < clean) return false;
 		const nextBalance = Math.max(0, Math.round(stateRef.current.balance - clean));
 		stateRef.current = {
 			...stateRef.current,
@@ -28814,7 +28827,7 @@ function useArcadeState() {
 		const game = GAME_MAP[gameId];
 		if (!game) return false;
 		const wager = Math.max(0, Math.round(payload.wager));
-		const payout = Math.max(0, Math.round(payload.payout));
+		const payout = Math.max(0, rpCoins(payload.payout));
 		if (!alreadyDeducted && stateRef.current.balance < wager) return false;
 		const estimatedNextBalance = alreadyDeducted ? Math.max(0, Math.round(stateRef.current.balance + payout)) : Math.max(0, Math.round(stateRef.current.balance - wager + payout));
 		stateRef.current = {
@@ -28870,6 +28883,7 @@ function useArcadeState() {
 				}
 			};
 		});
+		window.ts99Sound?.settle();
 		if (payout > wager) window.rpFx?.win(payout, wager, gameId);
 		if (!payload.silent) {
 			if (payload.outcome === "win") {
@@ -29072,7 +29086,7 @@ var TS99CustomGame = ({ game, balance, onBack, onBet, onWin }) => {
 			if (!d || (d.ts99 !== "bet" && d.ts99 !== "win")) return;
 			const amount = Math.floor(Number(d.amount));
 			if (d.ts99 === "bet") {
-				const ok = Number.isFinite(amount) && amount > 0 && cb.current.onBet(amount);
+				const ok = Number.isFinite(amount) && amount >= 10 && cb.current.onBet(amount);
 				if (ok) {
 					// A new bet without a "win" before it means the last round was lost.
 					if (bet.current > 0) cb.current.onWin(bet.current, 0, true);
@@ -29109,7 +29123,7 @@ var TS99UserChip = () => {
 	const name = String(user.name || user.email || "?");
 	return h("div", { className: "ts-user" },
 		h("button", { type: "button", className: "ts-chip", "aria-expanded": open, "aria-label": "Account: " + name, onClick: () => setOpen(!open) }, h("i", { "aria-hidden": true }, Array.from(name)[0].toUpperCase()), h("span", null, name)),
-		open && h("div", { className: "ts-menu" }, h("b", null, name), h("small", null, user.email || ""), h(TS99Id), h("button", { type: "button", className: "ts-picbtn", onClick: () => { setOpen(false); window.ts99Photo(); } }, "প্রোফাইল ছবি"), h("button", { type: "button", className: "ts-vipbtn", onClick: () => { setOpen(false); window.ts99Vip(); } }, "👑 VIP সাবস্ক্রিপশন"), h("button", { type: "button", className: "ts-refbtn", onClick: () => { setOpen(false); window.ts99Referral(); } }, "🎁 রেফার করে কয়েন পান"), h("button", { type: "button", onClick: () => window.ts99Logout() }, "Log out")));
+		open && h("div", { className: "ts-menu" }, h("b", null, name), h("small", null, user.email || ""), h(TS99Id), h("button", { type: "button", className: "ts-picbtn", onClick: () => { setOpen(false); window.ts99Photo(); } }, "প্রোফাইল ছবি"), h("button", { type: "button", className: "ts-refbtn", onClick: () => { setOpen(false); window.ts99Referral(); } }, "🎁 রেফার করে কয়েন পান"), h("button", { type: "button", onClick: () => window.ts99Logout() }, "Log out")));
 };
 // A built-in game that the admin replaced with an HTML file: fetch the file, then run it in the same sandbox.
 var TS99GameFile = ({ game, version, ...rest }) => {
@@ -29121,7 +29135,7 @@ var TS99GameFile = ({ game, version, ...rest }) => {
 		window.ts99GameHtml(game.id, version).then((text) => { if (live) setHtml(text); }, () => { if (live) setFailed(true); });
 		return () => { live = false; };
 	}, [round]);
-	if (html !== null) return h(TS99CustomGame, { ...rest, game: { ...game, html } });
+	if (html !== null) return TS99_KIT.test(html) ? h(TS99KitGame, { html, game, host: rest.host }) : h(TS99CustomGame, { ...rest, game: { ...game, html } });
 	return h("div", { className: "ts-custom" },
 		h("header", null, h("button", { type: "button", onClick: rest.onBack }, "← Back"), h("h2", null, game.name)),
 		h("div", { className: "ts-loadgame", role: "status" }, failed
@@ -29261,6 +29275,114 @@ var TS99Slider = ({ slides, renderArt }) => {
 		arrow(-1, "Previous slide", ChevronLeft, "l"), arrow(1, "Next slide", ChevronRight, "r"),
 		h("div", { className: "ts-dots" }, all.map((s, i) => h("button", { key: s.id, type: "button", "aria-label": "Go to slide " + (i + 1), "aria-current": i === at, onClick: () => { soundFX.click(); setFrom(at); show(i); } }))));
 };
+// The app side of a game that runs as "kit + game code" in the sandbox (client/kit.js is the other side).
+// The header, rules and history stay the app's own; only the game area is the frame.
+var TS99_KIT = /^\s*<!-- ts99-kit:(\d{1,3}) game:[a-z0-9-]+ -->/, ts99KitFiles = {};
+// The kit file, with the game's pictures put inside so they also show without internet.
+function ts99KitHtml(html) {
+	const v = html.match(TS99_KIT)[1], load = (url) => fetch(url).then((r) => { if (!r.ok) throw new Error(url); return r; });
+	const kit = ts99KitFiles[v] || (ts99KitFiles[v] = load("kit/v" + v + ".html").then((r) => r.text()));
+	kit.catch(() => { delete ts99KitFiles[v]; });
+	const names = Array.from(new Set(html.match(/assets\/img\/[0-9a-f]{12}\.(?:webp|jpg|png|gif)/g) || []));
+	const pictures = names.map((name) => load(name).then((r) => r.blob()).then((b) => new Promise((ok, no) => {
+		const f = new FileReader();
+		f.onload = () => ok([name, f.result]);
+		f.onerror = no;
+		f.readAsDataURL(b);
+	})).catch(() => [name, new URL(name, location.href).href]));
+	return Promise.all([kit, ...pictures]).then(([head, ...list]) => {
+		const map = Object.fromEntries(list);
+		return head + html.replace(/assets\/img\/[0-9a-f]{12}\.(?:webp|jpg|png|gif)/g, (n) => map[n]);
+	});
+}
+var TS99KitFrame = ({ game, html, balance, soundEnabled, onReserveWager, onRefundWager, onSettleRound, onCompleteInstantRound, onToggleSound, onInfo }) => {
+	const R = import_react, h = R.createElement, ref = R.useRef(null), cb = R.useRef({}), st = R.useRef({ on: false, n: 0, top: 0, list: [] });
+	const [height, setHeight] = R.useState(560), [shown, setShown] = R.useState(false), key = "ts99_kit_" + game.id;
+	cb.current = { balance, soundEnabled, onReserveWager, onRefundWager, onSettleRound, onCompleteInstantRound, onToggleSound, onInfo };
+	const saved = () => { try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; } };
+	const send = (more) => {
+		if (!st.current.on || !ref.current) return;
+		const now = window.ts99Arcade.get(), root = document.documentElement.dataset;
+		let labels = null;
+		try { labels = JSON.parse(localStorage.getItem("ts99_labels")); } catch {}
+		ref.current.contentWindow.postMessage({
+			ts99: "host", n: st.current.n, id: game.id, balance: now.balance, sound: now.soundEnabled, rtp: window.TS99RTP ? window.TS99RTP.target(game.id) : null,
+			lang: window.appLang.get(), theme: root.theme, motion: root.motion !== "off", vh: window.innerHeight, labels, ...more
+		}, "*");
+	};
+	R.useEffect(() => { send(); }, [balance, soundEnabled]);
+	R.useEffect(() => {
+		const s = st.current, num = (v) => { v = Math.round(Number(v)); return Number.isFinite(v) && v >= 0 && v <= 1e12 ? v : NaN; };
+		// A result is taken only after a bet, and within the largest win a game can have.
+		const result = (r, paid) => {
+			if (!r || typeof r !== "object") return null;
+			const wager = num(r.wager), payout = num(r.payout);
+			if (!paid) s.top = Math.max(s.top, wager || 0);
+			if (Number.isNaN(wager) || Number.isNaN(payout) || payout > s.top * 10000) return null;
+			return { wager, payout, outcome: ["win", "loss", "push"].includes(r.outcome) ? r.outcome : payout > wager ? "win" : payout < wager ? "loss" : "push", detail: String(r.detail || "").slice(0, 120), silent: !!r.silent };
+		};
+		const onMsg = (e) => {
+			const frame = ref.current, d = e.data, c = cb.current;
+			if (!frame || e.source !== frame.contentWindow || !d || d.ts99 !== "kit") return;
+			if (Number.isInteger(d.n)) s.n = d.n;
+			if (d.op === "ready") { s.on = true; return send({ saved: saved() }); }
+			if (d.op === "size") { const v = num(d.height); if (v > 0) { setHeight(Math.min(6000, v)); setShown(true); } return; }
+			if (d.op === "sound") return c.onToggleSound();
+			if (d.op === "info") { if (c.onInfo && d.info && typeof d.info === "object") c.onInfo({ name: String(d.info.name || game.name).slice(0, 60), instructions: String(d.info.instructions || "").slice(0, 600), rules: Array.isArray(d.info.rules) ? d.info.rules.slice(0, 20).map((x) => String(x).slice(0, 300)) : game.rules }); return; }
+			if (d.op === "pending") { s.list = Array.isArray(d.list) ? d.list.slice(0, 200) : []; return; }
+			if (d.op === "save") {
+				const all = saved(), k = String(d.key).slice(0, 60);
+				if (typeof d.value === "string" && d.value.length < 20000) all[k] = d.value; else delete all[k];
+				const text = JSON.stringify(all);
+				if (text.length < 60000) try { localStorage.setItem(key, text); } catch {}
+				return;
+			}
+			if (d.op === "bet") {
+				const v = num(d.amount), ok = v >= 10 && c.onReserveWager(v);
+				if (ok) s.top = Math.max(s.top, v);
+				return send(ok ? null : { refused: true });
+			}
+			if (d.op === "refund") { const v = num(d.amount); if (v > 0 && v <= s.top) c.onRefundWager(v); return send(); }
+			if (d.op === "settle") { const r = result(d.round, true); if (r) c.onSettleRound(r); return send(); }
+			if (d.op === "instant") { const r = result(d.round, false); return send(r && c.onCompleteInstantRound(r) ? null : { refused: true }); }
+		};
+		const waiting = () => s.list.flatMap((r) => { const x = result(r, !!(r && r.paid)); return x ? [{ ...x, game: game.id, paid: !!r.paid, refund: !!r.refund }] : []; });
+		rpPending.ts99kit = waiting;
+		const resize = () => send();
+		window.addEventListener("message", onMsg);
+		window.addEventListener("resize", resize);
+		return () => {
+			window.removeEventListener("message", onMsg);
+			window.removeEventListener("resize", resize);
+			delete rpPending.ts99kit;
+			// The player leaves in the middle of a round: it ends as the game said it would.
+			for (const r of waiting()) {
+				if (r.refund) { if (r.payout > 0) cb.current.onRefundWager(r.payout); }
+				else if (r.paid) cb.current.onSettleRound(r);
+				else cb.current.onCompleteInstantRound(r);
+			}
+		};
+	}, []);
+	return h(R.Fragment, null, game.id === "aviator" && h("i", { className: "avi-root", hidden: true }),
+		!shown && h("p", { role: "status", style: { textAlign: "center", padding: "24px 0", margin: 0 } }, rpL("গেম খুলছে…", "Opening the game…")),
+		h("iframe", { ref, title: game.name, sandbox: "allow-scripts", srcDoc: html, referrerPolicy: "no-referrer", allow: "autoplay", className: "ts-kit", style: { display: "block", width: "100%", height, border: 0, background: "transparent", colorScheme: "normal" } }));
+};
+// Fetches the kit, then shows the app's normal game page with the frame as the game.
+var TS99KitGame = ({ html, game, host }) => {
+	const R = import_react, h = R.createElement, [page, setPage] = R.useState(null), [failed, setFailed] = R.useState(false), [info, setInfo] = R.useState(null), [round, setRound] = R.useState(0);
+	R.useEffect(() => {
+		let live = true;
+		setFailed(false);
+		ts99KitHtml(html).then((text) => { if (live) setPage(text); }, () => { if (live) setFailed(true); });
+		return () => { live = false; };
+	}, [round]);
+	if (page) return h(GameEngineHost, { ...host, game: { ...game, ...info }, kit: page, onInfo: setInfo });
+	return h("div", { className: "ts-custom" },
+		h("header", null, h("button", { type: "button", onClick: host.onBack }, "← Back"), h("h2", null, game.name)),
+		h("div", { className: "ts-loadgame", role: "status" }, failed
+			? h("button", { type: "button", onClick: () => setRound(round + 1) }, rpL("আবার চেষ্টা", "Try again"))
+			: h("p", null, rpL("গেম খুলছে…", "Opening the game…"))));
+};
 // src/App.tsx
 function App() {
 	const [ts99v, setTs99v] = import_react.useState(0);
@@ -29272,6 +29394,8 @@ function App() {
 	const [showNotifications, setShowNotifications] = import_react.useState(false);
 	const unreadCount = state.notifications.filter((n) => !n.read).length;
 	window.ts99InGame = !!activeGameId;
+	window.ts99Game = activeGameId;
+	window.ts99Cat = (GAME_MAP[activeGameId] || {}).category;
 	const ts99Open = import_react.useRef({});
 	if (ts99Open.current.id !== activeGameId) ts99Open.current = { id: activeGameId, file: (window.ts99Files || {})[activeGameId] };
 	import_react.useEffect(() => {
@@ -29545,7 +29669,8 @@ function App() {
 						className: "flex-1 min-w-0 space-y-7",
 						children: activeGame && (activeGame.custom || ts99Open.current.file) ? import_react.createElement(activeGame.custom ? TS99CustomGame : TS99GameFile, {
 							key: activeGame.id, game: activeGame, version: ts99Open.current.file?.version, balance: state.balance, onBack: () => setActiveGameId(null), onBet: reserveWager,
-							onWin: (wager, payout, silent) => recordOutcome(activeGame.id, { wager, payout, outcome: payout > wager ? "win" : payout < wager ? "loss" : "push", detail: "", silent }, true)
+							onWin: (wager, payout, silent) => recordOutcome(activeGame.id, { wager, payout, outcome: payout > wager ? "win" : payout < wager ? "loss" : "push", detail: "", silent }, true),
+							host: { balance: state.balance, isFavorite: state.favorites.includes(activeGame.id), soundEnabled: state.soundEnabled, history: state.history, onBack: () => setActiveGameId(null), onToggleFavorite: toggleFavorite, onToggleSound: toggleSound, onSelectGame: openGame, onReserveWager: reserveWager, onRefundWager: refundWager, onSettleRound: (p) => recordOutcome(activeGame.id, p, true), onCompleteInstantRound: (p) => recordOutcome(activeGame.id, p, false) }
 						}) : activeGame ? /* @__PURE__ */ import_jsx_runtime.jsx(GameEngineHost, {
 							key: activeGame.id,
 							game: activeGame,

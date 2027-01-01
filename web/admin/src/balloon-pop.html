@@ -1,0 +1,371 @@
+<!-- ts99-kit:1 game:balloon-pop -->
+<!--
+  TS99 গেমের কোড: Balloon Pop
+  ১) পুরোটা কপি করুন, বদলান (নিজে বা AI দিয়ে), আবার এই ঘরে পেস্ট করে "গেম বদলান" চাপুন।
+  ২) একদম প্রথম লাইনটা (ts99-kit) রাখতেই হবে। ওটা থাকলে React, শব্দ, কয়েন, বাজির ঘর নিজে থেকেই কাজ করে।
+
+  For an AI tool: this is one game as an HTML fragment. Return the complete fragment and keep the first line.
+  - It runs in a sandboxed iframe after a kit that provides window.TS99Kit (React 19, jsx, icons, soundFX, ...).
+    No import, no fetch, no outside scripts. Pictures: assets/img/... (already online) or data: URLs.
+  - Coins belong to the app. The component gets these props:
+      game, balance, soundEnabled, onToggleSound()
+      onReserveWager(bet) -> true/false      takes the bet at the start of a round (false: not enough coins)
+      onSettleRound({ wager, payout, outcome: "win" | "loss" | "push", detail })   ends that round, payout includes the bet
+      onCompleteInstantRound({ wager, payout, outcome, detail })                   both steps in one, for instant games
+      onRefundWager(bet)                     gives a bet back
+  - Smallest bet is 10, the largest is the player's balance.
+  - rtpx() gives the average return that the admin chose (Win rate page). Keep these calls, then the setting works here too.
+  - New styles: add a second <style> without attributes below the first ones; it wins over them.
+-->
+<style data-ts99="balloon-3d" data-before="history-book">
+.bp-balloon{position:relative;background:radial-gradient(circle at 32% 26%,#fff 0 4%,#ffd7a0 14%,#ff7a18 42%,#e11d48 70%,#7f0d2c)!important;box-shadow:inset -14px -18px 30px #4c051980,inset 8px 8px 18px #fff6,0 22px 30px #0009!important;animation:bp-float 2.2s ease-in-out infinite alternate}
+.bp-balloon::before{content:"";position:absolute;top:18px;left:26px;width:26px;height:44px;border-radius:50%;background:linear-gradient(#fffc,#fff0);transform:rotate(32deg)}
+@keyframes bp-float{from{transform:translateY(5px) rotate(-3deg)}to{transform:translateY(-7px) rotate(3deg)}}
+.bp-pop{position:relative;padding:50px}
+.bp-pop::before{content:"";position:absolute;left:50%;top:50%;width:12px;height:18px;margin:-9px -6px;border-radius:50%;pointer-events:none;box-shadow:-90px -40px #fb7185,-50px -80px #fbbf24,20px -90px #f97316,80px -50px #e11d48,95px 30px #fbbf24,45px 80px #fb7185,-35px 85px #f97316,-95px 35px #e11d48;animation:bp-burst .7s ease-out both}
+@keyframes bp-burst{from{transform:scale(.1);opacity:1}to{transform:scale(1.25);opacity:0}}
+</style>
+<script>
+(function () {
+"use strict";
+if (!window.TS99Kit) { document.body.textContent = "অ্যাপ আপডেট করুন / Please update the app"; return; }
+const { React, jsx, jsxs, soundFX, usePending } = TS99Kit;
+
+/* ==========================================================================
+   SETTINGS / সেটিং: নাম, লেখা, শুরুর বাজি
+   ========================================================================== */
+const game = {
+	"id": "balloon-pop",
+	"name": "Balloon Pop",
+	"category": "crash",
+	"categoryLabel": "Crash & Arcade",
+	"tagline": "Pump air to inflate the multiplier without bursting it",
+	"instructions": "Press Pump Air to expand the balloon and boost your multiplier step-by-step, or Collect before it pops!",
+	"rules": [
+		"Each pump increases balloon size and raises the virtual reward multiplier.",
+		"Hidden pressure limit determines when the balloon bursts.",
+		"Collect at any point after the first pump to lock in your virtual coins."
+	],
+	"accentFrom": "#F97316",
+	"accentTo": "#FACC15",
+	"glowColor": "#F6CB6E",
+	"defaultWager": 200,
+	"minWager": 10,
+	"maxWager": 1000000000
+};
+
+/* ==========================================================================
+   SHARED PARTS / অন্য গেমেও আছে এমন অংশের কপি (বদলালে শুধু এই গেম বদলাবে)
+   ========================================================================== */
+var GoldCoinIcon = ({ className = "h-5 w-5" }) => {
+	const uid = React.useId().replace(/:/g, "");
+	return jsxs("svg", {
+		viewBox: "0 0 32 32",
+		className: `inline-block shrink-0 ${className}`,
+		"aria-hidden": "true",
+		children: [
+			jsxs("defs", { children: [jsxs("radialGradient", {
+				id: `${uid}-outer`,
+				cx: "35%",
+				cy: "28%",
+				r: "72%",
+				children: [
+					jsx("stop", {
+						offset: "0%",
+						stopColor: "#FFF7B2"
+					}),
+					jsx("stop", {
+						offset: "38%",
+						stopColor: "#FFD24C"
+					}),
+					jsx("stop", {
+						offset: "78%",
+						stopColor: "#E69B12"
+					}),
+					jsx("stop", {
+						offset: "100%",
+						stopColor: "#A86400"
+					})
+				]
+			}), jsxs("linearGradient", {
+				id: `${uid}-inner`,
+				x1: "15%",
+				y1: "10%",
+				x2: "85%",
+				y2: "90%",
+				children: [
+					jsx("stop", {
+						offset: "0%",
+						stopColor: "#FFE98A"
+					}),
+					jsx("stop", {
+						offset: "50%",
+						stopColor: "#F5B41A"
+					}),
+					jsx("stop", {
+						offset: "100%",
+						stopColor: "#C47800"
+					})
+				]
+			})] }),
+			jsx("circle", {
+				cx: "16",
+				cy: "16",
+				r: "14.5",
+				fill: `url(#${uid}-outer)`,
+				stroke: "#8F5200",
+				strokeWidth: "1.5"
+			}),
+			jsx("circle", {
+				cx: "16",
+				cy: "16",
+				r: "11.2",
+				fill: `url(#${uid}-inner)`,
+				stroke: "#FFF3A8",
+				strokeOpacity: "0.7",
+				strokeWidth: "1"
+			}),
+			jsx("text", {
+				x: "16",
+				y: "21.2",
+				textAnchor: "middle",
+				fill: "#6B3A00",
+				fontSize: "16",
+				fontWeight: "900",
+				fontFamily: "Outfit, system-ui, sans-serif",
+				children: "$"
+			}),
+			jsx("text", {
+				x: "15.6",
+				y: "20.7",
+				textAnchor: "middle",
+				fill: "#FFFBE0",
+				fontSize: "16",
+				fontWeight: "900",
+				fontFamily: "Outfit, system-ui, sans-serif",
+				children: "$"
+			})
+		]
+	});
+};
+
+var RTP_OFF = { target: () => null, pick: (id, gen) => gen(), streak: (id, gen) => gen(), flag: () => 0, step: () => null, open: () => null, war: () => null, leave: (id, x) => x, boxOffer: () => .97, free: () => 0, text: (id, s) => s, note: () => null };
+
+var rtpx = () => window.TS99RTP || RTP_OFF, rtpOr = (id, x) => rtpx().target(id) ?? x;
+
+/* paid coins are always rounded down */
+var rpCoins = (x) => Math.floor(x + 1e-6);
+
+var PRESETS = [
+	50,
+	100,
+	250,
+	500,
+	1e3
+];
+
+var StakeControls = ({ wager, setWager, min, max, balance, disabled = false }) => {
+	const effectiveMax = Math.max(min, Math.min(max, balance));
+	const update = (val) => {
+		soundFX.click();
+		setWager(Math.max(min, Math.min(effectiveMax, Math.round(val))));
+	};
+	return jsxs("div", {
+		className: "flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#11112E]/90 border border-white/10 p-3",
+		children: [jsxs("div", {
+			className: "flex items-center gap-2.5",
+			children: [jsx("div", {
+				className: "flex h-9 w-9 items-center justify-center rounded-lg bg-[#F6CB6E]/15",
+				children: jsx(GoldCoinIcon, { className: "h-5 w-5" })
+			}), jsxs("div", { children: [jsx("div", {
+				className: "text-[11px] font-medium text-slate-400",
+				children: "Virtual Stake"
+			}), jsxs("div", {
+				className: "font-mono text-base font-bold text-[#F6CB6E] tabular-nums",
+				children: [
+					wager.toLocaleString(),
+					" ",
+					jsx("span", {
+						className: "text-xs font-medium text-slate-400",
+						children: "COINS"
+					})
+				]
+			})] })]
+		}), jsxs("div", {
+			className: "flex flex-wrap items-center gap-1.5",
+			children: [
+				PRESETS.map((p) => jsx("button", {
+					type: "button",
+					disabled: disabled || balance < p,
+					onClick: () => update(p),
+					className: `px-2.5 py-1.5 rounded-lg text-xs font-semibold tabular-nums transition-colors whitespace-nowrap shrink-0 ${wager === p ? "bg-[#5A48D8] text-white" : "bg-[#22224F] text-slate-300 hover:bg-[#2F2F6B] hover:text-white"} disabled:opacity-40 disabled:cursor-not-allowed`,
+					children: p
+				}, p)),
+				jsx("button", {
+					type: "button",
+					disabled,
+					onClick: () => update(wager / 2),
+					className: "px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#22224F] text-slate-300 hover:bg-[#2F2F6B] hover:text-white transition-colors disabled:opacity-40",
+					children: "½"
+				}),
+				jsx("button", {
+					type: "button",
+					disabled,
+					onClick: () => update(wager * 2),
+					className: "px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#22224F] text-slate-300 hover:bg-[#2F2F6B] hover:text-white transition-colors disabled:opacity-40",
+					children: "2×"
+				})
+			]
+		})]
+	});
+};
+
+
+/* ==========================================================================
+   THIS GAME / এই গেমের নিজের কোড
+   ========================================================================== */
+var BalloonPopGame = ({ game, balance, onReserveWager, onRefundWager, onSettleRound }) => {
+	const [wager, setWager] = React.useState(game.defaultWager), ts99b10 = window.ts99Bet && window.ts99Bet(wager, setWager, 10, 1e9);
+	const [active, setActive] = React.useState(false);
+	const [pumps, setPumps] = React.useState(0);
+	const [maxSafePumps, setMaxSafePumps] = React.useState(5);
+	const [popped, setPopped] = React.useState(false);
+	const [status, setStatus] = React.useState("Start inflating the balloon to grow your virtual multiplier.");
+	const multiplierForPumps = (p) => p === 0 ? 1 : Math.round(Math.pow(1.28, p) * 100) / 100;
+	const currentMult = multiplierForPumps(pumps);
+	const balloonRound = () => !active ? null : pumps < 1 ? { game: "balloon-pop", wager, payout: wager, paid: true, refund: true } : { game: "balloon-pop", wager, payout: rpCoins(wager * currentMult), detail: `Left after ${pumps} pumps (${currentMult.toFixed(2)}x)`, paid: true };
+	usePending("balloon", balloonRound);
+	const leaveRef = React.useRef(null);
+	leaveRef.current = () => { const r = balloonRound(); if (!r) return; if (r.refund) onRefundWager(wager); else onSettleRound({ wager, payout: r.payout, outcome: "win", detail: r.detail }); };
+	React.useEffect(() => () => leaveRef.current(), []);
+	const startRound = () => {
+		if (!onReserveWager(wager)) {
+			setStatus("Insufficient virtual coins.");
+			return;
+		}
+		/* chance of surviving to pump p is 0.96 / multiplier, so every stopping point returns 96% */
+		const u = Math.random();
+		let secretLimit = 0;
+		const rate = rtpOr("balloon-pop", .96);
+		while (secretLimit < 20 && rate / multiplierForPumps(secretLimit + 1) > u) secretLimit++;
+		setMaxSafePumps(secretLimit);
+		setPumps(0);
+		setPopped(false);
+		setActive(true);
+		setStatus("Press Pump Air to inflate, or Collect anytime after 1 pump!");
+		soundFX.click();
+	};
+	const pumpAir = () => {
+		if (!active) return;
+		const next = pumps + 1;
+		if (next > maxSafePumps) {
+			soundFX.pop();
+			setPopped(true);
+			setActive(false);
+			setStatus(`POP! The balloon burst on pump #${next}.`);
+			onSettleRound({
+				wager,
+				payout: 0,
+				outcome: "loss",
+				detail: `Burst on pump #${next}`
+			});
+		} else {
+			soundFX.pump(next);
+			setPumps(next);
+			setStatus(`Pump #${next} safe! Multiplier is now ${multiplierForPumps(next).toFixed(2)}x.`);
+		}
+	};
+	const collect = () => {
+		if (!active || pumps < 1) return;
+		const payout = rpCoins(wager * currentMult);
+		setActive(false);
+		setStatus(`Collected ${payout.toLocaleString()} coins at ${currentMult.toFixed(2)}x!`);
+		onSettleRound({
+			wager,
+			payout,
+			outcome: "win",
+			detail: `Collected after ${pumps} pumps (${currentMult.toFixed(2)}x)`
+		});
+	};
+	const scale = .72 + Math.min(pumps, 9) * .08;
+	return jsxs("div", {
+		className: "space-y-4",
+		children: [
+			jsx("div", {
+				className: "relative flex flex-col items-center justify-center h-[260px] rounded-2xl bg-gradient-to-b from-[#0A1B3C] to-[#0A0A1C] border border-white/10 overflow-hidden",
+				children: popped ? jsxs("div", {
+					className: "bp-pop text-center animate-pop-in",
+					children: [jsx("div", {
+						className: "text-4xl font-display font-extrabold text-[#FB7185]",
+						children: "POP!"
+					}), jsx("div", {
+						className: "text-xs text-slate-400 mt-1",
+						children: "Pressure limit reached"
+					})]
+				}) : jsxs("div", {
+					className: "relative flex flex-col items-center transition-transform duration-200",
+					style: { transform: `scale(${scale})` },
+					children: [
+						jsxs("div", {
+							className: "bp-balloon w-36 h-44 rounded-[50%_50%_46%_46%] bg-gradient-to-br from-[#F6CB6E] via-[#DB9A34] to-[#E11D48] shadow-2xl shadow-orange-500/35 flex flex-col items-center justify-center border border-white/25",
+							children: [jsxs("span", {
+								className: "font-display font-extrabold text-3xl text-[#0A0A1C] tabular-nums",
+								children: [currentMult.toFixed(2), "x"]
+							}), jsxs("span", {
+								className: "text-[11px] font-bold text-[#0A0A1C]/75",
+								children: ["Pump ", pumps]
+							})]
+						}),
+						jsx("div", { className: "w-3 h-3 bg-[#E11D48] rotate-45 -mt-1.5" }),
+						jsx("div", { className: "w-0.5 h-10 bg-[#F6CB6E]/60" })
+					]
+				})
+			}),
+			jsx("div", {
+				className: "text-center text-sm font-medium text-slate-200",
+				children: status
+			}),
+			jsx(StakeControls, {
+				wager,
+				setWager,
+				min: game.minWager,
+				max: game.maxWager,
+				balance,
+				disabled: active
+			}),
+			!active ? jsx("button", {
+				type: "button",
+				onClick: startRound,
+				className: "w-full py-3.5 rounded-xl bg-gradient-to-r from-[#DB9A34] to-[#F6CB6E] text-[#0A0A1C] font-display font-bold text-base",
+				children: popped || pumps > 0 ? "Inflate New Balloon" : "Start Balloon Round"
+			}) : jsxs("div", {
+				className: "grid grid-cols-2 gap-3",
+				children: [jsxs("button", {
+					type: "button",
+					disabled: pumps >= 20,
+					onClick: pumpAir,
+					className: "py-3.5 rounded-xl bg-[#5A48D8] hover:bg-[#6b59ea] text-white font-display font-bold text-base active:scale-[0.98] transition-transform",
+					children: [
+						"Pump Air (",
+						multiplierForPumps(pumps + 1).toFixed(2),
+						"x)"
+					]
+				}), jsxs("button", {
+					type: "button",
+					disabled: pumps < 1,
+					onClick: collect,
+					className: "py-3.5 rounded-xl bg-[#27C48F] hover:bg-[#0ea572] disabled:opacity-40 text-[#0A0A1C] font-display font-bold text-base tabular-nums",
+					children: ["Collect ", rpCoins(wager * currentMult).toLocaleString()]
+				})]
+			})
+		]
+	});
+};
+
+
+/* ==========================================================================
+   START / চালু করা
+   ========================================================================== */
+TS99Kit.start({ game, component: BalloonPopGame });
+})();
+</script>

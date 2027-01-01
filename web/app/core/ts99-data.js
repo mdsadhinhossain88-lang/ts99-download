@@ -24,9 +24,15 @@
   var SDK_BASE = CFG.sdkBase || 'https://www.gstatic.com/firebasejs/10.12.2/';
   // Reserved name (RFC 2606): nobody can own it, so nobody can receive the admin's reset e-mail.
   var ADMIN_DOMAIN = '@ts99.invalid';
+  // The SDK runs only when its bytes are the ones we tested (subresource integrity).
+  var SDK_HASH = CFG.sdkBase ? {} : {
+    app: 'sha384-AQ3POAMqIhwS81FrUH95ekxqBZHeP5tG2JfEL3+7GuTtfRLWnrRh32UxwzM+//A9',
+    auth: 'sha384-TnlRYaR4JYz/lpaGuaiU61PjNberSA4vjLjtF+oRC/IkohkJqnWxw5EmDSOt1vA1',
+    firestore: 'sha384-qn4Jh88HhJA8dplNQyGjOh9OGI4izVhrfj/qIFgaKcdgOE06pXqIKGlsCILZcLAC'
+  };
   var MAX_BALANCE = 1e10;                          // same cap as firestore.rules
   var MAX_GRANT = 1e9;
-  var MAX_STATE = 200000;                          // characters of state JSON
+  var MAX_STATE = 60000;                           // same cap as firestore.rules; characters of state JSON
   var MAX_GAME_HTML = 900000;                      // Firestore document limit is 1 MiB
 
   var MAX_BANNER = 600000, MAX_BANNERS = 12;       // characters of data URL; pictures at once
@@ -102,11 +108,12 @@
   function cleanVipRequest(r) {
     r = r || {};
     var method = String(r.method || ''), sender = String(r.sender || '').replace(/[\s-]/g, '');
-    var trx = String(r.trx || '').trim().toUpperCase();
+    var trx = String(r.trx || '').trim().toUpperCase(), amount = Number(r.amount);
+    if (!Number.isInteger(amount) || amount < 10 || amount > 100000) throw err('bad-input', 'amount must be 10..100000');
     if (VIP_METHODS.indexOf(method) < 0) throw err('bad-input', 'method');
     if (!/^01[0-9]{9,10}$/.test(sender)) throw err('bad-input', 'sender');
     if (!/^[A-Z0-9]{8,20}$/.test(trx)) throw err('bad-input', 'trx');
-    return { method: method, sender: sender, trx: trx };
+    return { method: method, sender: sender, trx: trx, price: amount };
   }
   // Button names the admin replaced: { shown text: new text }.
   function cleanLabels(map) {
@@ -126,15 +133,17 @@
   }
   function publicVip(uid, x) {
     return x ? { uid: uid, name: str(x.name, 40), publicId: str(x.publicId, 12), method: str(x.method, 10), sender: str(x.sender, 12),
-      trx: str(x.trx, 20), price: Number(x.price) || 0, days: Number(x.days) || 0, status: str(x.status, 10) || 'pending',
+      trx: str(x.trx, 20), to: str(x.to, 12), price: Number(x.price) || 0, days: Number(x.days) || 0, status: str(x.status, 10) || 'pending',
       createdAt: Number(x.createdAt) || 0, until: Number(x.until) || 0 } : null;
   }
   // What the admin's button does to a request.
-  function vipDecision(x, action, now) {
+  function vipDecision(x, action, now, days) {
     if (action === 'cancel') return { status: 'rejected', until: 0, decidedAt: now };
     if (!x || x.status !== 'pending') throw err('bad-input', 'already decided');
     if (action === 'reject') return { status: 'rejected', decidedAt: now };
-    return { status: 'active', until: Math.max(now, Number(x.until) || 0) + x.days * 86400000, decidedAt: now };
+    days = Number(days === undefined || days === null ? x.days : days);
+    if (!Number.isInteger(days) || days < 1 || days > 3650) throw err('bad-input', 'days must be 1..3650');
+    return { status: 'active', days: days, until: Math.max(now, Number(x.until) || 0) + days * 86400000, decidedAt: now };
   }
 
   function gameKey(id) {
@@ -272,7 +281,7 @@
   function publicDoc(raw) {
     var doc = {
       uid: raw.uid, email: shownEmail(raw.email), name: raw.name || '',
-      createdAt: ms(raw.createdAt), lastSeen: raw.lastSeen || 0,
+      createdAt: ms(raw.createdAt), lastSeen: Math.min(Number(raw.lastSeen) || 0, Date.now()),   // the phone writes it: never in the future
       banned: !!raw.banned, banReason: raw.banReason || '',
       balance: raw.balance || 0, device: raw.device || '', publicId: raw.publicId || ''
     };
@@ -299,6 +308,10 @@
     // No rev: if the app dies before it shows the coins, the cloud copy wins on the next start.
     if (state) { state.balance = balance; delete state.rev; }
     return { balance: balance, stateJson: state ? JSON.stringify(state) : (raw.stateJson || '') };
+  }
+  // Coins this account has received from the admin, rewards and referrals.
+  function grantedCoins(rows) {
+    return rows.reduce(function (s, g) { return g.applied && g.amount > 0 ? s + g.amount : s; }, 0);
   }
   function checkGrant(amount) {
     var n = Number(amount);
@@ -372,9 +385,10 @@
     var adminUser = null, adminReady, adminListeners = new Set();
     var pids = {}, idJobs = {};       // uid -> publicId; uid -> running ensureId
 
-    function script(src) {
+    function script(name) {
       return new Promise(function (res, rej) {
-        var s = document.createElement('script');
+        var s = document.createElement('script'), src = SDK_BASE + 'firebase-' + name + '-compat.js';
+        if (SDK_HASH[name]) s.integrity = SDK_HASH[name];
         s.src = src;
         s.crossOrigin = 'anonymous';          // lets the service worker see errors instead of caching them
         s.onload = res;
@@ -384,9 +398,7 @@
     }
     function sdk() {
       if (window.firebase && window.firebase.firestore && window.firebase.auth) return Promise.resolve();
-      return script(SDK_BASE + 'firebase-app-compat.js')
-        .then(function () { return script(SDK_BASE + 'firebase-auth-compat.js'); })
-        .then(function () { return script(SDK_BASE + 'firebase-firestore-compat.js'); });
+      return script('app').then(function () { return script('auth'); }).then(function () { return script('firestore'); });
     }
     function persist(store) {
       try { return store.enablePersistence({ synchronizeTabs: true }).catch(function () {}); }
@@ -716,7 +728,7 @@
           var conf = Object.assign({}, DEFAULT_CONFIG.vip, all[2].exists ? all[2].data().vip : null);
           var batch = db.batch();
           batch.set(db.collection('viptrx').doc(r.method + '_' + r.trx), { uid: uid });
-          batch.set(ref, Object.assign({ uid: uid, name: str(u.name, 40), publicId: u.publicId || '', price: conf.price, days: conf.days,
+          batch.set(ref, Object.assign({ uid: uid, name: str(u.name, 40), publicId: u.publicId || '', days: conf.days, to: conf[r.method] || '',
             status: 'pending', createdAt: Date.now(), until: old ? old.until : 0 }, r));
           return batch.commit();
         }).catch(function (e) { throw e.code === 'permission-denied' ? err('bad-input', 'request refused') : mapError(e); });
@@ -727,14 +739,14 @@
           safeCall(cb, s.docs.map(function (d) { return publicVip(d.id, d.data()); }));
         }, snapshotError('watch vip'));
       },
-      decideVip: function (uid, action) {
+      decideVip: function (uid, action, days) {
         needAdmin();
         var ref = adminDb.collection('vip').doc(uid);
         return adminDb.runTransaction(function (tx) {
           return tx.get(ref).then(function (s) {
             if (!s.exists) throw err('bad-input', 'no request');
             var x = s.data();
-            tx.update(ref, vipDecision(x, action, Date.now()));
+            tx.update(ref, vipDecision(x, action, Date.now(), days));
             logEntry(tx, 'vip-' + action, uid, x.method + ' ' + x.trx + ' ৳' + x.price);
           });
         }).catch(function (e) { throw e.code === 'bad-input' ? e : adminError(e); });
@@ -966,10 +978,12 @@
             function (e) { throw adminError(e); });
         }
         var ref = adminDb.collection('users').doc(uid);
-        return Promise.all([ref.get(), ref.collection('grants').where('applied', '==', false).get()]).then(function (r) {
+        return Promise.all([ref.get(), ref.collection('grants').get()]).then(function (r) {
           if (!r[0].exists) return null;
           var d = publicDoc(r[0].data());
-          d.pendingGrants = r[1].docs.map(function (g) { return Object.assign({ id: g.id }, g.data()); });
+          var rows = r[1].docs.map(function (g) { return Object.assign({ id: g.id }, g.data()); });
+          d.pendingGrants = rows.filter(function (g) { return !g.applied; });
+          d.grantedCoins = grantedCoins(rows);
           return d;
         }).catch(function (e) { throw adminError(e); });
       },
@@ -1258,10 +1272,10 @@
         return run(function () { return backend.decideReferral(String(id), !!approve, approve && reward ? checkGrant(Math.abs(reward)) : 0); });
       },
       watchVip: function (cb) { return subscribe(function () { return backend.watchVipAll(cb); }, adminSubs); },
-      decideVip: function (uid, action) {
+      decideVip: function (uid, action, days) {
         return run(function () {
           if (['approve', 'reject', 'cancel'].indexOf(action) < 0) throw err('bad-input', 'unknown action');
-          return backend.decideVip(String(uid), action);
+          return backend.decideVip(String(uid), action, days);
         });
       },
       getPhoto: function (uid) { return run(function () { return backend.getPhoto(String(uid)); }).then(function (v) { return PHOTO.test(v) ? v : ''; }); },

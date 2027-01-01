@@ -1,0 +1,177 @@
+<!-- ts99-kit:1 game:mega-plinko -->
+<!--
+  TS99 গেমের কোড: Mega Plinko
+  ১) পুরোটা কপি করুন, বদলান (নিজে বা AI দিয়ে), আবার এই ঘরে পেস্ট করে "গেম বদলান" চাপুন।
+  ২) একদম প্রথম লাইনটা (ts99-kit) রাখতেই হবে। ওটা থাকলে React, শব্দ, কয়েন, বাজির ঘর নিজে থেকেই কাজ করে।
+
+  For an AI tool: this is one game as an HTML fragment. Return the complete fragment and keep the first line.
+  - It runs in a sandboxed iframe after a kit that provides window.TS99Kit (React 19, jsx, icons, soundFX, ...).
+    No import, no fetch, no outside scripts. Pictures: assets/img/... (already online) or data: URLs.
+  - Coins belong to the app. The component gets these props:
+      game, balance, soundEnabled, onToggleSound()
+      onReserveWager(bet) -> true/false      takes the bet at the start of a round (false: not enough coins)
+      onSettleRound({ wager, payout, outcome: "win" | "loss" | "push", detail })   ends that round, payout includes the bet
+      onCompleteInstantRound({ wager, payout, outcome, detail })                   both steps in one, for instant games
+      onRefundWager(bet)                     gives a bet back
+  - Smallest bet is 10, the largest is the player's balance.
+  - rtpx() gives the average return that the admin chose (Win rate page). Keep these calls, then the setting works here too.
+  - New styles: add a second <style> without attributes below the first ones; it wins over them.
+-->
+<style data-ts99="css-15" data-before="css-16">
+.st{position:relative;width:100%;max-width:440px;margin:0 auto;background-size:100% 100%;container-type:inline-size;color:#fff;font-weight:700;border-radius:14px;overflow:hidden;touch-action:manipulation}
+.st>*{position:absolute;box-sizing:border-box}
+.st .t,.st .sign,.st .banner,.st .big,.st .tog,.st .ins{display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;font-size:3.2cqw;line-height:1.15;border-radius:1cqw}
+.st .t b{font-size:4cqw}.st small{display:block;font-size:2.4cqw;opacity:.85}.st .left{align-items:flex-start}.st .gold{color:#ffd45c}.st .foot{font-size:2.2cqw;opacity:.9}
+.st .hot{background:transparent;border:0;border-radius:2cqw;padding:0;cursor:pointer}.st .round{border-radius:50%}.st .hot:active{background:#fff3}.st .sel{box-shadow:0 0 0 .7cqw #ffe27a,0 0 3cqw #ffd04a}.st .dim{background:#0008}
+.st .rb{background:#000a;border:1px solid #f3c354;border-radius:2cqw;font-size:2.4cqw;font-weight:800;z-index:4}.st .rov{inset:0;width:100%;height:100%;object-fit:contain;background:#000e;z-index:9}
+.reels{display:grid;grid-template-columns:repeat(5,1fr);background:#33124f;overflow:hidden}.reels>div{overflow:hidden;position:relative;border-right:1px solid #f3c35466}.reels>div>div{position:absolute;top:0;width:100%;height:100%}
+.reels p{margin:0;height:33.333%;display:flex;align-items:center;justify-content:center;position:relative}.reels img{width:86%}.reels em{position:absolute;bottom:4%;font:900 2.4cqw sans-serif;color:#ffe27a}.reels .on{animation:rp-win .5s infinite alternate;box-shadow:inset 0 0 3cqw #ffd04a}
+.reels .roll>div{height:300%;animation:rp-roll .3s linear infinite}.reels .roll p{height:11.111%}
+@keyframes rp-roll{from{transform:translateY(-33.333%)}to{transform:translateY(0)}}@keyframes rp-win{to{transform:scale(1.1)}}
+.st .big{font-size:9cqw;color:#ffd449;text-shadow:0 .6cqw 0 #7a3d00,0 0 4cqw #000;animation:rp-win .5s infinite alternate;pointer-events:none}
+.st .spinlbl{color:#4a2500;font-size:4cqw}
+.st .hist{display:flex;align-items:center;justify-content:space-around;font-size:3.2cqw;color:#5ef08c}.st .hist b{min-width:7cqw;text-align:center;border-radius:1cqw;padding:.6cqw}.st .low,.st .low b{color:#ff6b78}
+.graph{background:linear-gradient(#7fa0ff26 1px,transparent 1px) 0 0/100% 11cqw,linear-gradient(90deg,#7fa0ff26 1px,transparent 1px) 0 0/10cqw 100%,#202556}
+.graph svg{position:absolute;width:92%;height:100%;overflow:visible}.graph polyline{fill:none;stroke:#e58bff;stroke-width:5;filter:drop-shadow(0 0 6px #b35cff)}
+.graph u{position:absolute;right:1%;text-decoration:none;font-size:2.8cqw;opacity:.7}.graph img{position:absolute;width:17cqw;transform:translate(-35%,-70%);mix-blend-mode:lighten;-webkit-mask:radial-gradient(closest-side,#000 75%,transparent);mask:radial-gradient(closest-side,#000 75%,transparent)}.graph img.fly{animation:rp-shake .15s infinite alternate}
+@keyframes rp-shake{to{margin-top:.9cqw;margin-left:.5cqw}}
+.graph>div{position:absolute;inset:18% 0 auto;text-align:center;color:#a9ecff;z-index:2;font-size:3.6cqw}.graph>div b{display:block;font:900 14cqw/1.1 sans-serif;text-shadow:0 0 4cqw #9d6bff}
+.st .cash{background:#4cf58a;color:#0c2b1a;border:0;border-radius:2cqw;font-size:5cqw;font-weight:900}.st .cash small{font-size:3cqw}.st .cash:disabled{opacity:.6}
+.st .autoin{background:#1b2548;border:0;font-size:3.6cqw;font-weight:800}.st .tog{background:#4a5578;border-radius:9cqw}.st .tog.on{background:#35b866}
+.st .wheel .turn{transition:transform 4s cubic-bezier(.15,.6,.15,1)}.wheel text{fill:#fff;font:800 19px sans-serif;text-anchor:middle}.wheel .ball circle{fill:#fff;stroke:#999;stroke-width:3}
+.st .sign{background:#111;border:.6cqw solid #e0b04a;font-size:2.8cqw}.st .sign b{font-size:7cqw}
+.st .table{cursor:pointer}.table text{fill:#fff;font:700 22px sans-serif;text-anchor:middle;pointer-events:none}.table .chip{pointer-events:none}.table .chip circle{stroke:#fff;stroke-width:4;stroke-dasharray:6 5}.table .chip text{font-size:14px}
+.st .banner{background:#000c;color:#ffd45c;font-size:4cqw;pointer-events:none;animation:rp-win .6s infinite alternate}
+.st .cards,.st .hands{display:flex;justify-content:center;align-items:center;gap:2cqw}.st .hands>div{display:flex;flex-direction:column;align-items:center;gap:1cqw;padding:1cqw;border-radius:2cqw}.hands .cur{box-shadow:0 0 0 2px #ffe27a}.hands p{display:flex;margin:0}.hands p .cd+.cd{margin-left:-7cqw}.hands b{background:#1d1a0e;border:1px solid #e0b04a;border-radius:1.5cqw;padding:.5cqw 2cqw;color:#ffe9a8;font-size:3.6cqw}
+.cd{width:15cqw;height:21cqw;flex:none;background:#fff;color:#151515;border-radius:1.4cqw;font-style:normal;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 1cqw 2cqw #0008;animation:rp-deal .35s ease-out}.cd b{font-size:5.5cqw;color:inherit;background:none;border:0;padding:0}.cd span{font-size:8cqw;line-height:1}.cd.red{color:#c8202c}.cd.back{background:repeating-linear-gradient(45deg,#2c4f86 0 1cqw,#dfe6f5 1cqw 1.4cqw);border:1cqw solid #fff;font-size:8cqw}
+@keyframes rp-deal{from{transform:translate(30cqw,-20cqw) rotate(30deg);opacity:0}}
+.arc text{fill:#d9c27a;font:700 15px sans-serif;text-anchor:middle;dominant-baseline:middle}
+.st .deal,.st .ins button{background:linear-gradient(#ffe38a,#e58a0b);color:#3a2000;border:0;border-radius:2cqw;font-weight:900;font-size:4cqw}.st .ins{flex-direction:row;gap:3cqw;background:#000d}.ins button{padding:1cqw 5cqw}
+.st .msg b{font-size:4.2cqw}
+.dp-live>svg{animation:dp-zoom 3.2s ease-in-out infinite alternate}
+@media (prefers-reduced-motion:reduce){.dp-live>img,.dp-live>svg,.dp-live::before{animation:none!important}}
+</style>
+<script>
+(function () {
+"use strict";
+if (!window.TS99Kit) { document.body.textContent = "অ্যাপ আপডেট করুন / Please update the app"; return; }
+const { React, jsx, jsxs, soundFX, usePending, rpIcons } = TS99Kit;
+
+/* ==========================================================================
+   SETTINGS / সেটিং: নাম, লেখা, শুরুর বাজি
+   ========================================================================== */
+const game = {
+	"id": "mega-plinko",
+	"name": "Mega Plinko",
+	"category": "physics",
+	"categoryLabel": "Physics",
+	"tagline": "Drop the ball through 8 to 16 rows",
+	"instructions": "Drop the ball through 8 to 16 rows",
+	"rules": [
+		"Drop the ball through 8 to 16 rows",
+		"Demo credits only."
+	],
+	"accentFrom": "#7C3AED",
+	"accentTo": "#F6CB6E",
+	"glowColor": "#F6CB6E",
+	"defaultWager": 100,
+	"minWager": 10,
+	"maxWager": 1000000000
+};
+
+/* ==========================================================================
+   SHARED PARTS / অন্য গেমেও আছে এমন অংশের কপি (বদলালে শুধু এই গেম বদলাবে)
+   ========================================================================== */
+var RTP_OFF = { target: () => null, pick: (id, gen) => gen(), streak: (id, gen) => gen(), flag: () => 0, step: () => null, open: () => null, war: () => null, leave: (id, x) => x, boxOffer: () => .97, free: () => 0, text: (id, s) => s, note: () => null };
+
+var rtpx = () => window.TS99RTP || RTP_OFF, rtpOr = (id, x) => rtpx().target(id) ?? x;
+
+var RPX={"logoS": "assets/img/c64ad99e9bc5.webp", "logoC": "assets/img/5c96ff0b5e5d.webp", "title": "assets/img/1e48c3f459d9.webp", "rocket": "assets/img/5dc712e100ef.webp", "rulesS": "assets/img/2268daeb16bf.webp", "rulesC": "assets/img/b602174f2222.webp", "sym": ["assets/img/abc2d93b480e.webp", "assets/img/c01d723ed343.webp", "assets/img/e744e04fd278.webp", "assets/img/7cab550daf0e.webp", "assets/img/9714750176c3.webp", "assets/img/f2bd07db69f4.webp", "assets/img/17a796a40a72.webp", "assets/img/2b03b1d8d063.webp"], "bg": {"slot": "assets/img/fde329f1f02d.webp", "crash": "assets/img/8e6a3d123d09.webp", "roulette": "assets/img/0a3cf8ce4e6d.webp", "blackjack": "assets/img/ced5af8917f9.webp"}, "rulesR": "assets/img/5e6749c22490.webp", "rulesB": "assets/img/4616a57850dd.webp", "logoR": "assets/img/fd8ddade0ed9.webp", "logoB": "assets/img/5c4326df6b84.webp"};
+Object.assign(RPX.bg,{"dice": "assets/img/ed68e304c4d0.webp", "plinko": "assets/img/d8a2f26645b3.webp", "mines": "assets/img/1cac3db2c039.webp"});
+RPX.rules={"dice": "assets/img/57aef6dc9eac.webp", "plinko": "assets/img/bd3124cb7386.webp", "mines": "assets/img/440a7def274a.webp"};
+Object.assign(RPX,{"tile": "assets/img/e6692c7a29ff.webp", "gem": "assets/img/14339ddf0831.webp", "bomb": "assets/img/f4b4a863636d.webp"});
+
+var rtpNote;
+
+
+/* ==========================================================================
+   THIS GAME / এই গেমের নিজের কোড
+   ========================================================================== */
+var { MegaPlinko } = (() => {
+const h = (...a) => React.createElement(...a);
+const rand = (n) => { const a = new Uint32Array(1), lim = 4294967296 - 4294967296 % n; do crypto.getRandomValues(a); while (a[0] >= lim); return a[0] % n; };
+function at(c) {
+	const [x0,y0,x1,y1] = c, W = x1-x0, H = y1-y0;
+	const s = ([a,b,d,e]) => ({ left: (a-x0)/W*100+"%", top: (b-y0)/H*100+"%", width: (d-a)/W*100+"%", height: (e-b)/H*100+"%" });
+	const P = (cls, box, bg, kids) => h("div", { className: cls, style: { ...s(box), background: bg || undefined } }, kids);
+	P.s = s;
+	P.b = (label, box, fn, off, cls, kids) => h("button", { key: label, type: "button", "aria-label": label, className: "hot " + (cls || ""), style: s(box), disabled: off, onClick: () => { soundFX.click(); fn(); } }, kids);
+	return P;
+}
+const stage = (key, c, rules, setRules, rulesBox, ...kids) => { const P = at(c); return h("div", { className: "st " + key, style: { aspectRatio: (c[2]-c[0])+"/"+(c[3]-c[1]), backgroundImage: "url(" + RPX.bg[key] + ")" } }, ...kids,
+	h("button", { type: "button", className: "rb", style: P.s(rulesBox), onClick: () => setRules(!rules) }, "RULES"),
+	rules ? h("img", { className: "rov", src: RPX.rules[key], alt: "Game rules. Tap to close", onClick: () => setRules(false) }) : null,
+	rules ? rtpNote({ dice: "lucky-dice-100", plinko: "mega-plinko", mines: "diamond-mines" }[key]) : null); };
+const clampBet = (v, min) => Math.max(10, Math.floor(v));
+// Mega Plinko
+const HIGH16 = [1000,130,26,9,4,2,.2,.2,.2,.2,.2,2,4,9,26,130,1000];
+const choose = (n, k) => { let r = 1; for (let i = 1; i <= k; i++) r = r * (n - k + i) / i; return Math.round(r); };
+const ev = (t) => t.reduce((a, m, k) => a + m * choose(t.length - 1, k), 0) / 2 ** (t.length - 1);
+function table(rows, risk) {
+	const rate = rtpx().target("mega-plinko"), fit = (t) => { const f = rate / ev(t); return t.map((v) => Math.max(.01, Math.round(v * f * 100) / 100)); };
+	if (rows === 16 && risk === "HIGH") return rate === null ? HIGH16 : fit(HIGH16);
+	const base = { LOW: 1.32, MEDIUM: 1.6, HIGH: 2.1 }[risk], raw = Array.from({ length: rows + 1 }, (_, k) => base ** Math.abs(k - rows / 2)), f = .98 / ev(raw);
+	if (rate !== null) return fit(raw);
+	return raw.map((v) => Math.max(.1, Math.floor(v * f * 100) / 100));
+}
+const bucketColor = (i, n) => ["#c026d3","#dc2626","#ea580c","#d97706","#16a34a","#2563eb","#7c3aed"][Math.min(6, Math.floor(Math.min(i, n - 1 - i) / ((n - 1) / 2) * 6.99))];
+function MegaPlinko({ balance, onReserveWager, onSettleRound, soundEnabled, onToggleSound }) {
+	const R = React, c = [80,108,679,1295], P = at(c);
+	const [bet, setBet] = R.useState(100), ts99b52 = window.ts99Bet && window.ts99Bet(bet, setBet, 10, 1e9), [rows, setRows] = R.useState(16), [risk, setRisk] = R.useState("HIGH"), [auto, setAuto] = R.useState(false), [rules, setRules] = R.useState(false), [, draw] = R.useState(0), [last, setLast] = R.useState(null);
+	const s = R.useRef({ balls: [], id: 0 }).current, raf = R.useRef(0), settleRef = R.useRef(onSettleRound); settleRef.current = onSettleRound;
+	usePending("plinko", () => s.balls.map((b) => ({ game: "mega-plinko", wager: b.bet, payout: Math.floor(b.bet * b.m), detail: `Plinko ${b.m}x`, paid: true })));
+	const tbl = table(rows, risk), gap = 520 / (rows + 2), dy = 430 / rows;
+	const done = (b) => { const pay = Math.floor(b.bet * b.m); settleRef.current({ wager: b.bet, payout: pay, outcome: pay > b.bet ? "win" : pay === b.bet ? "push" : "loss", detail: `Plinko ${b.m}x` }); return pay; };
+	const loop = () => {
+		const now = performance.now();
+		s.balls = s.balls.filter((b) => { if (now - b.t0 < b.dur) return true; setLast({ pay: done(b), k: b.k }); return false; });
+		draw((v) => v + 1); raf.current = s.balls.length ? requestAnimationFrame(loop) : 0;
+	};
+	R.useEffect(() => () => { cancelAnimationFrame(raf.current); s.balls.forEach(done); s.balls = []; }, []);
+	const drop = () => {
+		if (s.balls.length >= 8 || !onReserveWager(bet)) { setAuto(false); return; }
+		const path = Array.from({ length: rows }, () => rand(2)), k = path.reduce((a, b) => a + b, 0);
+		s.balls.push({ id: s.id++, path, k, bet, m: tbl[k], t0: performance.now(), dur: rows * 180 }); soundFX.tick();
+		if (!raf.current) raf.current = requestAnimationFrame(loop);
+	};
+	const dropRef = R.useRef(drop); dropRef.current = drop;
+	R.useEffect(() => { if (!auto) return; const t = setInterval(() => dropRef.current(), 600); return () => clearInterval(t); }, [auto]);
+	const locked = s.balls.length > 0 || auto;
+	const pos = (b, lag = 0) => { const p = Math.max(0, Math.min(.9999, (performance.now() - lag - b.t0) / b.dur)) * rows, i = Math.floor(p), f = p - i, before = b.path.slice(0, i).reduce((a, v) => a + (v ? .5 : -.5), 0); return [300 + (before + (b.path[i] ? .5 : -.5) * f) * gap, 30 + p * dy - Math.sin(f * Math.PI) * dy * .45]; };
+	const bw = gap * .94;
+	return stage("plinko", c, rules, setRules, [590,205,668,240],
+		P("t gold", [351,147,455,188], "#2a1838", [h("b", { key: 1 }, balance.toLocaleString()), h("small", { key: 2 }, "CREDITS")]),
+		...rpIcons(P, [541,143,584,187], [594,143,638,187], soundEnabled, onToggleSound, () => setRules(!rules)),
+		h("svg", { className: "board", viewBox: "0 0 600 560", style: P.s([95,455,664,1035]) },
+			h("rect", { width: 600, height: 560, rx: 30, fill: "#22123f" }),
+			Array.from({ length: rows }, (_, r) => Array.from({ length: r + 3 }, (_, i) => h("circle", { key: r + "-" + i, cx: 300 + (i - (r + 2) / 2) * gap, cy: 30 + (r + .5) * dy, r: Math.min(6, gap / 6), fill: i === 0 || i === r + 2 ? "#ffd36b" : "#e9e4ff" }))),
+			tbl.map((m, k) => { const x = 300 + (k - rows / 2) * gap, y = 478 + (last && last.k === k ? 8 : 0); return h("g", { key: k, className: last && last.k === k ? "phit" : "" }, h("rect", { x: x - bw/2, y, width: bw, height: 48, rx: 6, fill: bucketColor(k, tbl.length), stroke: last && last.k === k ? "#fff" : "#0004", strokeWidth: 3 }), h("text", { x, y: y + 30, style: { fontSize: Math.min(20, bw * (String(m).length > 3 ? .34 : .42)) } }, m + "x")); }),
+			s.balls.map((b) => h("g", { key: b.id }, [150, 110, 70, 35, 0].map((lag) => { const [x, y] = pos(b, lag), r = Math.max(8, gap * .28); return h("circle", { key: lag, className: lag ? "ptrail" : "pball", cx: x, cy: y, r: lag ? r * (1 - lag / 230) : r, opacity: lag ? .42 - lag / 450 : 1 }); })))),
+		last && last.pay ? P("t pwin", [180,1030,420,1062], null, "+" + last.pay.toLocaleString()) : null,
+		h("div", { className: "pctl", style: P.s([126,1070,632,1228]) },
+			h("div", null, h("button", { type: "button", disabled: locked, onClick: () => setRisk({ LOW: "MEDIUM", MEDIUM: "HIGH", HIGH: "LOW" }[risk]) }, "RISK: " + risk),
+				h("label", null, "ROWS:", h("select", { value: rows, disabled: locked, onChange: (e) => { setRows(+e.target.value); setLast(null); } }, [8,9,10,11,12,13,14,15,16].map((n) => h("option", { key: n, value: n }, n)))),
+				h("span", null, h("button", { type: "button", "aria-label": "Lower bet", onClick: () => setBet(clampBet(bet - 50, 10)) }, "−"), "BET: " + bet, h("button", { type: "button", "aria-label": "Raise bet", onClick: () => setBet(clampBet(bet + 50, 10)) }, "+"))),
+			h("div", null, h("button", { type: "button", className: "drop", disabled: balance < bet, onClick: drop }, "DROP BALL"), h("button", { type: "button", "aria-pressed": auto, onClick: () => setAuto(!auto) }, auto ? "● STOP" : "○ AUTO"))),
+		P("t foot", [200,1248,560,1278], "#1c1134", "DEMO CREDITS ONLY • RTP " + (ev(tbl) * 100).toFixed(0) + "%"));
+}
+return { MegaPlinko };
+})();
+
+
+/* ==========================================================================
+   START / চালু করা
+   ========================================================================== */
+TS99Kit.start({ game, component: MegaPlinko });
+})();
+</script>

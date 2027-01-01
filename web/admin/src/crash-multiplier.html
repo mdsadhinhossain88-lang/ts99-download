@@ -1,0 +1,225 @@
+<!-- ts99-kit:1 game:crash-multiplier -->
+<!--
+  TS99 গেমের কোড: Crash Multiplier
+  ১) পুরোটা কপি করুন, বদলান (নিজে বা AI দিয়ে), আবার এই ঘরে পেস্ট করে "গেম বদলান" চাপুন।
+  ২) একদম প্রথম লাইনটা (ts99-kit) রাখতেই হবে। ওটা থাকলে React, শব্দ, কয়েন, বাজির ঘর নিজে থেকেই কাজ করে।
+
+  For an AI tool: this is one game as an HTML fragment. Return the complete fragment and keep the first line.
+  - It runs in a sandboxed iframe after a kit that provides window.TS99Kit (React 19, jsx, icons, soundFX, ...).
+    No import, no fetch, no outside scripts. Pictures: assets/img/... (already online) or data: URLs.
+  - Coins belong to the app. The component gets these props:
+      game, balance, soundEnabled, onToggleSound()
+      onReserveWager(bet) -> true/false      takes the bet at the start of a round (false: not enough coins)
+      onSettleRound({ wager, payout, outcome: "win" | "loss" | "push", detail })   ends that round, payout includes the bet
+      onCompleteInstantRound({ wager, payout, outcome, detail })                   both steps in one, for instant games
+      onRefundWager(bet)                     gives a bet back
+  - Smallest bet is 10, the largest is the player's balance.
+  - rtpx() gives the average return that the admin chose (Win rate page). Keep these calls, then the setting works here too.
+  - New styles: add a second <style> without attributes below the first ones; it wins over them.
+-->
+<style data-ts99="css-15" data-before="css-16">
+.st{position:relative;width:100%;max-width:440px;margin:0 auto;background-size:100% 100%;container-type:inline-size;color:#fff;font-weight:700;border-radius:14px;overflow:hidden;touch-action:manipulation}
+.st>*{position:absolute;box-sizing:border-box}
+.st .t,.st .sign,.st .banner,.st .big,.st .tog,.st .ins{display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;font-size:3.2cqw;line-height:1.15;border-radius:1cqw}
+.st .t b{font-size:4cqw}.st small{display:block;font-size:2.4cqw;opacity:.85}.st .left{align-items:flex-start}.st .gold{color:#ffd45c}.st .foot{font-size:2.2cqw;opacity:.9}
+.st .hot{background:transparent;border:0;border-radius:2cqw;padding:0;cursor:pointer}.st .round{border-radius:50%}.st .hot:active{background:#fff3}.st .sel{box-shadow:0 0 0 .7cqw #ffe27a,0 0 3cqw #ffd04a}.st .dim{background:#0008}
+.st .rb{background:#000a;border:1px solid #f3c354;border-radius:2cqw;font-size:2.4cqw;font-weight:800;z-index:4}.st .rov{inset:0;width:100%;height:100%;object-fit:contain;background:#000e;z-index:9}
+.reels{display:grid;grid-template-columns:repeat(5,1fr);background:#33124f;overflow:hidden}.reels>div{overflow:hidden;position:relative;border-right:1px solid #f3c35466}.reels>div>div{position:absolute;top:0;width:100%;height:100%}
+.reels p{margin:0;height:33.333%;display:flex;align-items:center;justify-content:center;position:relative}.reels img{width:86%}.reels em{position:absolute;bottom:4%;font:900 2.4cqw sans-serif;color:#ffe27a}.reels .on{animation:rp-win .5s infinite alternate;box-shadow:inset 0 0 3cqw #ffd04a}
+.reels .roll>div{height:300%;animation:rp-roll .3s linear infinite}.reels .roll p{height:11.111%}
+@keyframes rp-roll{from{transform:translateY(-33.333%)}to{transform:translateY(0)}}@keyframes rp-win{to{transform:scale(1.1)}}
+.st .big{font-size:9cqw;color:#ffd449;text-shadow:0 .6cqw 0 #7a3d00,0 0 4cqw #000;animation:rp-win .5s infinite alternate;pointer-events:none}
+.st .spinlbl{color:#4a2500;font-size:4cqw}
+.st .hist{display:flex;align-items:center;justify-content:space-around;font-size:3.2cqw;color:#5ef08c}.st .hist b{min-width:7cqw;text-align:center;border-radius:1cqw;padding:.6cqw}.st .low,.st .low b{color:#ff6b78}
+.graph{background:linear-gradient(#7fa0ff26 1px,transparent 1px) 0 0/100% 11cqw,linear-gradient(90deg,#7fa0ff26 1px,transparent 1px) 0 0/10cqw 100%,#202556}
+.graph svg{position:absolute;width:92%;height:100%;overflow:visible}.graph polyline{fill:none;stroke:#e58bff;stroke-width:5;filter:drop-shadow(0 0 6px #b35cff)}
+.graph u{position:absolute;right:1%;text-decoration:none;font-size:2.8cqw;opacity:.7}.graph img{position:absolute;width:17cqw;transform:translate(-35%,-70%);mix-blend-mode:lighten;-webkit-mask:radial-gradient(closest-side,#000 75%,transparent);mask:radial-gradient(closest-side,#000 75%,transparent)}.graph img.fly{animation:rp-shake .15s infinite alternate}
+@keyframes rp-shake{to{margin-top:.9cqw;margin-left:.5cqw}}
+.graph>div{position:absolute;inset:18% 0 auto;text-align:center;color:#a9ecff;z-index:2;font-size:3.6cqw}.graph>div b{display:block;font:900 14cqw/1.1 sans-serif;text-shadow:0 0 4cqw #9d6bff}
+.st .cash{background:#4cf58a;color:#0c2b1a;border:0;border-radius:2cqw;font-size:5cqw;font-weight:900}.st .cash small{font-size:3cqw}.st .cash:disabled{opacity:.6}
+.st .autoin{background:#1b2548;border:0;font-size:3.6cqw;font-weight:800}.st .tog{background:#4a5578;border-radius:9cqw}.st .tog.on{background:#35b866}
+.st .wheel .turn{transition:transform 4s cubic-bezier(.15,.6,.15,1)}.wheel text{fill:#fff;font:800 19px sans-serif;text-anchor:middle}.wheel .ball circle{fill:#fff;stroke:#999;stroke-width:3}
+.st .sign{background:#111;border:.6cqw solid #e0b04a;font-size:2.8cqw}.st .sign b{font-size:7cqw}
+.st .table{cursor:pointer}.table text{fill:#fff;font:700 22px sans-serif;text-anchor:middle;pointer-events:none}.table .chip{pointer-events:none}.table .chip circle{stroke:#fff;stroke-width:4;stroke-dasharray:6 5}.table .chip text{font-size:14px}
+.st .banner{background:#000c;color:#ffd45c;font-size:4cqw;pointer-events:none;animation:rp-win .6s infinite alternate}
+.st .cards,.st .hands{display:flex;justify-content:center;align-items:center;gap:2cqw}.st .hands>div{display:flex;flex-direction:column;align-items:center;gap:1cqw;padding:1cqw;border-radius:2cqw}.hands .cur{box-shadow:0 0 0 2px #ffe27a}.hands p{display:flex;margin:0}.hands p .cd+.cd{margin-left:-7cqw}.hands b{background:#1d1a0e;border:1px solid #e0b04a;border-radius:1.5cqw;padding:.5cqw 2cqw;color:#ffe9a8;font-size:3.6cqw}
+.cd{width:15cqw;height:21cqw;flex:none;background:#fff;color:#151515;border-radius:1.4cqw;font-style:normal;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 1cqw 2cqw #0008;animation:rp-deal .35s ease-out}.cd b{font-size:5.5cqw;color:inherit;background:none;border:0;padding:0}.cd span{font-size:8cqw;line-height:1}.cd.red{color:#c8202c}.cd.back{background:repeating-linear-gradient(45deg,#2c4f86 0 1cqw,#dfe6f5 1cqw 1.4cqw);border:1cqw solid #fff;font-size:8cqw}
+@keyframes rp-deal{from{transform:translate(30cqw,-20cqw) rotate(30deg);opacity:0}}
+.arc text{fill:#d9c27a;font:700 15px sans-serif;text-anchor:middle;dominant-baseline:middle}
+.st .deal,.st .ins button{background:linear-gradient(#ffe38a,#e58a0b);color:#3a2000;border:0;border-radius:2cqw;font-weight:900;font-size:4cqw}.st .ins{flex-direction:row;gap:3cqw;background:#000d}.ins button{padding:1cqw 5cqw}
+.st .msg b{font-size:4.2cqw}
+.dp-live>svg{animation:dp-zoom 3.2s ease-in-out infinite alternate}
+@media (prefers-reduced-motion:reduce){.dp-live>img,.dp-live>svg,.dp-live::before{animation:none!important}}
+</style>
+<script>
+(function () {
+"use strict";
+if (!window.TS99Kit) { document.body.textContent = "অ্যাপ আপডেট করুন / Please update the app"; return; }
+const { React, jsx, jsxs, soundFX, usePending, rpIcons } = TS99Kit;
+
+/* ==========================================================================
+   SETTINGS / সেটিং: নাম, লেখা, শুরুর বাজি
+   ========================================================================== */
+const game = {
+	"id": "crash-multiplier",
+	"name": "Crash Multiplier",
+	"category": "crash",
+	"categoryLabel": "Crash & Arcade",
+	"tagline": "Cash out before the rocket crashes",
+	"instructions": "Cash out before the rocket crashes",
+	"rules": [
+		"Cash out before the rocket crashes",
+		"Demo coins only."
+	],
+	"accentFrom": "#7C3AED",
+	"accentTo": "#F6CB6E",
+	"glowColor": "#F6CB6E",
+	"defaultWager": 100,
+	"minWager": 10,
+	"maxWager": 1000000000
+};
+
+/* ==========================================================================
+   SHARED PARTS / অন্য গেমেও আছে এমন অংশের কপি (বদলালে শুধু এই গেম বদলাবে)
+   ========================================================================== */
+var RTP_OFF = { target: () => null, pick: (id, gen) => gen(), streak: (id, gen) => gen(), flag: () => 0, step: () => null, open: () => null, war: () => null, leave: (id, x) => x, boxOffer: () => .97, free: () => 0, text: (id, s) => s, note: () => null };
+
+var rtpx = () => window.TS99RTP || RTP_OFF, rtpOr = (id, x) => rtpx().target(id) ?? x;
+
+function sha256(str) {
+	const rot = (x, n) => x >>> n | x << 32 - n;
+	const K = [];
+	const H = [];
+	for (let n = 2, i = 0; i < 64; n++) {
+		let p = true;
+		for (let d = 2; d * d <= n; d++) if (n % d === 0) {
+			p = false;
+			break;
+		}
+		if (p) {
+			if (i < 8) H[i] = Math.sqrt(n) % 1 * 2 ** 32 | 0;
+			K[i++] = Math.cbrt(n) % 1 * 2 ** 32 | 0;
+		}
+	}
+	const b = [...new TextEncoder().encode(str)];
+	const len = b.length * 8;
+	b.push(128);
+	while (b.length % 64 !== 56) b.push(0);
+	for (let i = 7; i >= 0; i--) b.push(Math.floor(len / 2 ** (i * 8)) & 255);
+	for (let o = 0; o < b.length; o += 64) {
+		const w = [];
+		for (let i = 0; i < 64; i++) w[i] = i < 16 ? b[o + 4 * i] << 24 | b[o + 4 * i + 1] << 16 | b[o + 4 * i + 2] << 8 | b[o + 4 * i + 3] : (rot(w[i - 2], 17) ^ rot(w[i - 2], 19) ^ w[i - 2] >>> 10) + w[i - 7] + (rot(w[i - 15], 7) ^ rot(w[i - 15], 18) ^ w[i - 15] >>> 3) + w[i - 16] | 0;
+		let [a, c, d, e, f, g, h, j] = H;
+		for (let i = 0; i < 64; i++) {
+			const x = j + (rot(f, 6) ^ rot(f, 11) ^ rot(f, 25)) + (f & g ^ ~f & h) + K[i] + w[i] | 0;
+			const y = (rot(a, 2) ^ rot(a, 13) ^ rot(a, 22)) + (a & c ^ a & d ^ c & d) | 0;
+			j = h;
+			h = g;
+			g = f;
+			f = e + x | 0;
+			e = d;
+			d = c;
+			c = a;
+			a = x + y | 0;
+		}
+		[
+			a,
+			c,
+			d,
+			e,
+			f,
+			g,
+			h,
+			j
+		].forEach((v, i) => {
+			H[i] = H[i] + v | 0;
+		});
+	}
+	return H.map((v) => (v >>> 0).toString(16).padStart(8, "0")).join("");
+}
+
+var RPX={"logoS": "assets/img/c64ad99e9bc5.webp", "logoC": "assets/img/5c96ff0b5e5d.webp", "title": "assets/img/1e48c3f459d9.webp", "rocket": "assets/img/5dc712e100ef.webp", "rulesS": "assets/img/2268daeb16bf.webp", "rulesC": "assets/img/b602174f2222.webp", "sym": ["assets/img/abc2d93b480e.webp", "assets/img/c01d723ed343.webp", "assets/img/e744e04fd278.webp", "assets/img/7cab550daf0e.webp", "assets/img/9714750176c3.webp", "assets/img/f2bd07db69f4.webp", "assets/img/17a796a40a72.webp", "assets/img/2b03b1d8d063.webp"], "bg": {"slot": "assets/img/fde329f1f02d.webp", "crash": "assets/img/8e6a3d123d09.webp", "roulette": "assets/img/0a3cf8ce4e6d.webp", "blackjack": "assets/img/ced5af8917f9.webp"}, "rulesR": "assets/img/5e6749c22490.webp", "rulesB": "assets/img/4616a57850dd.webp", "logoR": "assets/img/fd8ddade0ed9.webp", "logoB": "assets/img/5c4326df6b84.webp"};
+Object.assign(RPX.bg,{"dice": "assets/img/ed68e304c4d0.webp", "plinko": "assets/img/d8a2f26645b3.webp", "mines": "assets/img/1cac3db2c039.webp"});
+RPX.rules={"dice": "assets/img/57aef6dc9eac.webp", "plinko": "assets/img/bd3124cb7386.webp", "mines": "assets/img/440a7def274a.webp"};
+Object.assign(RPX,{"tile": "assets/img/e6692c7a29ff.webp", "gem": "assets/img/14339ddf0831.webp", "bomb": "assets/img/f4b4a863636d.webp"});
+
+var rtpNote;
+
+
+/* ==========================================================================
+   THIS GAME / এই গেমের নিজের কোড
+   ========================================================================== */
+var { CrashMulti } =(()=>{
+/* own SHA-256, so it also works on plain http:// where crypto.subtle is missing */
+const sha = async (s) => sha256(s);
+function CrashMulti({ balance, onReserveWager, onSettleRound, soundEnabled, onToggleSound }) {
+	const R = React, h = R.createElement;
+	const [bet, setBet] = R.useState(100), ts99b48 = window.ts99Bet && window.ts99Bet(bet, setBet, 10, 1e9), [auto, setAuto] = R.useState(true), [at_, setAt] = R.useState(2), [rules, setRules] = R.useState(false), [, draw] = R.useState(0);
+	const s = R.useRef({ phase: "idle", m: 1, t: 0, pts: [], hist: [], stake: 0, won: 0, hash: "", proof: "" }).current, raf = R.useRef(0), live = R.useRef({});
+	live.current = { auto, at: at_, onSettleRound };
+	usePending("crash", () => s.stake ? { game: "crash-multiplier", wager: s.stake, payout: Math.floor(s.stake * s.m), detail: "Left at " + s.m.toFixed(2) + "x", paid: true } : null);
+	const redraw = () => draw((v) => v + 1);
+	const prepare = async () => { s.seed = [...crypto.getRandomValues(new Uint8Array(16))].join("-"); s.hash = await sha(s.seed); s.rate = rtpOr("crash-multiplier", .972); s.crash = Math.min(500, Math.max(1, Math.floor(Math.round(s.rate * 1e4) / 100 / (1 - parseInt((await sha(s.seed + ":crash")).slice(0, 13), 16) / 2 ** 52)) / 100)); redraw(); };
+	const cash = (m) => { if (!s.stake) return; s.won = Math.floor(s.stake * m); live.current.onSettleRound({ wager: s.stake, payout: s.won, outcome: "win", detail: "Cashed out at " + m.toFixed(2) + "x" }); s.stake = 0; redraw(); };
+	R.useEffect(() => { prepare(); return () => { cancelAnimationFrame(raf.current); if (s.stake) cash(s.m); }; }, []);
+	const launch = () => {
+		if (s.phase === "fly" || !s.hash || !onReserveWager(bet)) return;
+		Object.assign(s, { phase: "fly", m: 1, t: 0, pts: [1], stake: bet, won: 0 }); const t0 = performance.now();
+		const tick = (now) => {
+			s.t = Math.max(0, now - t0) / 1000;
+			const m = Math.floor(Math.exp(0.15 * s.t) * 100) / 100, c = live.current;
+			if (c.auto && s.stake && c.at <= Math.min(m, s.crash)) cash(c.at);
+			s.m = Math.min(m, s.crash); s.pts.push(s.m);
+			if (m >= s.crash) {
+				if (s.stake) { c.onSettleRound({ wager: s.stake, payout: 0, outcome: "loss", detail: "Crashed at " + s.m.toFixed(2) + "x" }); s.stake = 0; }
+				s.phase = "crash"; s.hist = [s.m, ...s.hist].slice(0, 6); s.proof = "Last seed " + s.seed + " · SHA-256 " + s.hash + " · RTP " + +(s.rate * 100).toFixed(1) + "%"; s.hash = ""; prepare(); return;
+			}
+			redraw(); raf.current = requestAnimationFrame(tick);
+		};
+		raf.current = requestAnimationFrame(tick);
+	};
+	const fly = s.phase === "fly", top = Math.max(12, s.m * 1.25), n = s.pts.length - 1 || 1, P = at([58,105,698,1344]);
+	const xy = s.pts.map((m, i) => [i / n * Math.min(84, s.t * 14), 100 - Math.pow((m - 1) / (top - 1), .6) * 82]), end = xy[xy.length - 1] || [0, 100];
+	const set = (v) => setBet(Math.max(10, Math.floor(v)));
+	return stage("crash", [58,105,698,1344],
+		P("t gold left", [138,183,285,205], "#1a2247", balance.toLocaleString() + " COINS"),
+		...rpIcons(P, null, [498,154,554,206], soundEnabled, onToggleSound, () => setRules(!rules)),
+		P("hist", [62,234,694,286], "#1c2449", s.hist.length ? s.hist.map((m, i) => h("b", { key: i, className: m < 1.5 ? "low" : "" }, "[" + m.toFixed(2) + "x]")) : "Waiting for first round"),
+		h("div", { className: "graph" + (s.phase === "crash" ? " boom" : ""), style: P.s([66,300,692,866]) },
+			h("svg", { viewBox: "0 0 100 100", preserveAspectRatio: "none" }, h("polygon", { points: "0,100 " + xy.join(" ") + " " + end[0] + ",100" }), h("polyline", { points: xy.join(" "), vectorEffect: "non-scaling-stroke" })),
+			[1,2,3,4,5,8,12].map((v) => h("u", { key: v, style: { top: (100 - Math.pow((v-1)/(top-1), .6)*82) + "%" } }, v + "x")),
+			h("img", { src: RPX.rocket, alt: "", className: fly ? "fly" : "", style: { left: end[0] + "%", top: end[1] + "%" } }),
+			h("div", { className: s.phase === "crash" ? "low" : "" }, h("b", null, s.m.toFixed(2) + "x"), h("span", null, s.phase === "crash" ? "CRASHED" : "CURRENT WIN: " + (s.won || Math.floor(s.stake*s.m)).toLocaleString() + " COINS"))),
+		P("t left", [268,903,360,931], "#1b2548", bet),
+		[[10,100,200],[50,214,314],[100,328,428],["2X",442,540],["1/2",556,655]].map(([v,a,b]) => P.b("Bet " + v, [a,950,b,1006], () => set(v === "2X" ? bet*2 : v === "1/2" ? bet/2 : v), fly, v === bet ? "sel" : "")),
+		h("button", { type: "button", className: "cash", style: P.s([101,1031,655,1140]), onClick: () => fly ? cash(s.m) : launch(), disabled: fly ? !s.stake : !s.hash || balance < bet },
+			fly ? "CASH OUT @ " + s.m.toFixed(2) + "x" : "PLACE BET", h("small", null, fly && s.stake ? "TAKE " + Math.floor(s.stake*s.m).toLocaleString() + " COINS" : s.won ? "WON " + s.won.toLocaleString() + " COINS" : "")),
+		h("input", { className: "autoin", style: P.s([303,1172,420,1204]), type: "number", min: 1.01, step: .1, value: at_, "aria-label": "Auto cash out", onChange: (e) => setAt(Math.max(1.01, +e.target.value || 1.01)) }),
+		P("tog " + (auto ? "on" : ""), [566,1168,655,1208], null, auto ? "ON ●" : "● OFF"),
+		P.b("Toggle auto cash out", [566,1168,655,1208], () => setAuto(!auto)),
+		rulesUI(P, rules, setRules, RPX.rulesC, [600,305,690,340]));
+}
+function at(c) {
+	const [x0,y0,x1,y1] = c, W = x1-x0, H = y1-y0, h = React.createElement;
+	const sty = ([a,b,d,e]) => ({ left: (a-x0)/W*100+"%", top: (b-y0)/H*100+"%", width: (d-a)/W*100+"%", height: (e-b)/H*100+"%" });
+	const P = (cls, box, bg, kids) => h("div", { className: cls, style: { ...sty(box), background: bg || undefined } }, kids);
+	P.s = sty;
+	P.b = (label, box, fn, off, cls) => h("button", { key: label, type: "button", "aria-label": label, className: "hot " + (cls || ""), style: sty(box), disabled: off, onClick: () => { soundFX.click(); fn(); } });
+	return P;
+}
+const stage = (key, [a,b,c,d], ...kids) => React.createElement("div", { className: "st " + key, style: { aspectRatio: (c-a)+"/"+(d-b), backgroundImage: "url(" + RPX.bg[key] + ")" } }, ...kids);
+rtpNote = (id) => { const t = rtpx().note(id, true); return t ? React.createElement("div", { className: "rtp-note", style: { position: "absolute", left: "4%", right: "4%", bottom: "1.5%", zIndex: 99, padding: "10px 12px", borderRadius: 12, background: "#0b0a1ff2", color: "#ffe9b0", border: "1px solid #e8bd62", font: "600 13px/1.45 system-ui", textAlign: "center", pointerEvents: "none" } }, t) : null; };
+const rulesUI = (P, open, set, src, box) => React.createElement(React.Fragment, null,
+	React.createElement("button", { type: "button", className: "rb", style: P.s(box), onClick: () => set(!open) }, "RULES"),
+	open ? React.createElement("img", { className: "rov", src, alt: "Game rules. Tap to close", onClick: () => set(false) }) : null,
+	open ? rtpNote({ [RPX.rulesS]: "royal-spin-777", [RPX.rulesC]: "crash-multiplier", [RPX.rulesR]: "roulette", [RPX.rulesB]: "blackjack" }[src]) : null);
+return { CrashMulti };
+})();
+
+
+/* ==========================================================================
+   START / চালু করা
+   ========================================================================== */
+TS99Kit.start({ game, component: CrashMulti });
+})();
+</script>

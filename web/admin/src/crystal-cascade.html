@@ -1,0 +1,157 @@
+<!-- ts99-kit:1 game:crystal-cascade -->
+<!--
+  TS99 গেমের কোড: Crystal
+  ১) পুরোটা কপি করুন, বদলান (নিজে বা AI দিয়ে), আবার এই ঘরে পেস্ট করে "গেম বদলান" চাপুন।
+  ২) একদম প্রথম লাইনটা (ts99-kit) রাখতেই হবে। ওটা থাকলে React, শব্দ, কয়েন, বাজির ঘর নিজে থেকেই কাজ করে।
+
+  For an AI tool: this is one game as an HTML fragment. Return the complete fragment and keep the first line.
+  - It runs in a sandboxed iframe after a kit that provides window.TS99Kit (React 19, jsx, icons, soundFX, ...).
+    No import, no fetch, no outside scripts. Pictures: assets/img/... (already online) or data: URLs.
+  - Coins belong to the app. The component gets these props:
+      game, balance, soundEnabled, onToggleSound()
+      onReserveWager(bet) -> true/false      takes the bet at the start of a round (false: not enough coins)
+      onSettleRound({ wager, payout, outcome: "win" | "loss" | "push", detail })   ends that round, payout includes the bet
+      onCompleteInstantRound({ wager, payout, outcome, detail })                   both steps in one, for instant games
+      onRefundWager(bet)                     gives a bet back
+  - Smallest bet is 10, the largest is the player's balance.
+  - rtpx() gives the average return that the admin chose (Win rate page). Keep these calls, then the setting works here too.
+  - New styles: add a second <style> without attributes below the first ones; it wins over them.
+-->
+<style data-ts99="crystal-game" data-before="history-book">
+.cr{position:relative;max-width:440px;margin:0 auto;padding:8px;border-radius:22px;color:#fff;text-align:center;background:radial-gradient(60% 30% at 0 0,#a855f780,transparent),radial-gradient(60% 30% at 100% 0,#22d3ee70,transparent),linear-gradient(#171257,#2b1668)}
+.cr h2{margin:0 auto 6px;width:max-content;padding:0 26px;border-radius:14px;border:3px solid #d9a441;background:#2a1670;font:900 21px Georgia,serif;color:#fcd34d;text-shadow:0 3px 0 #7c2d12}
+.cr-bar{display:flex;align-items:center;gap:6px}.cr-bar>div{flex:1;padding:7px 4px;border:2px solid #d9a441;border-radius:10px;background:#0e6b93;font-weight:700;font-size:14px}
+.cr-orb{width:38px;height:38px;flex:none;border-radius:50%;border:3px solid #d9a441;background:#5b32c8;font-weight:900}
+.cr-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:6px;padding:6px;border:4px solid #d9a441;border-radius:14px;background:#0f0d3a;overflow:hidden;box-shadow:0 0 18px #22d3ee80}
+.cr-cell{aspect-ratio:1;display:grid;place-items:center;border-radius:7px;background:#242068;animation:cr-fall .35s ease-out backwards}
+.cr-cell.is-hit{background:#fde047;animation:cr-boom .5s ease-in forwards}
+@keyframes cr-fall{from{transform:translateY(-160%);opacity:0}}@keyframes cr-boom{40%{transform:scale(1.2)}to{transform:scale(0) rotate(90deg);opacity:0}}
+.cr-gem{display:inline-block;width:80%;aspect-ratio:1;background:conic-gradient(from 45deg,var(--a),var(--b),var(--a),#fff 62%,var(--b),var(--a))}
+.cr-g0{--a:#f43f5e;--b:#9f1239;clip-path:polygon(25% 0,75% 0,100% 25%,100% 75%,75% 100%,25% 100%,0 75%,0 25%)}
+.cr-g1{--a:#67e8f9;--b:#0891b2;clip-path:polygon(50% 2%,100% 90%,0 90%)}
+.cr-g2{--a:#3b82f6;--b:#1e3a8a;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.cr-g3{--a:#4ade80;--b:#15803d;clip-path:polygon(50% 0,95% 25%,95% 75%,50% 100%,5% 75%,5% 25%)}
+.cr-g4{--a:#fde047;--b:#d97706;clip-path:polygon(50% 22%,72% 4%,100% 28%,92% 65%,50% 100%,8% 65%,0 28%,28% 4%)}
+.cr-g5{--a:#c026d3;--b:#581c87;border-radius:22%}
+.cr-wins{min-height:46px;margin:4px 10px;padding:4px;border:2px solid #d9a441;border-radius:10px;background:#14225e;font-size:13px}.cr-wins>div{display:flex;justify-content:center;align-items:center;gap:12px;min-height:13px;line-height:13px}.cr-wins .cr-gem{width:16px}
+.cr-controls{display:flex;justify-content:space-around;align-items:center}
+.cr-gold{width:48px;height:48px;flex:none;border-radius:50%;border:3px solid #fde68a;background:radial-gradient(circle at 35% 30%,#fbbf24,#b45309);font-size:20px;font-weight:900}.cr-gold[aria-pressed="true"]{box-shadow:0 0 14px 4px #22d3ee}
+.cr-play{width:76px;height:76px;border-radius:50%;border:6px solid #d9a441;background:radial-gradient(circle at 35% 30%,#86efac,#15803d);font-size:32px;color:#fde68a;box-shadow:0 0 22px #22c55e}.cr-play:active{transform:scale(.94)}
+.cr-bet{display:flex;justify-content:space-between;align-items:center;margin:6px 20px 0;padding:3px;border:3px solid #d9a441;border-radius:99px;background:#14326e}.cr-bet b{color:#fcd34d;font-size:19px}
+.cr button:disabled{opacity:.6}
+.cr-help{position:absolute;inset:0;z-index:20;overflow:auto;padding:14px;border:3px solid #d9a441;border-radius:22px;background:#10235cfa;text-align:left;font-size:13px}.cr-help h3{text-align:center;font-weight:900;color:#fcd34d}.cr-help p{margin-top:7px}.cr-help table{width:100%;margin-top:8px;text-align:center}.cr-help td{padding:3px;border-top:1px solid #3b5ba9}.cr-help .cr-gem{width:15px}
+.cr-close{display:block;width:100%;margin-top:12px;padding:10px;border:3px solid #d9a441;border-radius:12px;background:#0e6b93;font-weight:800;text-align:center}
+@media (max-width:599.98px){.app-shell div:has(>.cr){padding:0;border:0;background:none;box-shadow:none}.app-shell div:has(>.cr)>.mb-4{display:none}}
+</style>
+<script>
+(function () {
+"use strict";
+if (!window.TS99Kit) { document.body.textContent = "অ্যাপ আপডেট করুন / Please update the app"; return; }
+const { React, jsx, jsxs, soundFX, usePending, rpL } = TS99Kit;
+
+/* ==========================================================================
+   SETTINGS / সেটিং: নাম, লেখা, শুরুর বাজি
+   ========================================================================== */
+const game = {
+	"id": "crystal-cascade",
+	"name": "Crystal",
+	"category": "slots",
+	"categoryLabel": "Slots",
+	"tagline": "7x7 crystal clusters with cascade multipliers",
+	"instructions": "Set your virtual coins and press Play. Connect 5 or more matching crystals.",
+	"rules": [
+		"5+ identical crystals connected horizontally or vertically win.",
+		"Cascades multiply wins 1x, 2x, 3x, then 5x."
+	],
+	"accentFrom": "#4C1D95",
+	"accentTo": "#22D3EE",
+	"glowColor": "#22D3EE",
+	"defaultWager": 100,
+	"minWager": 10,
+	"maxWager": 1000000000
+};
+
+/* ==========================================================================
+   SHARED PARTS / অন্য গেমেও আছে এমন অংশের কপি (বদলালে শুধু এই গেম বদলাবে)
+   ========================================================================== */
+var RTP_OFF = { target: () => null, pick: (id, gen) => gen(), streak: (id, gen) => gen(), flag: () => 0, step: () => null, open: () => null, war: () => null, leave: (id, x) => x, boxOffer: () => .97, free: () => 0, text: (id, s) => s, note: () => null };
+
+var rtpx = () => window.TS99RTP || RTP_OFF, rtpOr = (id, x) => rtpx().target(id) ?? x;
+
+/* paid coins are always rounded down */
+var rpCoins = (x) => Math.floor(x + 1e-6);
+
+
+/* ==========================================================================
+   THIS GAME / এই গেমের নিজের কোড
+   ========================================================================== */
+var CrystalGame = ({ game, balance, onCompleteInstantRound }) => {
+	const h = React.createElement, R = React;
+	const PAY = [[2.1, 7, 35], [.7, 2.8, 17], [.7, 2.8, 17], [.55, 2.1, 14], [.4, 1.7, 11], [.3, 1.4, 8]];
+	const rnd = () => { const a = new Uint32Array(1); do crypto.getRandomValues(a); while (a[0] >= 4294967292); return a[0] % 6; };
+	const [grid, setGrid] = R.useState(() => Array.from({ length: 49 }, rnd)), [hit, setHit] = R.useState([]), [wins, setWins] = R.useState([]);
+	const [bet, setBet] = R.useState(game.defaultWager), ts99b39 = window.ts99Bet && window.ts99Bet(bet, setBet, 10, 1e9), [busy, setBusy] = R.useState(false), [msg, setMsg] = R.useState("Press the Play button");
+	const [fast, setFast] = R.useState(false), [auto, setAuto] = R.useState(false), [help, setHelp] = R.useState(false), [mute, setMute] = R.useState(false), [drop, setDrop] = R.useState(0);
+	const timers = R.useRef([]), pending = R.useRef(null);
+	const settle = () => { const p = pending.current; if (p) { pending.current = null; onCompleteInstantRound(p); } };
+	usePending("crystal", () => pending.current && { game: game.id, ...pending.current });
+	const clusters = (g) => { const seen = [], out = []; for (let i = 0; i < 49; i++) { if (seen[i]) continue; const stack = [i], cells = []; seen[i] = 1; while (stack.length) { const n = stack.pop(); cells.push(n); for (const m of [n - 7, n + 7, n % 7 ? n - 1 : -1, n % 7 < 6 ? n + 1 : -1]) if (m >= 0 && m < 49 && !seen[m] && g[m] === g[i]) { seen[m] = 1; stack.push(m); } } if (cells.length >= 5) out.push({ gem: g[i], cells }); } return out; };
+	const tumble = (g, gone) => { const next = g.slice(); for (let col = 0; col < 7; col++) { const keep = []; for (let row = 6; row >= 0; row--) if (!gone.includes(row * 7 + col)) keep.push(g[row * 7 + col]); for (let row = 6, k = 0; row >= 0; row--, k++) next[row * 7 + col] = k < keep.length ? keep[k] : rnd(); } return next; };
+	const play = () => {
+		if (busy) return;
+		if (balance < bet) { setAuto(false); setMsg("Not enough coins"); return; }
+		const { first, steps, total } = rtpx().pick("crystal-cascade", () => {
+		let g = Array.from({ length: 49 }, rnd), total = 0;
+		const first = g, steps = [];
+		for (let n = 0; n < 30; n++) {
+			const found = clusters(g); if (!found.length) break;
+			const factor = [1, 2, 3, 5][Math.min(n, 3)];
+			const list = found.map((c) => { const k = c.cells.length, m = k >= 20 ? 500 : k >= 15 ? 100 : PAY[c.gem][k >= 10 ? 2 : k >= 7 ? 1 : 0]; return { gem: c.gem, m: m * factor, coins: rpCoins(bet * m * factor) }; });
+			total += list.reduce((a, x) => a + x.coins, 0);
+			const gone = found.flatMap((c) => c.cells); g = tumble(g, gone); steps.push({ gone, list, after: g, factor });
+		}
+		total = Math.min(total, bet * 500);
+		return { first, steps, total };
+		}, (r) => r.total / bet);
+		pending.current = { wager: bet, payout: total, outcome: total > 0 ? "win" : "loss", detail: `${steps.length} cascade(s), won ${total}` };
+		const ms = fast ? 220 : 550; let at = 0; timers.current = [];
+		const later = (fn, d) => { at += d; timers.current.push(window.setTimeout(fn, at)); };
+		setBusy(true); setWins([]); setHit([]); setGrid(first); setDrop((v) => v + 1); setMsg("Good luck!"); if (!mute) soundFX.tick();
+		steps.forEach((st) => {
+			later(() => { setHit(st.gone); setWins((w) => w.concat(st.list)); setMsg(`Cascade x${st.factor}`); if (!mute) soundFX.click(); }, ms);
+			later(() => { setHit([]); setGrid(st.after); setDrop((v) => v + 1); }, ms);
+		});
+		later(() => { setBusy(false); setMsg(total ? `You win ${total.toLocaleString()} coins!` : "No cluster · Try again"); settle(); }, ms);
+	};
+	R.useEffect(() => () => { timers.current.forEach(window.clearTimeout); settle(); }, []);
+	R.useEffect(() => { if (!auto || busy) return; const t = window.setTimeout(play, 800); return () => window.clearTimeout(t); }, [auto, busy, balance, bet]);
+	const stakes = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000];
+	const step = (d) => { soundFX.click(); setBet(stakes[Math.max(0, Math.min(stakes.length - 1, stakes.indexOf(bet) + d))]); };
+	const gem = (n) => h("i", { className: "cr-gem cr-g" + n });
+	const round = (label, cls, fn, text, extra) => h("button", { type: "button", className: cls, "aria-label": label, onClick: fn, ...extra }, text);
+	const tiers = ["Red", "Cyan", "Blue", "Green", "Yellow", "Purple"];
+	return h("div", { className: "cr" },
+		h("h2", null, "CRYSTAL"),
+		h("div", { className: "cr-bar" }, round("Rules", "cr-orb", () => setHelp(true), "?"), h("div", { role: "status" }, msg), round("Sound", "cr-orb", () => setMute(!mute), mute ? "🔇" : "🔊")),
+		h("div", { className: "cr-grid" }, grid.map((v, i) => h("div", { key: i + "-" + drop, className: "cr-cell" + (hit.includes(i) ? " is-hit" : ""), style: { animationDelay: (i % 7) * 25 + "ms" } }, gem(v)))),
+		h("div", { className: "cr-wins" }, wins.length ? wins.slice(-3).map((w, i) => h("div", { key: i }, gem(w.gem), h("span", null, "x" + w.m), h("b", null, w.coins.toLocaleString() + " COINS"))) : h("div", null, "Match 5+ crystals to win")),
+		h("div", { className: "cr-controls" },
+			round("Fast play", "cr-gold", () => setFast(!fast), "⏩", { "aria-pressed": fast }),
+			round("Play", "cr-play", play, "▶", { disabled: busy }),
+			round("Auto play", "cr-gold", () => setAuto(!auto), auto ? "■" : "🔄", { "aria-pressed": auto })),
+		h("div", { className: "cr-bet" }, round("Less", "cr-gold", () => step(-1), "−", { disabled: busy }), h("b", null, bet.toLocaleString() + " COINS"), round("More", "cr-gold", () => step(1), "+", { disabled: busy })),
+		help && h("div", { className: "cr-help", role: "dialog" },
+			h("h3", null, "GAME RULES & PAYOUT LOGIC"), h("p", null, rpL("কীভাবে খেলবেন ও পয়েন্ট বৃদ্ধির নিয়ম", "How to play and how wins grow")),
+			rpL(["1. CHOOSE BET: (−) ও (+) দিয়ে কয়েন ঠিক করুন।", "2. PRESS PLAY: 7x7 ঘরে 49টি রত্ন পড়বে।", "3. CLUSTER MATCH: পাশাপাশি বা ওপর-নিচে 5 বা বেশি একই রত্ন মিললে জয়।", "4. CASCADE: জেতা রত্ন ভেঙে যায়, ওপর থেকে নতুন রত্ন পড়ে।"], ["1. CHOOSE BET: set your coins with (−) and (+).", "2. PRESS PLAY: 49 gems fall into the 7x7 grid.", "3. CLUSTER MATCH: 5 or more matching gems side by side win.", "4. CASCADE: winning gems break and new ones fall from above."]).map((t) => h("p", { key: t }, t)),
+			h("table", null, h("tbody", null, h("tr", null, ["", "5-6", "7-9", "10+"].map((t) => h("th", { key: t }, t))), PAY.map((row, n) => h("tr", { key: n }, h("td", null, gem(n), " " + tiers[n]), row.map((m, k) => h("td", { key: k }, m + "x")))))),
+			h("p", null, "COMBO: 1st 1x → 2nd 2x → 3rd 3x → 4th+ 5x"), h("p", null, "MEGA WIN: 15+ = 100x, 20+ = 500x. " + rpL("সর্বোচ্চ মোট জয় 500x বেট।", "Largest total win: 500x bet.")), h("p", null, "Payout = Symbol Multiplier × Bet × Cascade Factor"),
+			round("Close", "cr-close", () => setHelp(false), rpL("খেলায় ফিরে যান", "Back to game"))));
+};
+
+
+/* ==========================================================================
+   START / চালু করা
+   ========================================================================== */
+TS99Kit.start({ game, component: CrystalGame });
+})();
+</script>

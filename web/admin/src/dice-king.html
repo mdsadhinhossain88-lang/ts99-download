@@ -1,0 +1,134 @@
+<!-- ts99-kit:1 game:dice-king -->
+<!--
+  TS99 গেমের কোড: Dice King
+  ১) পুরোটা কপি করুন, বদলান (নিজে বা AI দিয়ে), আবার এই ঘরে পেস্ট করে "গেম বদলান" চাপুন।
+  ২) একদম প্রথম লাইনটা (ts99-kit) রাখতেই হবে। ওটা থাকলে React, শব্দ, কয়েন, বাজির ঘর নিজে থেকেই কাজ করে।
+
+  For an AI tool: this is one game as an HTML fragment. Return the complete fragment and keep the first line.
+  - It runs in a sandboxed iframe after a kit that provides window.TS99Kit (React 19, jsx, icons, soundFX, ...).
+    No import, no fetch, no outside scripts. Pictures: assets/img/... (already online) or data: URLs.
+  - Coins belong to the app. The component gets these props:
+      game, balance, soundEnabled, onToggleSound()
+      onReserveWager(bet) -> true/false      takes the bet at the start of a round (false: not enough coins)
+      onSettleRound({ wager, payout, outcome: "win" | "loss" | "push", detail })   ends that round, payout includes the bet
+      onCompleteInstantRound({ wager, payout, outcome, detail })                   both steps in one, for instant games
+      onRefundWager(bet)                     gives a bet back
+  - Smallest bet is 10, the largest is the player's balance.
+  - rtpx() gives the average return that the admin chose (Win rate page). Keep these calls, then the setting works here too.
+  - New styles: add a second <style> without attributes below the first ones; it wins over them.
+-->
+<style data-ts99="dice-king" data-before="history-book">
+.dk{max-width:440px;margin:0 auto;padding:10px;border-radius:22px;border:2px solid #9333ea;background:radial-gradient(90% 40% at 50% 22%,#6d28d9,transparent),#12063a;color:#fff;text-align:center;box-shadow:0 0 22px #9333ea80}
+.dk-banner{margin:0 12px;padding:7px;border-radius:16px;border:2px solid #c026d3;background:#240a5c;font-weight:700}
+.dk-stage{position:relative;display:flex;justify-content:center;gap:12px;padding:22px 0 12px}.dk-stage>b{position:absolute;top:2px;font-size:36px;z-index:2}
+.dk-ring{width:clamp(120px,37vw,160px);aspect-ratio:1;display:grid;place-items:center;border-radius:50%;border:7px solid #fbbf24;box-shadow:0 0 20px #f59e0b,inset 0 0 22px #f59e0b90;background:#1a0b4b}
+.dk-view{width:66px;height:66px;perspective:320px;transform:rotateX(-20deg) rotateY(-24deg);transform-style:preserve-3d}
+.dk-cube{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform 1.2s cubic-bezier(.2,.8,.25,1)}
+.dk-f{position:absolute;inset:0;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:8px;border-radius:12px;background:radial-gradient(circle at 30% 25%,#fff,#cfd2ee);box-shadow:inset 0 0 8px #7c6fbf}
+.dk-f i{place-self:center;width:12px;height:12px;border-radius:50%;background:#111}
+.dk-f1{transform:translateZ(33px)}.dk-f2{transform:rotateY(90deg) translateZ(33px)}.dk-f3{transform:rotateX(90deg) translateZ(33px)}.dk-f4{transform:rotateX(-90deg) translateZ(33px)}.dk-f5{transform:rotateY(-90deg) translateZ(33px)}.dk-f6{transform:rotateY(180deg) translateZ(33px)}
+.dk-odds{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.dk-odds button{--c:#f59e0b;padding:7px 2px;border-radius:14px;border:2px solid var(--c);background:#1c0f3f;color:var(--c);font-weight:800;font-size:16px}.dk-odds span{display:block;color:#fff;font-style:italic}
+.dk-odds .dk-equal{--c:#22d3ee}.dk-odds .dk-under{--c:#e879f9}.dk-odds button[aria-pressed="true"]{background:#4c1d95;box-shadow:0 0 16px var(--c),inset 0 0 14px var(--c);transform:scale(1.04)}
+.dk-quick{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:9px}.dk-quick button{padding:9px 0;border-radius:12px;background:#2e1b63;font-weight:800}.dk-quick button:active{background:#f59e0b}
+.dk-amount{width:100%;margin-top:9px;padding:9px;border-radius:14px;border:2px solid #c026d3;background:#240a5c;color:#fff;font-size:17px;font-weight:700;text-align:center}
+.dk-actions{display:grid;grid-template-columns:1fr 1.7fr 1fr;gap:9px;margin-top:10px}
+.dk-side{border-radius:16px;border:3px solid #fbbf24;background:#3b0ca3;font-weight:800;font-size:14px}.dk-side[aria-pressed="true"]{background:#c2410c}
+.dk-roll{min-height:64px;border-radius:18px;border:4px solid #fbbf24;background:linear-gradient(#4ade80,#15803d);font-size:24px;font-weight:900;font-style:italic;box-shadow:0 6px 0 #92400e,0 0 20px #22c55e90}.dk-roll:active{transform:translateY(4px);box-shadow:0 2px 0 #92400e}
+.dk button:disabled{opacity:.65}
+.dk-rules{margin-top:14px;padding:9px 12px;border-radius:14px;border:2px solid #7e22ce;text-align:left;font-size:13px}.dk-rules summary{font-weight:800;color:#fbbf24}.dk-rules p{margin-top:6px}
+@media (max-width:599.98px){.app-shell div:has(>.dk){padding:0;border:0;background:none;box-shadow:none}.app-shell div:has(>.dk)>.mb-4{display:none}}
+</style>
+<script>
+(function () {
+"use strict";
+if (!window.TS99Kit) { document.body.textContent = "অ্যাপ আপডেট করুন / Please update the app"; return; }
+const { React, jsx, jsxs, soundFX, usePending } = TS99Kit;
+
+/* ==========================================================================
+   SETTINGS / সেটিং: নাম, লেখা, শুরুর বাজি
+   ========================================================================== */
+const game = {
+	"id": "dice-king",
+	"name": "Dice King",
+	"category": "dice",
+	"categoryLabel": "Dice",
+	"tagline": "Predict Over 7, Equal 7 or Under 7",
+	"instructions": "Choose Over, Equal or Under 7, set your virtual coins and press ROLL.",
+	"rules": [
+		"Over 7 pays x2.3, Equal 7 pays x5.8, Under 7 pays x2.3.",
+		"A wrong prediction loses the stake."
+	],
+	"accentFrom": "#7E22CE",
+	"accentTo": "#FBBF24",
+	"glowColor": "#FBBF24",
+	"defaultWager": 100,
+	"minWager": 10,
+	"maxWager": 1000000000
+};
+
+/* ==========================================================================
+   SHARED PARTS / অন্য গেমেও আছে এমন অংশের কপি (বদলালে শুধু এই গেম বদলাবে)
+   ========================================================================== */
+var RTP_OFF = { target: () => null, pick: (id, gen) => gen(), streak: (id, gen) => gen(), flag: () => 0, step: () => null, open: () => null, war: () => null, leave: (id, x) => x, boxOffer: () => .97, free: () => 0, text: (id, s) => s, note: () => null };
+
+var rtpx = () => window.TS99RTP || RTP_OFF, rtpOr = (id, x) => rtpx().target(id) ?? x;
+
+/* paid coins are always rounded down */
+var rpCoins = (x) => Math.floor(x + 1e-6);
+
+
+/* ==========================================================================
+   THIS GAME / এই গেমের নিজের কোড
+   ========================================================================== */
+var DiceKingGame = ({ game, balance, onCompleteInstantRound }) => {
+	const h = React.createElement, R = React;
+	const [pick, setPick] = R.useState("over"), [bet, setBet] = R.useState(game.defaultWager), ts99b38 = window.ts99Bet && window.ts99Bet(bet, setBet, 10, 1e9), [dice, setDice] = R.useState([3, 5]), [turn, setTurn] = R.useState(0);
+	const [rolling, setRolling] = R.useState(false), [auto, setAuto] = R.useState(false), [msg, setMsg] = R.useState("Select your odds");
+	const pend = R.useRef(null), settle = () => { const x = pend.current; if (x) { pend.current = null; onCompleteInstantRound(x); } };
+	usePending("dice-king", () => pend.current && { game: game.id, ...pend.current });
+	const timer = R.useRef(0), opts = [["over", "Over 7", 2.3], ["equal", "Equal 7", 5.8], ["under", "Under 7", 2.3]];
+	const top = Math.max(game.minWager, Math.min(game.maxWager, balance)), fit = (v) => { soundFX.click(); setBet(Math.round(Math.max(game.minWager, Math.min(top, v)))); };
+	const die = () => { const a = new Uint32Array(1); do crypto.getRandomValues(a); while (a[0] >= 4294967292); return a[0] % 6 + 1; };
+	const roll = () => {
+		if (rolling) return;
+		if (balance < bet) { setAuto(false); setMsg("Not enough coins"); return; }
+		const o = opts.find((x) => x[0] === pick), side = (n) => n > 7 ? "over" : n < 7 ? "under" : "equal", val = (n) => side(n) === pick ? o[2] : 0;
+		const d = rtpx().pick("dice-king", () => [die(), die()], (d) => val(d[0] + d[1]), () => Array.from({ length: 36 }, (_, i) => [1, val(2 + i % 6 + (i / 6 | 0))]), pick), sum = d[0] + d[1], res = side(sum), payout = res === pick ? rpCoins(bet * o[2]) : 0;
+		pend.current = { wager: bet, payout, outcome: payout ? "win" : "loss", detail: `${o[1]}: rolled ${d[0]} + ${d[1]} = ${sum}` };
+		setRolling(true); setMsg("Rolling..."); setDice(d); setTurn((v) => v + 1); soundFX.tick();
+		timer.current = window.setTimeout(() => {
+			setRolling(false); setMsg(payout ? `Total ${sum} · You win ${payout.toLocaleString()}!` : `Total ${sum} · Try again`);
+			settle();
+		}, 1300);
+	};
+	R.useEffect(() => () => { window.clearTimeout(timer.current); settle(); }, []);
+	R.useEffect(() => { if (!auto || rolling) return; const t = window.setTimeout(roll, 900); return () => window.clearTimeout(t); }, [auto, rolling, balance, bet, pick]);
+	const rot = [[0, 0], [0, -90], [-90, 0], [90, 0], [0, 90], [0, 180]];
+	const pips = [[5], [1, 9], [1, 5, 9], [1, 3, 7, 9], [1, 3, 5, 7, 9], [1, 3, 4, 6, 7, 9]];
+	const cube = (v, i) => h("div", { className: "dk-ring", key: i }, h("div", { className: "dk-view" }, h("div", { className: "dk-cube", style: { transform: `rotateX(${rot[v - 1][0] + turn * 720}deg) rotateY(${rot[v - 1][1] + turn * (i ? -720 : 720)}deg)` } },
+		pips.map((list, f) => h("div", { className: "dk-f dk-f" + (f + 1), key: f }, list.map((n) => h("i", { key: n, style: { gridArea: `${Math.ceil(n / 3)}/${(n - 1) % 3 + 1}` } })))))));
+	const btn = (label, fn, cls) => h("button", { type: "button", className: cls, disabled: rolling, onClick: fn }, label);
+	return h("div", { className: "dk" },
+		h("div", { className: "dk-banner", role: "status" }, "🏆 " + msg),
+		h("div", { className: "dk-stage" }, h("b", null, "👑"), dice.map(cube)),
+		h("div", { className: "dk-odds" }, opts.map(([id, n, m]) => h("button", { type: "button", key: id, disabled: rolling, "aria-pressed": pick === id, className: "dk-" + id, onClick: () => { soundFX.click(); setPick(id); } }, n, h("span", null, "🪙 x " + m)))),
+		h("div", { className: "dk-quick" }, btn("MIN", () => fit(game.minWager)), btn("X2", () => fit(bet * 2)), btn("X/2", () => fit(bet / 2)), btn("MAX", () => fit(game.maxWager))),
+		h("select", { className: "dk-amount", "aria-label": "Bet amount", value: bet, disabled: rolling, onChange: (e) => fit(Number(e.target.value)) },
+			[...new Set([game.minWager, 50, 100, 250, 500, 1000, 5000, 10000, bet])].sort((a, b) => a - b).map((v) => h("option", { key: v, value: v }, `🪙 ${v.toLocaleString()} COINS`))),
+		h("div", { className: "dk-actions" }, btn("🪙 Bet All", () => fit(balance), "dk-side"), btn("▶ ROLL", roll, "dk-roll"),
+			h("button", { type: "button", className: "dk-side", "aria-pressed": auto, onClick: () => setAuto(!auto) }, auto ? "■ Stop" : "🔄 Auto")),
+		h("details", { className: "dk-rules" }, h("summary", null, "👑 Game Logic & Rules"),
+			h("p", null, "Roll two dice and predict the total: Over 7 x2.3 · Equal 7 x5.8 · Under 7 x2.3."),
+			h("p", null, "1. Choose your option. 2. Set your coins (MIN / X2 / X/2 / MAX). 3. Press ROLL."),
+			h("p", null, "Correct: you win stake × multiplier. Wrong: you lose the stake."),
+			h("p", null, "Example, 10 coins: Over 7 wins 23, Equal 7 wins 58, Under 7 wins 23.")));
+};
+
+
+/* ==========================================================================
+   START / চালু করা
+   ========================================================================== */
+TS99Kit.start({ game, component: DiceKingGame });
+})();
+</script>
