@@ -10,7 +10,7 @@
 
 	var T = {
 		bn: {
-			tagline: "ভার্চুয়াল কয়েনের গেম জগৎ", refCode: "রেফারেল কোড (থাকলে)", checking: "অ্যাকাউন্ট দেখা হচ্ছে…", login: "লগ ইন", register: "নতুন অ্যাকাউন্ট", name: "আপনার নাম", email: "ইমেইল বা ইউজারনেম", emailOnly: "ইমেইল", emailPh: "ইমেইল বা ইউজারনেম", or: "অথবা", google: "Continue with Google", googleNote: "Google দিয়ে চালিয়ে গেলে ধরে নেওয়া হবে আপনার বয়স ১৮+ এবং আপনি শর্তে রাজি।", terms: "শর্তাবলি", privacy: "গোপনীয়তা নীতি",
+			tagline: "ভার্চুয়াল কয়েনের গেম জগৎ", welcome: "স্বাগতম!", welcomeSub: "চালিয়ে যেতে লগ ইন করুন", refCode: "রেফারেল কোড (থাকলে)", checking: "অ্যাকাউন্ট দেখা হচ্ছে…", login: "লগ ইন", register: "নতুন অ্যাকাউন্ট", name: "আপনার নাম", email: "ইমেইল বা ইউজারনেম", emailOnly: "ইমেইল", emailPh: "ইমেইল বা ইউজারনেম", or: "অথবা", google: "Continue with Google", googleNote: "Google দিয়ে চালিয়ে গেলে ধরে নেওয়া হবে আপনার বয়স ১৮+ এবং আপনি শর্তে রাজি।", terms: "শর্তাবলি", privacy: "গোপনীয়তা নীতি",
 			password: "পাসওয়ার্ড", password2: "পাসওয়ার্ড আবার লিখুন", age: "আমার বয়স ১৮+ এবং আমি শর্তাবলি ও গোপনীয়তা নীতিতে রাজি।", forgot: "পাসওয়ার্ড ভুলে গেছেন?", back: "লগ ইন-এ ফিরে যান",
 			resetHelp: "আপনার অ্যাকাউন্টের ইমেইল দিন, পাসওয়ার্ড বদলানোর লিংক পাঠানো হবে।", foot: "শুধু ১৮+। শুধু ভার্চুয়াল কয়েন। কোনো আসল টাকা নেই, কয়েন কেনা বা তোলা যায় না।",
 			goLogin: "ঢুকুন", goRegister: "অ্যাকাউন্ট খুলুন", goReset: "রিসেট লিংক পাঠান", show: "দেখুন", hide: "লুকান",
@@ -20,7 +20,7 @@
 			bannedT: "অ্যাকাউন্ট বন্ধ", reason: "কারণ: ", ok: "ঠিক আছে", maintT: "রক্ষণাবেক্ষণ চলছে", maintD: "কিছুক্ষণ পরে আবার আসুন।", updT: "নতুন সংস্করণ এসেছে", updD: "চালিয়ে যেতে অ্যাপ আপডেট করুন।", reload: "আপডেট করুন", logout: "লগ আউট", close: "বন্ধ করুন"
 		},
 		en: {
-			tagline: "A world of virtual coin games", refCode: "Referral code (optional)", checking: "Checking your account…", login: "Log in", register: "Register", name: "Your name", email: "Email or username", emailOnly: "Email", emailPh: "Email or username", or: "or", google: "Continue with Google", googleNote: "By continuing with Google you confirm you are 18+ and accept the terms.", terms: "Terms & Conditions", privacy: "Privacy Policy",
+			tagline: "A world of virtual coin games", welcome: "Welcome Back!", welcomeSub: "Login to Continue Your Journey", refCode: "Referral code (optional)", checking: "Checking your account…", login: "Log in", register: "Register", name: "Your name", email: "Email or username", emailOnly: "Email", emailPh: "Email or username", or: "or", google: "Continue with Google", googleNote: "By continuing with Google you confirm you are 18+ and accept the terms.", terms: "Terms & Conditions", privacy: "Privacy Policy",
 			password: "Password", password2: "Repeat password", age: "I am 18+ and accept the Terms and Privacy Policy.", forgot: "Forgot password?", back: "Back to log in",
 			resetHelp: "Enter your account email and we will send a reset link.", foot: "18+ only. Virtual coins only. No real money, coins cannot be bought or cashed out.",
 			goLogin: "Enter", goRegister: "Create account", goReset: "Send reset link", show: "Show", hide: "Hide",
@@ -30,7 +30,7 @@
 			bannedT: "Account blocked", reason: "Reason: ", ok: "OK", maintT: "Under maintenance", maintD: "Please come back a little later.", updT: "New version available", updD: "Update the app to continue.", reload: "Update", logout: "Log out", close: "Close"
 		}
 	};
-	var lang = store("rp_lang") === "en" ? "en" : "bn";
+	var lang = store("rp_lang") === "bn" ? "bn" : "en";
 	function t(k) { return T[lang][k] || T.en[k] || k; }
 	function store(k, v) {
 		try {
@@ -65,7 +65,7 @@
 		gate.setAttribute("data-mode", m);
 		$("tsTabLogin").setAttribute("aria-selected", m === "login");
 		$("tsTabReg").setAttribute("aria-selected", m === "register");
-		$("tsPass").placeholder = m === "register" ? "8+" : "";
+		$("tsPass").placeholder = m === "register" ? "8+" : " ";
 		$("tsPass").autocomplete = m === "register" ? "new-password" : "current-password";
 		$("tsForm").querySelectorAll("[aria-invalid]").forEach(function (e) { e.removeAttribute("aria-invalid"); });
 		say("");
@@ -93,6 +93,28 @@
 		if (code === "banned" && e.reason) text += " " + t("reason") + e.reason;
 		return text;
 	}
+	// The picture keeps one size while the phone keyboard is open.
+	(function () {
+		var w = 0;
+		function fit() { if (window.innerWidth !== w) { w = window.innerWidth; gate.style.setProperty("--vh", window.innerHeight + "px"); } }
+		window.addEventListener("resize", fit); fit();
+		// Speaker button: a soft tune drawn in code, off until tapped.
+		var ctx, timer, step = 0, notes = [523, 659, 784, 1047, 880, 784, 659, 587];
+		$("tsSound").onclick = function () {
+			var on = !timer, AC = window.AudioContext || window.webkitAudioContext;
+			if (on && AC) {
+				ctx = ctx || new AC(); ctx.resume();
+				timer = setInterval(function () {
+					if (gate.hidden || document.hidden) return;
+					var o = ctx.createOscillator(), v = ctx.createGain(), n = ctx.currentTime;
+					o.type = "triangle"; o.frequency.value = notes[step++ % notes.length];
+					v.gain.setValueAtTime(.05, n); v.gain.exponentialRampToValueAtTime(.001, n + .45);
+					o.connect(v); v.connect(ctx.destination); o.start(n); o.stop(n + .5);
+				}, 300);
+			} else { clearInterval(timer); timer = 0; }
+			this.setAttribute("aria-pressed", String(!!timer));
+		};
+	})();
 	// Login-screen extras: password strength, coin burst, gentle tilt on mouse screens.
 	(function () {
 		var calm = function () { return window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches; };
@@ -123,6 +145,7 @@
 	})();
 	$("tsTabLogin").onclick = function () { setMode("login"); };
 	$("tsTabReg").onclick = function () { setMode("register"); };
+	$("tsMake").onclick = function () { setMode("register"); };
 	$("tsForgot").onclick = function () { setMode("reset"); $("tsEmail").focus(); };
 	$("tsBack").onclick = function () { setMode("login"); };
 	$("tsLang").onclick = function () {
