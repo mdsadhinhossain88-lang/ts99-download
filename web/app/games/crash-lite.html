@@ -21,6 +21,8 @@ input.amt{position:absolute;left:46px;width:430px;height:52px;border:0;backgroun
 .ov{position:absolute;display:none;flex-direction:column;align-items:center;justify-content:center;font-weight:800;line-height:1.15;text-shadow:0 3px 4px rgba(0,0,0,.35)}
 .main{left:567px;width:342px;border-radius:16px;border:3px solid #ffb02e;font-size:34px}
 .main small{font-size:22px}
+.main *{pointer-events:none}
+.main{touch-action:manipulation}
 .main:active{filter:brightness(.85)}
 .cancel{background:linear-gradient(#ff5a7a,#b3063d);border-color:#ff8aa0}
 .cash{background:linear-gradient(#52e04a,#0c8a25);border-color:#a6ff8e}
@@ -198,8 +200,10 @@ function makePanel(val,second){
   // same rule as the app's bet bar: the first tap takes the number, the next taps add it
   p.fresh=true;
   el.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{ if(locked(p))return toast('আগের বেট চলছে। বদলাতে CANCEL চাপুন।'); const v=Number(b.dataset.v); p.inp.value=Math.min(999999999,p.fresh?v:(Number(p.inp.value)||0)+v); p.fresh=false; sfx.click(); });
-  el.querySelector('.place').onclick=()=>place(p);
-  p.main.onclick=()=>p.status==='live'?cashOut(p):cancel(p);
+  el.querySelector('.place').onclick=()=>{ if(!justCashed(p))place(p) };
+  // cash out the moment the finger lands: waiting for a full tap loses time while the plane flies
+  p.main.onpointerdown=e=>{if(p.status==='live'){e.preventDefault();cashOut(p)}};
+  p.main.onclick=()=>{ if(p.status==='live')return cashOut(p); if(!justCashed(p))cancel(p) };
   el.querySelector('.au').onclick=()=>autoDialog(p);
   p.aub.onclick=()=>{p.auto=null;toast('Autoplay off')};
   el.querySelector('.x').onclick=()=>{
@@ -210,6 +214,8 @@ function makePanel(val,second){
   return p;
 }
 const locked=p=>p.status!=='none';
+// a second quick tap after cashing out must not start a new bet
+const justCashed=p=>performance.now()-(p.cashedAt||-1e9)<900;
 function addPanel(val){ const p=makePanel(val,panels.length>0); panels.push(p); $('#panels').appendChild(p.el); fit(); }
 $('#addbet').onclick=()=>{ if(panels.length>=4)return toast('Maximum 4 bets'); addPanel('20'); };
 
@@ -235,7 +241,7 @@ function cashOut(p){
   if(p.status!=='live'||state!=='fly')return;
   const m=Math.floor(mult*100)/100, win=Math.floor(p.stake*m+1e-6);
   balance+=win; showBal(); host({ts99:'win',amount:win,id:p.id});
-  p.status='none'; p.row.odds=m; p.row.win=win; p.row=null;
+  p.status='none'; p.cashedAt=performance.now(); p.row.odds=m; p.row.win=win; p.row=null;
   mine.unshift({bet:p.stake,x:m,win}); logMine();
   sfx.win();
   toast(`Cashed out ${m.toFixed(2)}x  +${num(win)} 🪙`); renderRows();
@@ -246,8 +252,11 @@ function paintPanel(p){
   if(p.status==='ready'){cls='cancel';html='CANCEL<small>Waiting for take off</small>'}
   else if(p.status==='queued'){cls='cancel';html='CANCEL<small>Next round</small>'}
   else if(p.status==='live'){cls='cash';html=`CASH OUT<small>${Math.floor(p.stake*Math.floor(mult*100)/100+1e-6)} 🪙</small>`}
-  const key=cls+html+'|'+p.auto;
-  if(key===p.cache)return; p.cache=key;
+  const key=(cls==='cash'?cls:cls+html)+'|'+p.auto;
+  if(key===p.cache){ // the button stays the same while flying, only the amount changes
+    if(cls==='cash'){const t=p.main.querySelector('small'), v=html.replace(/^.*<small>|<\/small>$/g,''); if(t.textContent!==v)t.textContent=v}
+    return; }
+  p.cache=key;
   p.main.className='ov main '+cls; p.main.innerHTML=html; p.main.style.display=html?'flex':'none';
   p.aub.style.display=p.auto?'flex':'none'; p.aub.innerHTML=p.auto?`STOP AUTOPLAY<span>at ${p.auto.toFixed(2)}x</span>`:'';
 }

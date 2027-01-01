@@ -18,4 +18,4 @@ self.addEventListener("fetch", (e) => {
   }).catch(() => caches.match(req, { ignoreSearch: true })));
 });
 
-// release b7f28bd09d66
+// release 1c284c5879ff
