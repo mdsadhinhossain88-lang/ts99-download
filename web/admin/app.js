@@ -38,17 +38,37 @@
 		for (var i = 0; i < RULES.length; i++) s = s.replace(RULES[i][0], RULES[i][1]);
 		return s;
 	}
-	window.ts99Clean = clean;
+	// Player app only (window.ts99App): no win-rate claims, and the button names the admin chose.
+	var labels = {};
+	try { if (window.ts99App) labels = JSON.parse(localStorage.getItem("ts99_labels")) || {}; } catch (e) {}
+	function has(k) { return Object.prototype.hasOwnProperty.call(labels, k); }
+	function rename(s) {
+		if (typeof s !== "string") return s;
+		var t = s.trim();
+		if (!t) return s;
+		if (has(t)) return s.replace(t, function () { return labels[t]; });
+		// keep icons in front and counts like "(81)" behind
+		var m = t.match(/^([^A-Za-z0-9\u0980-\u09FF]*)([\s\S]*?)([\s0-9\u09E6-\u09EF()!.:\u2192\u203a\u00bb\u25b6\u2713-]*)$/);
+		if (!m || !has(m[2])) return s;
+		return s.replace(t, function () { return m[1] + labels[m[2]] + m[3]; });
+	}
+	function noRtp(s) {
+		if (!window.ts99App || typeof s !== "string" || !/RTP|returns about/.test(s)) return s;
+		return s.replace(/\s*[|\u2022,]\s*RTP \d+(\.\d+)?%/g, "").replace(/RTP \d+(\.\d+)?%\s*[|\u2022,.]?\s*/g, "").replace(/On average it returns about \d+(\.\d+)?% of the bet\.?/g, "");
+	}
+	function final(s) { return rename(clean(noRtp(s))); }
+	window.ts99Clean = final;
 
 	var SKIP = /^(SCRIPT|STYLE|TEXTAREA)$/;
 	var ATTRS = ["placeholder", "aria-label", "title", "alt"];
-	function text(n) {
+	function text(n, again) {
 		var v = n.nodeValue;
 		if (n.parentNode && SKIP.test(n.parentNode.nodeName)) return;
 		if (v.indexOf(S) >= 0) paint(n.parentElement); // also texts the translator already cleaned
-		if (n.__out === v) return;
-		var c = clean(v);
-		if (c !== v) { n.__src = v; n.__out = c; n.nodeValue = c; }
+		if (n.__out === v && !again) return;
+		var source = n.__out === v && n.__src !== undefined ? n.__src : v;
+		var c = final(source);
+		if (c !== v) { n.__src = source; n.__out = c; n.nodeValue = c; }
 		if (c.indexOf(S) >= 0) paint(n.parentElement);
 	}
 	function attrs(el) {
@@ -73,6 +93,19 @@
 			});
 		}).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
 	}
+	function again(n) {
+		if (n.nodeType === 3) return text(n, true);
+		if (n.nodeType === 1 && !SKIP.test(n.nodeName)) for (var c = n.firstChild; c; c = c.nextSibling) again(c);
+	}
+	window.ts99SetLabels = function (map) {
+		var next = map && typeof map === "object" ? map : {};
+		if (JSON.stringify(next) === JSON.stringify(labels)) return;
+		labels = next;
+		var lang = "";
+		try { localStorage.setItem("ts99_labels", JSON.stringify(labels)); lang = localStorage.getItem("rp_lang") || ""; } catch (e) {}
+		// The language switcher keeps the original texts, so let it redraw when it is on.
+		if (lang && window.appLang) window.appLang.set(lang); else again(document.body);
+	};
 	// After the language switcher's own observer, which is set up on the same event.
 	if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
 	else start();
@@ -246,9 +279,36 @@
   }
 
   // ---------- users ----------
+  // Profile pictures are read once per admin session.
+  const photos = new Map();
+  const photoOf = (uid) => {
+    if (!photos.has(uid)) photos.set(uid, window.TS99.admin.getPhoto(uid).catch(() => { photos.delete(uid); return ""; }));
+    return photos.get(uid);
+  };
+  function avatarOf(u) {
+    const box = h("span", { class: "avatar", "aria-hidden": "true" }, Array.from(String(nameOf(u)))[0].toUpperCase());
+    photoOf(u.uid).then((src) => { if (src) box.replaceChildren(h("img", { src, alt: "" })); });
+    return box;
+  }
+  function photoCard(uid) {
+    const card = h("div", { class: "card photo" });
+    card.hidden = true;
+    photos.delete(uid); // an opened user shows the latest picture
+    photoOf(uid).then((src) => {
+      if (!src) return;
+      const remove = h("button", { class: "btn danger sm", type: "button", onClick: async (e) => {
+        if (!confirm("এই ইউজারের প্রোফাইল ছবি সরাবেন?")) return;
+        if (await act(e.currentTarget, () => window.TS99.admin.removePhoto(uid), "ছবি সরানো হলো।")) { photos.delete(uid); card.hidden = true; refresh(); }
+      } }, "ছবি সরান");
+      card.replaceChildren(h("img", { src, alt: "প্রোফাইল ছবি" }), remove);
+      card.hidden = false;
+    });
+    return card;
+  }
+
   function userRow(u, side) {
     return h("li", null, h("button", { class: "item", type: "button", onClick: () => openUser(u.uid) },
-      h("span", { class: "avatar", "aria-hidden": "true" }, Array.from(String(nameOf(u)))[0].toUpperCase()),
+      avatarOf(u),
       h("span", { class: "grow" }, h("b", null, nameOf(u)), h("br"), h("span", { class: "muted small" }, [publicIdOf(u), u.email].filter(Boolean).join(" · "))),
       isVip(u.uid) ? h("span", { class: "chip good" }, "👑 VIP") : null,
       u.banned ? h("span", { class: "chip bad" }, "ব্যান") : null,
@@ -379,7 +439,7 @@
         h("button", { class: "btn danger grow", type: "button", onClick: give(-1) }, "বাদ দিন")),
       h("p", { class: "muted small" }, "ইউজারের অ্যাপ খোলা না থাকলে, পরের বার খোলার পর হিসাবে বসবে।"));
 
-    openDialog("ইউজারের তথ্য", h("div", { class: "two" }, coins, banBox), info);
+    openDialog("ইউজারের তথ্য", photoCard(uid), h("div", { class: "two" }, coins, banBox), info);
     refreshUser = () => {
       const fresh = users.find((u) => u.uid === uid);
       if (fresh) { user = { ...fresh, pendingGrants: user?.pendingGrants }; paint(); if (user.pendingGrants?.length) reload(); }
@@ -1064,6 +1124,50 @@ addEventListener("message", function (e) {
     };
   }
 
+  // ---------- names on the player app's buttons ----------
+  // [shown in English, shown in Bangla]; a new name replaces both.
+  const NAMES = [["Home", "হোম"], ["Games", "গেম"], ["Rewards", "পুরস্কার", "রিওয়ার্ড"], ["Ranks", "র‍্যাঙ্ক"], ["Profile", "প্রোফাইল"],
+    ["Play Now", "খেলুন"], ["Play"], ["Claim rewards", "রিওয়ার্ড নিন"], ["Claim", "নিন"], ["Browse All Games", "সব গেম দেখুন"], ["View All", "সব দেখুন"],
+    ["Featured Games", "বাছাই করা গেম"], ["Featured", "বাছাই করা"], ["All Games", "সব গেম"], ["Leaderboard", "লিডারবোর্ড"],
+    ["Crash & Arcade", "ক্র্যাশ ও আর্কেড"], ["Slots", "স্লট"], ["Wheels", "হুইল"], ["Cards", "কার্ড"], ["Dice", "ডাইস"],
+    ["VIP সাবস্ক্রিপশন"], ["রেফার করে 🪙 পান"], ["প্রোফাইল ছবি"], ["Log out"], ["Copy"]];
+  function viewNames(root) {
+    let dirty = false;
+    const now = () => obj(config.labels);
+    const inputs = NAMES.map((n) => h("input", { maxlength: 40, placeholder: n[0] }));
+    const custom = h("div"), rows = [];
+    const addRow = (from = "", to = "") => {
+      const a = h("input", { maxlength: 60, placeholder: "অ্যাপে এখন যা লেখা", value: from }), b = h("input", { maxlength: 40, placeholder: "নতুন নাম", value: to });
+      const row = h("div", { class: "row name-row" }, a, b);
+      rows.push([a, b]);
+      custom.append(row);
+    };
+    const button = h("button", { class: "btn primary wide", type: "submit" }, "সেভ করুন");
+    const form = h("form", {
+      class: "card", novalidate: true, onInput: () => { dirty = true; },
+      onSubmit: async (e) => {
+        e.preventDefault();
+        const labels = {};
+        NAMES.forEach((n, i) => { const v = inputs[i].value.trim(); if (v) n.forEach((from) => { labels[from] = v; }); });
+        for (const [a, b] of rows) if (a.value.trim() && b.value.trim()) labels[a.value.trim()] = b.value.trim();
+        if (await act(button, () => save({ labels }), "সেভ হলো। ইউজারের অ্যাপে এখনই বদলে যাবে।")) dirty = false;
+      }
+    }, h("h2", null, "বোতাম ও লেখার নাম"), h("p", { class: "muted small" }, "যেটা বদলাতে চান সেখানে নতুন নাম লিখুন। ফাঁকা রাখলে আগের নাম থাকবে।"),
+      ...NAMES.map((n, i) => h("label", null, n.join(" / "), inputs[i])),
+      h("h3", null, "অন্য যেকোনো লেখা"), h("p", { class: "muted small" }, "বাঁ পাশে অ্যাপে যেমন লেখা ঠিক তেমন, ডান পাশে নতুন নাম।"), custom,
+      h("button", { class: "btn wide", type: "button", onClick: () => addRow() }, "+ আরেকটা যোগ করুন"), button);
+    root.append(h("h1", null, "নাম বদলান"), form);
+    refreshView = () => {
+      if (dirty) return;
+      const map = now(), known = new Set(NAMES.flat());
+      NAMES.forEach((n, i) => { inputs[i].value = map[n[0]] || ""; });
+      custom.replaceChildren();
+      rows.length = 0;
+      Object.keys(map).filter((k) => !known.has(k)).forEach((k) => addRow(k, map[k]));
+      addRow();
+    };
+  }
+
   // ---------- action log ----------
   function viewLog(root) {
     const list = h("ul", { class: "list" });
@@ -1083,7 +1187,7 @@ addEventListener("message", function (e) {
 
   // ---------- shell ----------
   const TABS = [["dash", "◈", "ড্যাশবোর্ড", viewDash], ["users", "☺", "ইউজার", viewUsers], ["games", "♣", "গেম", viewGames], ["rate", "％", "উইন রেট", viewRate], ["banner", "▣", "ব্যানার", viewBanners],
-    ["ref", "🎁", "রেফারেল", viewReferrals], ["vip", "👑", "VIP", viewVip], ["settings", "⚙", "সেটিংস", viewSettings], ["log", "≡", "লগ", viewLog]];
+    ["ref", "🎁", "রেফারেল", viewReferrals], ["vip", "👑", "VIP", viewVip], ["names", "✎", "নাম", viewNames], ["settings", "⚙", "সেটিংস", viewSettings], ["log", "≡", "লগ", viewLog]];
   const nav = document.querySelector(".nav");
 
   function go(id) {

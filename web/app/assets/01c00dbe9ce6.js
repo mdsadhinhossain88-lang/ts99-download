@@ -1,4 +1,4 @@
-/* Screens show the coin symbol instead of the word "coins", without "virtual"/"demo".
+window.ts99App=1;/* Screens show the coin symbol instead of the word "coins", without "virtual"/"demo".
    Used by both apps. Shares n.__src / n.__out with the language switcher, so it still translates from the original text. */
 (function () {
 	"use strict";
@@ -38,17 +38,37 @@
 		for (var i = 0; i < RULES.length; i++) s = s.replace(RULES[i][0], RULES[i][1]);
 		return s;
 	}
-	window.ts99Clean = clean;
+	// Player app only (window.ts99App): no win-rate claims, and the button names the admin chose.
+	var labels = {};
+	try { if (window.ts99App) labels = JSON.parse(localStorage.getItem("ts99_labels")) || {}; } catch (e) {}
+	function has(k) { return Object.prototype.hasOwnProperty.call(labels, k); }
+	function rename(s) {
+		if (typeof s !== "string") return s;
+		var t = s.trim();
+		if (!t) return s;
+		if (has(t)) return s.replace(t, function () { return labels[t]; });
+		// keep icons in front and counts like "(81)" behind
+		var m = t.match(/^([^A-Za-z0-9\u0980-\u09FF]*)([\s\S]*?)([\s0-9\u09E6-\u09EF()!.:\u2192\u203a\u00bb\u25b6\u2713-]*)$/);
+		if (!m || !has(m[2])) return s;
+		return s.replace(t, function () { return m[1] + labels[m[2]] + m[3]; });
+	}
+	function noRtp(s) {
+		if (!window.ts99App || typeof s !== "string" || !/RTP|returns about/.test(s)) return s;
+		return s.replace(/\s*[|\u2022,]\s*RTP \d+(\.\d+)?%/g, "").replace(/RTP \d+(\.\d+)?%\s*[|\u2022,.]?\s*/g, "").replace(/On average it returns about \d+(\.\d+)?% of the bet\.?/g, "");
+	}
+	function final(s) { return rename(clean(noRtp(s))); }
+	window.ts99Clean = final;
 
 	var SKIP = /^(SCRIPT|STYLE|TEXTAREA)$/;
 	var ATTRS = ["placeholder", "aria-label", "title", "alt"];
-	function text(n) {
+	function text(n, again) {
 		var v = n.nodeValue;
 		if (n.parentNode && SKIP.test(n.parentNode.nodeName)) return;
 		if (v.indexOf(S) >= 0) paint(n.parentElement); // also texts the translator already cleaned
-		if (n.__out === v) return;
-		var c = clean(v);
-		if (c !== v) { n.__src = v; n.__out = c; n.nodeValue = c; }
+		if (n.__out === v && !again) return;
+		var source = n.__out === v && n.__src !== undefined ? n.__src : v;
+		var c = final(source);
+		if (c !== v) { n.__src = source; n.__out = c; n.nodeValue = c; }
 		if (c.indexOf(S) >= 0) paint(n.parentElement);
 	}
 	function attrs(el) {
@@ -73,6 +93,19 @@
 			});
 		}).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
 	}
+	function again(n) {
+		if (n.nodeType === 3) return text(n, true);
+		if (n.nodeType === 1 && !SKIP.test(n.nodeName)) for (var c = n.firstChild; c; c = c.nextSibling) again(c);
+	}
+	window.ts99SetLabels = function (map) {
+		var next = map && typeof map === "object" ? map : {};
+		if (JSON.stringify(next) === JSON.stringify(labels)) return;
+		labels = next;
+		var lang = "";
+		try { localStorage.setItem("ts99_labels", JSON.stringify(labels)); lang = localStorage.getItem("rp_lang") || ""; } catch (e) {}
+		// The language switcher keeps the original texts, so let it redraw when it is on.
+		if (lang && window.appLang) window.appLang.set(lang); else again(document.body);
+	};
 	// After the language switcher's own observer, which is set up on the same event.
 	if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
 	else start();
@@ -312,8 +345,8 @@
 			en: ["TS99 is an entertainment game app for people aged 18 or older.", "Coins have no money value and cannot be bought, sold, cashed out or exchanged.", "Keep your password private.", "VIP is a paid subscription for looks only. It gives no coins and no better chances. It starts after the admin checks the payment.", "Cheating, fake accounts made for referrals or tampering with the app can get the account blocked and coins removed.", "The admin may change or stop any game, reward or rule.", "The app is provided as it is and may sometimes be unavailable or contain mistakes."]
 		},
 		privacy: {
-			bn: ["যা রাখা হয়: নাম, ইমেইল বা ইউজারনেম, কয়েন ও খেলার অগ্রগতি, শেষ কবে এসেছেন, ডিভাইসের ধরন, আর রেফারেল জালিয়াতি ধরতে একটি এলোমেলো ডিভাইস নম্বর।", "Google দিয়ে ঢুকলে Google থেকে আপনার নাম ও ইমেইল আসে; আপনার Google পাসওয়ার্ড আমরা দেখি না।", "তথ্য Google Firebase-এ থাকে। অ্যাপের অ্যাডমিন অ্যাকাউন্টের তথ্য দেখতে ও অ্যাকাউন্ট বন্ধ করতে পারেন।", "আপনাকে রেফার করা ব্যবহারকারী আপনার নাম ও যোগ দেওয়ার দিন দেখতে পান।", "আমরা তথ্য বিক্রি করি না।", "VIP কিনলে যে নম্বর থেকে টাকা পাঠান সেই নম্বর আর TrxID রাখা হয়।", "অ্যাকাউন্ট ও তথ্য মুছতে চাইলে অ্যাপের অ্যাডমিনকে জানান।"],
-			en: ["We keep: your name, email or username, coins and game progress, last visit, device type, and a random device number used to catch referral cheating.", "With Google sign-in we receive your name and email from Google. We never see your Google password.", "Data is stored in Google Firebase. The app admin can view account details and block accounts.", "The person who referred you can see your name and the day you joined.", "We do not sell your data.", "For VIP we keep the sending number and the TrxID.", "To delete your account and data, ask the app admin."]
+			bn: ["যা রাখা হয়: নাম, ইমেইল বা ইউজারনেম, কয়েন ও খেলার অগ্রগতি, শেষ কবে এসেছেন, ডিভাইসের ধরন, আর রেফারেল জালিয়াতি ধরতে একটি এলোমেলো ডিভাইস নম্বর।", "Google দিয়ে ঢুকলে Google থেকে আপনার নাম ও ইমেইল আসে; আপনার Google পাসওয়ার্ড আমরা দেখি না।", "তথ্য Google Firebase-এ থাকে। অ্যাপের অ্যাডমিন অ্যাকাউন্টের তথ্য দেখতে ও অ্যাকাউন্ট বন্ধ করতে পারেন।", "আপনাকে রেফার করা ব্যবহারকারী আপনার নাম ও যোগ দেওয়ার দিন দেখতে পান।", "আমরা তথ্য বিক্রি করি না।", "VIP কিনলে যে নম্বর থেকে টাকা পাঠান সেই নম্বর আর TrxID রাখা হয়।", "প্রোফাইল ছবি দিলে সেটা রাখা হয়; অ্যাডমিন দেখতে ও সরাতে পারেন।", "অ্যাকাউন্ট ও তথ্য মুছতে চাইলে অ্যাপের অ্যাডমিনকে জানান।"],
+			en: ["We keep: your name, email or username, coins and game progress, last visit, device type, and a random device number used to catch referral cheating.", "With Google sign-in we receive your name and email from Google. We never see your Google password.", "Data is stored in Google Firebase. The app admin can view account details and block accounts.", "The person who referred you can see your name and the day you joined.", "We do not sell your data.", "For VIP we keep the sending number and the TrxID.", "A profile picture, if you add one, is stored; the admin can see and remove it.", "To delete your account and data, ask the app admin."]
 		}
 	};
 	function showDoc(kind) {
@@ -570,7 +603,7 @@
 	window.ts99Back = function () {
 		// An open terms window or referral panel closes first.
 		if (!$("tsDoc").hidden) { $("tsDoc").hidden = true; return true; }
-		var x = document.querySelector("#tsRefPanel header button, #tsVipPanel header button");
+		var x = document.querySelector("#tsRefPanel header button, #tsVipPanel header button, #tsPhotoPanel header button, #tsBetPanel .ts-betno");
 		if (x) { x.click(); return true; }
 		if (!window.ts99InGame || blockKind) return false;
 		window.dispatchEvent(new Event("ts99-home"));
@@ -837,4 +870,178 @@
 	addEventListener("ts99-vipconfig", draw);
 	addEventListener("ts99-home", close);
 	follow();
+})();
+// Profile picture from the phone's gallery. Shrunk to a small square before it is saved.
+(function () {
+	"use strict";
+	var API = window.TS99;
+	if (!API || !API.photo) return;
+	var uid = "", off = null, image = "", panel = null;
+	var OK = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
+	var style = document.createElement("style");
+	document.head.appendChild(style);
+	function el(tag, cls, text) {
+		var e = document.createElement(tag);
+		if (cls) e.className = cls;
+		if (text != null) e.textContent = text;
+		return e;
+	}
+	function paint() {
+		style.textContent = image ? '.ts-chip i,.ts-pic{background:url("' + image + '") center/cover no-repeat!important;color:transparent!important}' : "";
+		var x = panel && panel.querySelector(".ts-pdel");
+		if (x) x.hidden = !image;
+	}
+	function shrink(file) {
+		return new Promise(function (done, fail) {
+			if (!file || !/^image\//.test(file.type) || file.size > 20 * 1024 * 1024) return fail();
+			var url = URL.createObjectURL(file), img = new Image();
+			img.onload = function () {
+				var side = Math.min(img.width, img.height), c = document.createElement("canvas"), out = "";
+				c.width = c.height = 256;
+				c.getContext("2d").drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 256, 256);
+				URL.revokeObjectURL(url);
+				for (var q = 0.85; q > 0.3 && (!out || out.length > 90000); q -= 0.15) out = c.toDataURL("image/jpeg", q);
+				OK.test(out) && out.length <= 90000 ? done(out) : fail();
+			};
+			img.onerror = function () { URL.revokeObjectURL(url); fail(); };
+			img.src = url;
+		});
+	}
+	function close() { if (panel) panel.remove(); panel = null; }
+	window.ts99Photo = function () {
+		close();
+		panel = el("div");
+		panel.id = "tsPhotoPanel";
+		panel.setAttribute("role", "dialog");
+		panel.setAttribute("aria-label", "প্রোফাইল ছবি");
+		var head = el("header"), x = el("button", null, "✕");
+		x.type = "button"; x.setAttribute("aria-label", "বন্ধ করুন"); x.onclick = close;
+		head.append(el("h2", null, "প্রোফাইল ছবি"), x);
+		var pic = el("div", "ts-pic ts-pbig"), input = el("input"), pick = el("button", "ts-pgo", "গ্যালারি থেকে ছবি বাছুন"), del = el("button", "ts-pdel", "ছবি সরান"), msg = el("p", "ts-pmsg");
+		input.type = "file"; input.accept = "image/*"; input.hidden = true;
+		pick.type = del.type = "button";
+		pick.onclick = function () { msg.textContent = ""; input.click(); };
+		function save(data, ok) {
+			pick.disabled = del.disabled = true; msg.textContent = "সেভ হচ্ছে…";
+			API.photo.save(data).then(function () { msg.textContent = ok; }, function () { msg.textContent = "সেভ হলো না। ইন্টারনেট দেখে আবার চেষ্টা করুন।"; })
+				.then(function () { pick.disabled = del.disabled = false; });
+		}
+		input.onchange = function () {
+			var file = input.files[0];
+			input.value = "";
+			if (file) shrink(file).then(function (d) { save(d, "ছবি সেভ হয়েছে ✓"); }, function () { msg.textContent = "এই ছবিটা নেওয়া গেল না। অন্য ছবি দিন।"; });
+		};
+		del.onclick = function () { save("", "ছবি সরানো হয়েছে।"); };
+		panel.append(head, pic, input, pick, del, msg, el("small", null, "অশালীন বা অন্যের ছবি দেবেন না। অ্যাডমিন এই ছবি দেখতে ও সরাতে পারেন।"));
+		document.body.appendChild(panel);
+		paint();
+	};
+	function follow() {
+		var now = window.ts99User ? window.ts99User.uid || window.ts99User.publicId || window.ts99User.email : "";
+		if (now === uid) return;
+		uid = now;
+		if (off) off();
+		off = null; image = ""; paint();
+		if (!uid) return close();
+		off = API.photo.watch(function (d) { image = OK.test(d) ? d : ""; paint(); });
+	}
+	addEventListener("ts99-user", follow);
+	addEventListener("ts99-home", close);
+	follow();
+})();
+// Button names chosen by the admin: live, also on the login screen.
+(function () {
+	var API = window.TS99;
+	if (API && API.config && window.ts99SetLabels) API.config.watch(function (c) { if (c) window.ts99SetLabels(c.labels); });
+})();
+// Betting: every tap on a number adds it (50, 100, 150 …) and the amount can also be typed.
+(function () {
+	"use strict";
+	var cur = null, fresh = {}, panel = null, button = null;
+	function el(tag, cls, text) {
+		var e = document.createElement(tag);
+		if (cls) e.className = cls;
+		if (text != null) e.textContent = text;
+		return e;
+	}
+	function balance() { var s = window.ts99Arcade && window.ts99Arcade.get(); return s ? s.balance : 0; }
+	function limit(v) {
+		var min = cur.min || 10, max = Math.max(min, Math.min(cur.max || 5000, balance()));
+		return Math.max(min, Math.min(max, Math.floor(v)));
+	}
+	// Each game hands over its bet and the way to change it, every time it draws.
+	window.ts99Bet = function (value, set, min, max) { cur = { value: value, set: set, min: min, max: max }; show(); };
+	// The first tap after a round takes the number, the next taps add to it.
+	window.ts99Add = function (key, value, v) {
+		var out = fresh[key] === false ? value + v : v;
+		fresh[key] = false;
+		return out;
+	};
+	// A round started: the next tap starts from the number again.
+	window.ts99RoundStart = function () { window.ts99Round = 1; fresh = {}; close(); show(); };
+	window.ts99RoundEnd = function () { window.ts99Round = 0; show(); };
+
+	function show() {
+		var on = !!(cur && window.ts99InGame);
+		if (!button) {
+			if (!on || !document.body) return;
+			button = el("button", null);
+			button.id = "tsBetBtn"; button.type = "button"; button.onclick = open;
+			document.body.appendChild(button);
+		}
+		button.hidden = !on;
+		button.disabled = !!window.ts99Round;
+		var label = on ? "✎ বাজি " + Number(cur.value).toLocaleString("en-US") : "";
+		if (button.textContent !== label) button.textContent = label;
+	}
+	function close() { if (panel) panel.remove(); panel = null; }
+	function open() {
+		if (!cur || window.ts99Round) return;
+		close();
+		panel = el("div"); panel.id = "tsBetPanel";
+		panel.setAttribute("role", "dialog"); panel.setAttribute("aria-label", "বাজির পরিমাণ");
+		var box = el("form", "ts-betbox"), input = el("input"), chips = el("div", "ts-betchips"), row = el("div", "ts-betrow");
+		box.noValidate = true;
+		input.type = "number"; input.inputMode = "numeric"; input.min = 0; input.placeholder = "পরিমাণ লিখুন";
+		input.setAttribute("aria-label", "বাজির পরিমাণ");
+		[10, 50, 100, 500, 1000].forEach(function (v) {
+			var b = el("button", null, "+" + v); b.type = "button";
+			b.onclick = function () { input.value = (Math.max(0, Math.floor(+input.value || 0)) + v); };
+			chips.appendChild(b);
+		});
+		var clear = el("button", "ts-betclear", "মুছুন"), no = el("button", "ts-betno", "বাতিল"), ok = el("button", "ts-betok", "বাজি ঠিক করুন");
+		clear.type = no.type = "button"; ok.type = "submit";
+		clear.onclick = function () { input.value = ""; };
+		no.onclick = close;
+		row.append(clear, no, ok);
+		box.append(el("b", null, "বাজির পরিমাণ (এখন " + Number(cur.value).toLocaleString("en-US") + ")"), input, chips,
+			el("small", null, "কমপক্ষে " + (cur.min || 10) + ", সর্বোচ্চ " + Math.max(cur.min || 10, Math.min(cur.max || 5000, balance())).toLocaleString("en-US")), row);
+		box.onsubmit = function (e) {
+			e.preventDefault();
+			var v = Number(input.value);
+			if (v > 0 && !window.ts99Round) { cur.set(limit(v)); fresh = { game: false }; }
+			close();
+		};
+		panel.onclick = function (e) { if (e.target === panel) close(); };
+		panel.appendChild(box);
+		document.body.appendChild(panel);
+	}
+	// The games' own number chips add as well. Only chip rows, never number boards such as roulette.
+	document.addEventListener("click", function (e) {
+		if (!cur || !window.ts99InGame) return;
+		var b = e.target.closest && e.target.closest("button");
+		if (!b || b.disabled) return;
+		var label = b.getAttribute("aria-label") || "", m = label.match(/^(?:Chip|Bet) ([\d,]+)$/);
+		var row = b.parentElement && /(^|[\s-])(chips|dk-quick)($|\s)|-chips/.test(b.parentElement.className);
+		if (!m && !row) return;
+		var text = m ? m[1] : b.textContent.trim();
+		if (!/^(\d{1,3}(,\d{3})*|\d+|\d+K)$/.test(text)) return;
+		var v = /K$/.test(text) ? parseInt(text, 10) * 1000 : Number(text.replace(/,/g, ""));
+		var before = cur.value, game = cur;
+		if (fresh.game !== false) { fresh.game = false; return; } // first tap: the game takes the number itself
+		setTimeout(function () { if (cur && cur.set && !window.ts99Round) { cur = cur || game; cur.set(limit(before + v)); } }, 0);
+	}, true);
+	addEventListener("ts99-home", function () { cur = null; fresh = {}; window.ts99Round = 0; close(); show(); });
+	// Leaving a game by its own back button also removes the bet button.
+	setInterval(function () { if (!window.ts99InGame) { cur = null; fresh = {}; window.ts99Round = 0; close(); } if (button) show(); }, 500);
 })();

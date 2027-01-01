@@ -38,7 +38,7 @@
     maintenanceText: '', minVersion: '', startCoins: 50000, customGames: [],
     rewards: { welcome: 10, depositPct: 100, fridayPct: 100 }, rtp: {}, downloadUrl: 'https://mdsadhinhossain88-lang.github.io/ts99-download/',
     referral: { enabled: true, reward: 5000, minRounds: 10, minHours: 0, auto: true, fraud: true, limit: 50, linkBase: '' },
-    vip: { enabled: true, price: 50, days: 30, bkash: '', nagad: '', rocket: '' }
+    vip: { enabled: true, price: 50, days: 30, bkash: '', nagad: '', rocket: '' }, labels: {}
   };
   // Old referral code, made from the uid. New codes are the publicId; old ones keep working.
   function refCode(uid) { return 'TS' + String(uid).slice(0, 8).toUpperCase(); }
@@ -107,6 +107,22 @@
     if (!/^01[0-9]{9,10}$/.test(sender)) throw err('bad-input', 'sender');
     if (!/^[A-Z0-9]{8,20}$/.test(trx)) throw err('bad-input', 'trx');
     return { method: method, sender: sender, trx: trx };
+  }
+  // Button names the admin replaced: { shown text: new text }.
+  function cleanLabels(map) {
+    var out = {};
+    Object.keys(map || {}).forEach(function (k) {
+      var from = str(k, 60).trim(), to = str(map[k], 40).trim();
+      if (from && to && from !== to && !/^__.*__$/.test(from)) out[from] = to;
+    });
+    if (Object.keys(out).length > 150) throw err('bad-input', 'at most 150 names');
+    return out;
+  }
+  var PHOTO = /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/;
+  function cleanPhoto(v) {
+    v = String(v || '');
+    if (v && (v.length > 90000 || !PHOTO.test(v))) throw err('bad-input', 'picture not accepted');
+    return v;
   }
   function publicVip(uid, x) {
     return x ? { uid: uid, name: str(x.name, 40), publicId: str(x.publicId, 12), method: str(x.method, 10), sender: str(x.sender, 12),
@@ -333,6 +349,7 @@
     if ('rewards' in p) out.rewards = cleanRewards(p.rewards);
     if ('rtp' in p) out.rtp = cleanRtp(p.rtp);
     if ('vip' in p) out.vip = cleanVip(p.vip);
+    if ('labels' in p) out.labels = cleanLabels(p.labels);
     if ('downloadUrl' in p) {
       out.downloadUrl = str(p.downloadUrl, 200).trim();
       if (out.downloadUrl && !/^https:\/\/[^\s?#]+$/.test(out.downloadUrl)) throw err('bad-input', 'link must start with https://');
@@ -665,6 +682,26 @@
             tx.set(claim, { amount: x.amount, note: REWARD_NOTE[x.type], applied: false, createdAt: Date.now(), adminUid: uid, kind: 'reward', src: id });
           });
         }).catch(function (e) { throw e.code === 'permission-denied' ? err('bad-input', 'reward refused by the server') : mapError(e); });
+      },
+      watchPhoto: function (uid, cb) {
+        return db.collection('photos').doc(uid).onSnapshot(function (s) { safeCall(cb, s.exists ? String(s.data().image || '') : ''); }, snapshotError('photo'));
+      },
+      savePhoto: function (uid, image) {
+        var ref = db.collection('photos').doc(uid);
+        var write = (image ? ref.set({ image: image, at: Date.now() }) : ref.delete()).catch(function (e) { throw mapError(e); });
+        return Promise.race([write, new Promise(function (res) { setTimeout(res, 4000); })]);
+      },
+      getPhoto: function (uid) {
+        needAdmin();
+        return adminDb.collection('photos').doc(uid).get().then(function (s) { return s.exists ? String(s.data().image || '') : ''; },
+          function (e) { throw adminError(e); });
+      },
+      removePhoto: function (uid) {
+        needAdmin();
+        var batch = adminDb.batch();
+        batch.delete(adminDb.collection('photos').doc(uid));
+        logEntry(batch, 'photo-remove', uid, '');
+        return commit(batch);
       },
       watchVip: function (uid, cb) {
         return db.collection('vip').doc(uid).onSnapshot(function (s) {
@@ -1170,6 +1207,11 @@
       request: function (r) { return run(function () { return backend.requestVip(needUid(), cleanVipRequest(r)); }); }
     },
 
+    photo: {
+      watch: function (cb) { return subscribe(function () { return backend.watchPhoto(needUid(), cb); }, userSubs); },
+      save: function (image) { return run(function () { return backend.savePhoto(needUid(), cleanPhoto(image)); }); }
+    },
+
     banners: {
       watch: function (cb) { return subscribe(function () { return backend.watchBanners(cb); }, null); }
     },
@@ -1222,6 +1264,8 @@
           return backend.decideVip(String(uid), action);
         });
       },
+      getPhoto: function (uid) { return run(function () { return backend.getPhoto(String(uid)); }).then(function (v) { return PHOTO.test(v) ? v : ''; }); },
+      removePhoto: function (uid) { return run(function () { return backend.removePhoto(String(uid)); }); },
       log: function (cb) { return subscribe(function () { return backend.watchLog(cb); }, adminSubs); }
     }
   };

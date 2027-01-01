@@ -115,8 +115,8 @@
 	function pct(id) { var t = target(id); return t === null ? null : +(t * 100).toFixed(1); }
 	function text(id, s) { var v = pct(id); return v === null || typeof s !== "string" ? s : s.replace(/(RTP )\d+(\.\d+)?%/g, "$1" + v + "%").replace(/about 96%/, "about " + v + "%"); }
 	function note(id, chart) {
+		return null; // players are not shown the rate
 		var v = pct(id);
-		if (v === null || SKILL.indexOf(id) >= 0) return null;
 		return window.appLang && window.appLang.get() === "bn"
 			? "এই গেমের গড় ফেরত " + v + "% ঠিক করা আছে; ফলাফল ও গুণক সেই অনুযায়ী মেলানো হয়।" + (chart ? " ছবির RTP ও নমুনা গুণক সাধারণ সেটিংয়ের।" : "")
 			: "The average return of this game is set to " + v + "%. Results and multipliers are balanced to it." + (chart ? " The RTP and sample figures in the picture are for the standard setting." : "");

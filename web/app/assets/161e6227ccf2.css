@@ -323,6 +323,37 @@ html.ts-vip .ts-chip::after{content:"👑";margin-left:4px}
 html.ts-vipgold [data-theme].app-shell{background:radial-gradient(ellipse at 50% 0,#6b4a12,#231405 55%,#0d0802)!important}
 html.ts-vipgold [data-theme="day"].app-shell{background:linear-gradient(180deg,#ffe7a6,#fff6da 40%,#fbe9b7)!important}
 
+/* ---- profile picture ---- */
+.ts-menu button.ts-picbtn{background:#ffffff14;color:#fff;border:1px solid #ffffff3d;margin-bottom:8px}
+#tsPhotoPanel{position:fixed;inset:0;z-index:200;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:12px;background:radial-gradient(ellipse at 50% 0,#3a2285,#0f0a2e 55%,#05040f);color:#fff;font-family:system-ui,sans-serif;padding:0 14px calc(24px + env(safe-area-inset-bottom))}
+#tsPhotoPanel header{display:flex;width:100%;max-width:520px;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 0 10px}
+#tsPhotoPanel h2{margin:0;font-size:19px}
+#tsPhotoPanel header button{width:44px;height:44px;border-radius:12px;border:1px solid #ffffff2b;background:#ffffff12;color:#fff;font-size:17px;cursor:pointer}
+.ts-pbig{width:180px;height:180px;flex:none;border-radius:50%;border:3px solid #ffd66b;background:#ffffff14}
+#tsPhotoPanel .ts-pgo,#tsPhotoPanel .ts-pdel{min-height:48px;width:100%;max-width:320px;border-radius:13px;border:0;font-weight:900;font-size:15px;cursor:pointer}
+#tsPhotoPanel .ts-pgo{background:linear-gradient(145deg,#ffe9a3,#db9a34);color:#1a1030}
+#tsPhotoPanel .ts-pdel{background:#ffffff14;color:#ff9c9c}
+#tsPhotoPanel [hidden]{display:none}
+.ts-pmsg{margin:0;min-height:20px;font-size:13px;color:#ffd66b}
+#tsPhotoPanel small{max-width:320px;text-align:center;color:#c9c4f5;font-size:12px}
+.ts-profpic{display:flex;align-items:center;gap:12px;margin:8px 0}
+.ts-profpic i{width:64px;height:64px;border-radius:50%;border:2px solid #ffd66b;display:grid;place-items:center;font-style:normal;font-size:26px;background:#ffffff1c}
+.ts-profpic button{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid #ffd66b;background:transparent;color:#ffd66b;font-weight:800;cursor:pointer}
+
+/* ---- bet amount ---- */
+#tsBetBtn{position:fixed;right:10px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:60;min-height:44px;padding:0 14px;border-radius:22px;border:2px solid #ffd66b;background:#1c1250f2;color:#ffd66b;font:800 14px system-ui,sans-serif;box-shadow:0 8px 20px #0008;cursor:pointer}
+#tsBetBtn:disabled{opacity:.45}
+#tsBetBtn[hidden]{display:none}
+#tsBetPanel{position:fixed;inset:0;z-index:210;display:flex;align-items:flex-end;justify-content:center;background:#000a}
+.ts-betbox{width:100%;max-width:520px;display:flex;flex-direction:column;gap:10px;padding:16px 14px calc(16px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0;background:#1c1250;color:#fff;font-family:system-ui,sans-serif}
+.ts-betbox input{min-height:50px;padding:0 14px;border-radius:12px;border:2px solid #ffd66b;background:#0007;color:#ffd66b;font:900 22px system-ui;text-align:center}
+.ts-betbox small{color:#c9c4f5;text-align:center}
+.ts-betchips,.ts-betrow{display:flex;gap:7px}
+.ts-betbox button{flex:1;min-height:46px;border-radius:12px;border:1px solid #ffffff33;background:#ffffff14;color:#fff;font-weight:800;cursor:pointer}
+.ts-betbox .ts-betok{flex:2;border:0;background:linear-gradient(145deg,#ffe9a3,#db9a34);color:#1a1030}
+.c1-amt{width:84px;min-height:36px;border-radius:9px;border:1px solid #ffd66b88;background:#0007;color:#ffd66b;font:900 16px system-ui;text-align:center}
+.c1-adds{display:flex;gap:5px}.c1-adds button{flex:1;min-height:34px;border-radius:9px;border:1px solid #ffffff33;background:#ffffff14;color:#fff;font-weight:800}
+
 /* ---- home slider ---- */
 .ts-slider{--dx:0px;position:relative;display:grid;border-radius:16px;overflow:hidden;border:1px solid #ffffff1a;background:#11112e;box-shadow:0 14px 30px -14px #0008;touch-action:pan-y;-webkit-user-select:none;user-select:none;cursor:grab}
 .ts-slider.held{cursor:grabbing}

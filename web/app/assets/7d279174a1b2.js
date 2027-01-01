@@ -15922,6 +15922,7 @@ function useGame(props, id, init) {
 /* frame: balance, rules, message, board, controls, bet chips */
 function Frame(g, id, o, board, controls) {
 	const s = g.s, p = g.props;
+	if (!o.nobet && window.ts99Bet) window.ts99Bet(s.bet, (v) => { if (!s.live) { s.bet = v; g.redraw(); } }, 10, 5000);
 	return h("div", { className: "rpk rpk-" + (o.theme || "purple") },
 		h("div", { className: "rpk-art", style: { backgroundImage: "url(" + CUSTOM_GAME_DP[id] + ")" } }),
 		h("div", { className: "rpk-top" },
@@ -17292,7 +17293,7 @@ var ProfileView = ({ state, onUpdateName, onPlayGame, onToggleFavorite }) => {
 						className: "h-14 w-14 rounded-2xl bg-gradient-to-br from-[#5A48D8] to-[#A9B8FF] flex items-center justify-center text-[#0A0A1C] font-display font-extrabold text-xl",
 						children: /* @__PURE__ */ import_jsx_runtime.jsx(User, { className: "h-7 w-7" })
 					}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [
-						import_react.createElement(TS99Id, { key: "id" }),
+						import_react.createElement(TS99Id, { key: "id" }), import_react.createElement(TS99PhotoCard, { key: "pic" }),
 						/* @__PURE__ */ import_jsx_runtime.jsx("h1", {
 							className: "font-display text-2xl font-extrabold text-white",
 							children: state.displayName
@@ -17833,7 +17834,7 @@ function bjTotal(hand) {
 	return total;
 }
 var BlackjackGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b1 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [activeStake, setActiveStake] = import_react.useState(game.defaultWager);
 	const [deck, setDeck] = import_react.useState([]);
 	const [player, setPlayer] = import_react.useState([]);
@@ -18093,7 +18094,7 @@ function evaluatePoker(hand) {
 	};
 }
 var PokerGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b2 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [deck, setDeck] = import_react.useState([]);
 	const [hand, setHand] = import_react.useState([]);
 	const [held, setHeld] = import_react.useState([
@@ -18209,7 +18210,7 @@ function bacVal(c) {
 }
 var bacScore = (cards) => cards.reduce((acc, c) => acc + bacVal(c), 0) % 10;
 var BaccaratGame = ({ game, balance, onCompleteInstantRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b3 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [side, setSide] = import_react.useState("player");
 	const [pCards, setPCards] = import_react.useState([]);
 	const [bCards, setBCards] = import_react.useState([]);
@@ -18345,7 +18346,7 @@ var BaccaratGame = ({ game, balance, onCompleteInstantRound }) => {
 	});
 };
 var WarCardsGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b4 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [pCard, setPCard] = import_react.useState(null);
 	const [dCard, setDCard] = import_react.useState(null);
 	const [warTie, setWarTie] = import_react.useState(false);
@@ -18494,7 +18495,7 @@ var WarCardsGame = ({ game, balance, onReserveWager, onSettleRound }) => {
 	});
 };
 var HighCardGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b5 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [active, setActive] = import_react.useState(false);
 	const [current, setCurrent] = import_react.useState(null);
 	const [historyCards, setHistoryCards] = import_react.useState([]);
@@ -18712,7 +18713,7 @@ const payback = (b, d, t) => { const w = result(d, t), st = w === "tie" && d.u =
 const total = (b) => Object.values(b).reduce((a, v) => a + v, 0);
 return function DragonTiger({ balance, onReserveWager, onSettleRound, soundEnabled, onToggleSound }) {
 	const R = import_react, h = R.createElement;
-	const [, draw] = R.useState(0), [chip, setChip] = R.useState(100), [rules, setRules] = R.useState(false);
+	const [, draw] = R.useState(0), [chip, setChip] = R.useState(100), ts99b6 = window.ts99Bet && window.ts99Bet(chip, setChip, 10, 5000), [rules, setRules] = R.useState(false);
 	const s = R.useRef({ deck: [], bets: {}, last: {}, phase: "bet", d: null, t: null, hist: [], win: 0, round: 0, pend: null, tm: [] }).current;
 	const settleRef = R.useRef(onSettleRound); settleRef.current = onSettleRound;
 	const redraw = () => draw((v) => v + 1);
@@ -18776,7 +18777,7 @@ const step = 360 / SEG.length;
 const pt = (r, d) => (r * Math.sin(d * Math.PI / 180)).toFixed(2) + " " + (-r * Math.cos(d * Math.PI / 180)).toFixed(2);
 return function RoyalWheel({ balance, onReserveWager, onSettleRound, soundEnabled, onToggleSound }) {
 	const R = import_react, h = R.createElement;
-	const [bet, setBet] = R.useState(100), [, draw] = R.useState(0), [rules, setRules] = R.useState(false);
+	const [bet, setBet] = R.useState(100), ts99b7 = window.ts99Bet && window.ts99Bet(bet, setBet, 10, 5000), [, draw] = R.useState(0), [rules, setRules] = R.useState(false);
 	const s = R.useRef({ rot: 0, busy: false, res: null, hist: [], pend: null, tm: [] }).current;
 	const settleRef = R.useRef(onSettleRound); settleRef.current = onSettleRound;
 	const redraw = () => draw((v) => v + 1);
@@ -18832,7 +18833,7 @@ const dealOut = (joker, rest) => { const n = rest.findIndex((c) => c.r === joker
 const payback = (side, bet, win) => side !== win ? 0 : Math.floor(bet * (side === "andar" ? 1.9 : 2));
 return function AndarBahar({ balance, onReserveWager, onSettleRound, soundEnabled, onToggleSound }) {
 	const R = import_react, h = R.createElement;
-	const [chip, setChip] = R.useState(100), [, draw] = R.useState(0), [rules, setRules] = R.useState(false);
+	const [chip, setChip] = R.useState(100), ts99b8 = window.ts99Bet && window.ts99Bet(chip, setChip, 10, 5000), [, draw] = R.useState(0), [rules, setRules] = R.useState(false);
 	const s = R.useRef({ busy: false, side: null, joker: null, cards: [], shown: 0, done: false, win: null, pay: 0, stake: 0, round: 0, hist: [], pend: null, tm: [] }).current;
 	const settleRef = R.useRef(onSettleRound); settleRef.current = onSettleRound;
 	const redraw = () => draw((v) => v + 1);
@@ -19933,7 +19934,7 @@ var AviatorCinemaGame = ({ balance, soundEnabled, onReserveWager, onRefundWager,
 											className: "avi-row",
 											children: QUICK_CHIPS.map((v) => /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 												type: "button",
-												onClick: () => updateSlotAmt(idx, v),
+												onClick: () => updateSlotAmt(idx, window.ts99Add ? window.ts99Add("avi" + idx, slot.amt, v) : v),
 												children: v
 											}, v))
 										}),
@@ -20111,7 +20112,7 @@ function generateCrashPoint(bias = 1) {
 	return Math.max(1.05, Math.round(raw * 100) / 100);
 }
 var RocketRunGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b9 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [mode, setMode] = import_react.useState("standard");
 	const [phase, setPhase] = import_react.useState("idle");
 	const [mult, setMult] = import_react.useState(1);
@@ -20299,7 +20300,7 @@ var RocketRunGame = ({ game, balance, onReserveWager, onSettleRound }) => {
 	});
 };
 var BalloonPopGame = ({ game, balance, onReserveWager, onRefundWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b10 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [active, setActive] = import_react.useState(false);
 	const [pumps, setPumps] = import_react.useState(0);
 	const [maxSafePumps, setMaxSafePumps] = import_react.useState(5);
@@ -20436,7 +20437,7 @@ var BalloonPopGame = ({ game, balance, onReserveWager, onRefundWager, onSettleRo
 	});
 };
 var TowerClimbGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b11 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [difficulty, setDifficulty] = import_react.useState("medium");
 	const [active, setActive] = import_react.useState(false);
 	const [floor, setFloor] = import_react.useState(0);
@@ -20618,7 +20619,7 @@ var TowerClimbGame = ({ game, balance, onReserveWager, onSettleRound }) => {
 	});
 };
 var LuckyJetGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b12 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [phase, setPhase] = import_react.useState("idle");
 	const [mult, setMult] = import_react.useState(1);
 	const [orbReady, setOrbReady] = import_react.useState(false);
@@ -20848,7 +20849,7 @@ function c100Rocket(c, x, y, ang, k, t, fire) {
 function Crash100({ balance, soundEnabled, onToggleSound, onReserveWager, onSettleRound }) {
 	const R = import_react, h = R.createElement;
 	const [saved] = R.useState(() => { try { return JSON.parse(localStorage.getItem(C100_KEY)) || {}; } catch { return {}; } });
-	const [bets, setBets] = R.useState(() => [0, 1].map((i) => ({ amt: C100_STAKES.includes(saved.bets?.[i]?.amt) ? saved.bets[i].amt : 100, on: !!saved.bets?.[i]?.on, at: saved.bets?.[i]?.at >= 1.01 ? Math.min(1000, saved.bets[i].at) : i ? 5 : 2 })));
+	const [bets, setBets] = R.useState(() => [0, 1].map((i) => ({ amt: C100_STAKES.includes(saved.bets?.[i]?.amt) || (saved.bets?.[i]?.amt >= 10 && saved.bets?.[i]?.amt <= 5000) ? saved.bets[i].amt : 100, on: !!saved.bets?.[i]?.on, at: saved.bets?.[i]?.at >= 1.01 ? Math.min(1000, saved.bets[i].at) : i ? 5 : 2 })));
 	const [dual, setDual] = R.useState(!!saved.dual), [auto, setAuto] = R.useState(false), [rules, setRules] = R.useState(false), [, draw] = R.useState(0);
 	const newSeed = () => createRandomHex16();
 	const s = R.useRef(null);
@@ -20926,7 +20927,7 @@ function Crash100({ balance, soundEnabled, onToggleSound, onReserveWager, onSett
 		if (!crashed) c100Rocket(c, rx, ry, g.phase === "idle" ? .55 : ang, k, t, g.phase === "fly");
 	}
 	function fly2() { return g.phase === "fly"; }
-	const upd = (i, p) => setBets((v) => v.map((b, k) => k === i ? { ...b, ...p } : b)), step = (i, d) => { soundFX.click(); upd(i, { amt: C100_STAKES[Math.max(0, Math.min(C100_STAKES.length - 1, C100_STAKES.indexOf(bets[i].amt) + d))] }); };
+	const upd = (i, p) => setBets((v) => v.map((b, k) => k === i ? { ...b, ...p } : b)), step = (i, d) => { soundFX.click(); upd(i, { amt: (d > 0 ? C100_STAKES.find((v) => v > bets[i].amt) : [...C100_STAKES].reverse().find((v) => v < bets[i].amt)) ?? bets[i].amt }); };
 	const btn = (cls, label, on, kids, extra) => h("button", { type: "button", className: cls, "aria-label": label, onClick: on, ...extra }, kids);
 	const svg = (d) => h("svg", { viewBox: "0 0 24 24", width: 24, height: 24, fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true }, d.map((p, i) => h("path", { key: i, d: p })));
 	const inPlay = fly ? g.live.filter((b) => b.state === "in") : [], won = g.live.reduce((a, b) => a + b.pay, 0), now = won + inPlay.reduce((a, b) => a + Math.floor(b.amt * g.m), 0);
@@ -20938,8 +20939,8 @@ function Crash100({ balance, soundEnabled, onToggleSound, onReserveWager, onSett
 			btn("c1-ic" + (soundEnabled ? "" : " off"), soundEnabled ? rpL("শব্দ বন্ধ করুন", "Mute sound") : rpL("শব্দ চালু করুন", "Turn sound on"), onToggleSound, svg(soundEnabled ? ["M4 9v6h4l5 4V5L8 9z", "M16.5 8.5a5 5 0 0 1 0 7", "M19 6a9 9 0 0 1 0 12"] : ["M4 9v6h4l5 4V5L8 9z", "M17 9l5 6", "M22 9l-5 6"]))),
 		h("div", { className: "c1-stage" + (g.phase === "crash" ? " boom" : "") }, h("canvas", { ref: cv }), h("div", { className: "c1-big " + (g.phase === "crash" ? "dead" : c100Tier(g.m)), ref: big }), h("div", { className: "c1-word", role: "status" }, word, fly ? h("b", null, now.toLocaleString()) : g.phase === "crash" && won ? h("b", null, " +" + won.toLocaleString()) : null)),
 		used.map((b, i) => { const r = g.live.find((x) => x.i === i); return h("div", { className: "c1-bet", key: i },
-			h("div", { className: "c1-step" }, btn("", rpL("বেট কমান", "Lower bet"), () => step(i, -1), "−", { disabled: fly || b.amt === 10 }), h("b", null, b.amt.toLocaleString()), btn("", rpL("বেট বাড়ান", "Raise bet"), () => step(i, 1), "+", { disabled: fly || b.amt === 5000 })),
-			h("label", { className: "c1-auto" + (b.on ? " on" : "") }, h("input", { type: "checkbox", checked: b.on, disabled: fly, onChange: (e) => upd(i, { on: e.target.checked }) }), h("span", null, rpL("অটো", "Auto")),
+			h("div", { className: "c1-step" }, btn("", rpL("বেট কমান", "Lower bet"), () => step(i, -1), "−", { disabled: fly || b.amt === 10 }), h("input", { key: b.amt, type: "number", inputMode: "numeric", className: "c1-amt", defaultValue: b.amt, disabled: fly, "aria-label": rpL("বাজির পরিমাণ", "Bet amount"), onBlur: (e) => { const v = Math.floor(+e.target.value); if (v > 0) upd(i, { amt: Math.max(10, Math.min(5000, v)) }); else e.target.value = b.amt; }, onKeyDown: (e) => { if (e.key === "Enter") e.target.blur(); } }), btn("", rpL("বেট বাড়ান", "Raise bet"), () => step(i, 1), "+", { disabled: fly || b.amt === 5000 })),
+			h("div", { className: "c1-adds" }, [10, 50, 100, 500].map((v) => h("button", { key: v, type: "button", disabled: fly, onClick: () => upd(i, { amt: Math.min(5000, window.ts99Add ? window.ts99Add("c1-" + i, b.amt, v) : v) }) }, v))), h("label", { className: "c1-auto" + (b.on ? " on" : "") }, h("input", { type: "checkbox", checked: b.on, disabled: fly, onChange: (e) => upd(i, { on: e.target.checked }) }), h("span", null, rpL("অটো", "Auto")),
 				h("input", { type: "number", inputMode: "decimal", min: 1.01, max: 1000, step: .1, defaultValue: b.at, disabled: fly, "aria-label": rpL("অটো ক্যাশআউট মাল্টিপ্লায়ার", "Auto cash out multiplier"), onChange: (e) => { const v = Math.round(+e.target.value * 100) / 100; if (v >= 1.01) upd(i, { at: Math.min(1000, v) }); }, onBlur: (e) => { e.target.value = b.at; } }), h("i", null, "x")),
 			h("div", { className: "c1-win" + (r?.state === "won" ? " won" : r?.state === "lost" ? " lost" : "") }, !r ? "0" : r.state === "won" ? "+" + r.pay.toLocaleString() : r.state === "lost" ? "−" + r.amt.toLocaleString() : Math.floor(r.amt * g.m).toLocaleString())); }),
 		h("div", { className: "c1-act" },
@@ -21020,7 +21021,7 @@ var DieFace = ({ value, rolling, tone = "white", locked, onClick }) => {
 	});
 };
 var DiceRollGame = ({ game, balance, onCompleteInstantRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b13 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [target, setTarget] = import_react.useState(50);
 	const [mode, setMode] = import_react.useState("over");
 	const [rollVal, setRollVal] = import_react.useState(null);
@@ -21159,7 +21160,7 @@ var DiceRollGame = ({ game, balance, onCompleteInstantRound }) => {
 	});
 };
 var HiLoDiceGame = ({ game, balance, onCompleteInstantRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b14 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [pick, setPick] = import_react.useState("over");
 	const [dice, setDice] = import_react.useState([4, 5]);
 	const [rolling, setRolling] = import_react.useState(false);
@@ -21257,7 +21258,7 @@ var HiLoDiceGame = ({ game, balance, onCompleteInstantRound }) => {
 	});
 };
 var SicBoGame = ({ game, balance, onCompleteInstantRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b15 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [bet, setBet] = import_react.useState("big");
 	const [dice, setDice] = import_react.useState([
 		3,
@@ -21406,7 +21407,7 @@ function scoreFiveDice(vals) {
 	};
 }
 var LuckyDiceGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b16 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [dice, setDice] = import_react.useState([
 		2,
 		3,
@@ -21518,7 +21519,7 @@ var LuckyDiceGame = ({ game, balance, onReserveWager, onSettleRound }) => {
 	});
 };
 var DoubleDiceGame = ({ game, balance, onCompleteInstantRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b17 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [playerDice, setPlayerDice] = import_react.useState([5, 5]);
 	const [houseDice, setHouseDice] = import_react.useState([3, 4]);
 	const [rolling, setRolling] = import_react.useState(false);
@@ -21641,7 +21642,7 @@ var DiceGamesRouter = (props) => {
 };
 // src/games/MysteryGames.tsx
 var MysteryBoxGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b18 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [active, setActive] = import_react.useState(false);
 	const [prizes, setPrizes] = import_react.useState([]);
 	const [opened, setOpened] = import_react.useState([]);
@@ -21740,7 +21741,7 @@ var MysteryBoxGame = ({ game, balance, onReserveWager, onSettleRound }) => {
 	});
 };
 var TreasureHuntGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b19 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [active, setActive] = import_react.useState(false);
 	const [relics, setRelics] = import_react.useState([]);
 	const [dug, setDug] = import_react.useState({});
@@ -21873,7 +21874,7 @@ var TIERS = [
 	}
 ];
 var LuckyChestGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b20 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [active, setActive] = import_react.useState(false);
 	const [tier, setTier] = import_react.useState(0);
 	const [securedMult, setSecuredMult] = import_react.useState(0);
@@ -22065,7 +22066,7 @@ function createCleanGemBoard() {
 	return b;
 }
 var GemMatchGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b21 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [active, setActive] = import_react.useState(false);
 	const [board, setBoard] = import_react.useState(() => createCleanGemBoard());
 	const [selected, setSelected] = import_react.useState(null);
@@ -22206,7 +22207,7 @@ var GemMatchGame = ({ game, balance, onReserveWager, onSettleRound }) => {
 	});
 };
 var GoldenKeyGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b22 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [active, setActive] = import_react.useState(false);
 	const [keys, setKeys] = import_react.useState([]);
 	const [tried, setTried] = import_react.useState([]);
@@ -22387,7 +22388,7 @@ function makeBingoCard() {
 	return nums;
 }
 var BingoGame = ({ game, balance, onCompleteInstantRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b23 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [card, setCard] = import_react.useState(() => makeBingoCard());
 	const [drawn, setDrawn] = import_react.useState([]);
 	const [drawing, setDrawing] = import_react.useState(false);
@@ -22514,7 +22515,7 @@ var BingoGame = ({ game, balance, onCompleteInstantRound }) => {
 	});
 };
 var KenoGame = ({ game, balance, onCompleteInstantRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b24 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [picks, setPicks] = import_react.useState([
 		3,
 		7,
@@ -22636,7 +22637,7 @@ var KenoGame = ({ game, balance, onCompleteInstantRound }) => {
 	});
 };
 var NumberMatchGame = ({ game, balance, onCompleteInstantRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b25 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [picks, setPicks] = import_react.useState([
 		4,
 		9,
@@ -22750,7 +22751,7 @@ var NumberMatchGame = ({ game, balance, onCompleteInstantRound }) => {
 	});
 };
 var Lucky7Game = ({ game, balance, onCompleteInstantRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b26 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [call, setCall] = import_react.useState("has7");
 	const [digits, setDigits] = import_react.useState([
 		7,
@@ -22868,7 +22869,7 @@ var Lucky7Game = ({ game, balance, onCompleteInstantRound }) => {
 	});
 };
 var NumberGuessGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b27 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [active, setActive] = import_react.useState(false);
 	const [secret, setSecret] = import_react.useState(50);
 	const [low, setLow] = import_react.useState(1);
@@ -23076,7 +23077,7 @@ var PLINKO_MULTS = {
 	]
 };
 var PlinkoGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b28 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [risk, setRisk] = import_react.useState("med");
 	const [msg, setMsg] = import_react.useState("Drop glowing orbs down the 10-row physics pegboard!");
 	const canvasRef = import_react.useRef(null);
@@ -23257,7 +23258,7 @@ var PlinkoGame = ({ game, balance, onReserveWager, onSettleRound }) => {
 	});
 };
 var PachinkoGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b29 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [power, setPower] = import_react.useState(70);
 	const [active, setActive] = import_react.useState(false);
 	const [msg, setMsg] = import_react.useState("Set launch power and fire the steel orb into the Pachinko board!");
@@ -23506,7 +23507,7 @@ var PachinkoGame = ({ game, balance, onReserveWager, onSettleRound }) => {
 	});
 };
 var BallDropGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b30 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [chute, setChute] = import_react.useState(2);
 	const [dropping, setDropping] = import_react.useState(false);
 	const [msg, setMsg] = import_react.useState("Pick a top entry chute (1–5) and time the oscillating deflectors!");
@@ -23712,7 +23713,7 @@ var BallDropGame = ({ game, balance, onReserveWager, onSettleRound }) => {
 	});
 };
 var PinballGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b31 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [playing, setPlaying] = import_react.useState(false);
 	const [score, setScore] = import_react.useState(0);
 	const [ballsLeft, setBallsLeft] = import_react.useState(3);
@@ -24010,7 +24011,7 @@ var MARBLES = [
 	}
 ];
 var MarbleRaceGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b32 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [pick, setPick] = import_react.useState(0);
 	const [racing, setRacing] = import_react.useState(false);
 	const [msg, setMsg] = import_react.useState("Pick your racing marble (1st = 5x, 2nd = 1.5x) and start the derby!");
@@ -24199,7 +24200,7 @@ var PhysicsGamesRouter = (props) => {
 };
 // src/games/SkillGames.tsx
 var FishingArcadeGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b33 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [active, setActive] = import_react.useState(false);
 	const [nets, setNets] = import_react.useState(15);
 	const [score, setScore] = import_react.useState(0);
@@ -24428,7 +24429,7 @@ var FishingArcadeGame = ({ game, balance, onReserveWager, onSettleRound }) => {
 	});
 };
 var ReactionTestGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b34 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [phase, setPhase] = import_react.useState("idle");
 	const [times, setTimes] = import_react.useState([]);
 	const [msg, setMsg] = import_react.useState("Complete 5 reflex signals! Average <260ms for 4x, <330ms for 2.5x, <420ms for 1.5x.");
@@ -24547,7 +24548,7 @@ var MEM_ICONS = [
 	"🍀"
 ];
 var MemoryMatchGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b35 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [active, setActive] = import_react.useState(false);
 	const [cards, setCards] = import_react.useState(() => [...MEM_ICONS, ...MEM_ICONS]);
 	const [flipped, setFlipped] = import_react.useState([]);
@@ -24701,7 +24702,7 @@ var CATCH_COLORS = [
 	}
 ];
 var ColorCatchGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b36 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [active, setActive] = import_react.useState(false);
 	const [score, setScore] = import_react.useState(0);
 	const [timeLeft, setTimeLeft] = import_react.useState(20);
@@ -24886,7 +24887,7 @@ var ColorCatchGame = ({ game, balance, onReserveWager, onSettleRound }) => {
 	});
 };
 var SpeedTapGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b37 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [active, setActive] = import_react.useState(false);
 	const [taps, setTaps] = import_react.useState(0);
 	const [timeLeft, setTimeLeft] = import_react.useState(10);
@@ -25042,7 +25043,7 @@ var CLASSIC_SYMS = [
 ];
 var DiceKingGame = ({ game, balance, onCompleteInstantRound }) => {
 	const h = import_react.createElement, R = import_react;
-	const [pick, setPick] = R.useState("over"), [bet, setBet] = R.useState(game.defaultWager), [dice, setDice] = R.useState([3, 5]), [turn, setTurn] = R.useState(0);
+	const [pick, setPick] = R.useState("over"), [bet, setBet] = R.useState(game.defaultWager), ts99b38 = window.ts99Bet && window.ts99Bet(bet, setBet, game.minWager, game.maxWager), [dice, setDice] = R.useState([3, 5]), [turn, setTurn] = R.useState(0);
 	const [rolling, setRolling] = R.useState(false), [auto, setAuto] = R.useState(false), [msg, setMsg] = R.useState("Select your odds");
 	const pend = R.useRef(null), settle = () => { const x = pend.current; if (x) { pend.current = null; onCompleteInstantRound(x); } };
 	usePending("dice-king", () => pend.current && { game: game.id, ...pend.current });
@@ -25088,7 +25089,7 @@ var CrystalGame = ({ game, balance, onCompleteInstantRound }) => {
 	const PAY = [[2.1, 7, 35], [.7, 2.8, 17], [.7, 2.8, 17], [.55, 2.1, 14], [.4, 1.7, 11], [.3, 1.4, 8]];
 	const rnd = () => { const a = new Uint32Array(1); do crypto.getRandomValues(a); while (a[0] >= 4294967292); return a[0] % 6; };
 	const [grid, setGrid] = R.useState(() => Array.from({ length: 49 }, rnd)), [hit, setHit] = R.useState([]), [wins, setWins] = R.useState([]);
-	const [bet, setBet] = R.useState(game.defaultWager), [busy, setBusy] = R.useState(false), [msg, setMsg] = R.useState("Press the Play button");
+	const [bet, setBet] = R.useState(game.defaultWager), ts99b39 = window.ts99Bet && window.ts99Bet(bet, setBet, game.minWager, game.maxWager), [busy, setBusy] = R.useState(false), [msg, setMsg] = R.useState("Press the Play button");
 	const [fast, setFast] = R.useState(false), [auto, setAuto] = R.useState(false), [help, setHelp] = R.useState(false), [mute, setMute] = R.useState(false), [drop, setDrop] = R.useState(0);
 	const timers = R.useRef([]), pending = R.useRef(null);
 	const settle = () => { const p = pending.current; if (p) { pending.current = null; onCompleteInstantRound(p); } };
@@ -25153,7 +25154,7 @@ var BurningHotGame = ({ game, balance, onCompleteInstantRound }) => {
 	const WEIGHT = [26, 90, 110, 130, 80, 100, 120, 140], LINES = [[1, 1, 1, 1, 1], [0, 0, 0, 0, 0], [2, 2, 2, 2, 2], [0, 1, 2, 1, 0], [2, 1, 0, 1, 2]];
 	const pickSym = () => { const sum = WEIGHT.reduce((a, b) => a + b), a = new Uint32Array(1); do crypto.getRandomValues(a); while (a[0] >= 4294967296 - 4294967296 % sum); let n = a[0] % sum; return WEIGHT.findIndex((w) => (n -= w) < 0); };
 	const [grid, setGrid] = R.useState([0, 2, 6, 3, 4, 3, 4, 1, 7, 5, 7, 5, 0, 2, 6]), [spin, setSpin] = R.useState(5), [win, setWin] = R.useState([]);
-	const [bet, setBet] = R.useState(game.defaultWager), [msg, setMsg] = R.useState("Place a bet"), [auto, setAuto] = R.useState(false), [help, setHelp] = R.useState(false), [streak, setStreak] = R.useState(0);
+	const [bet, setBet] = R.useState(game.defaultWager), ts99b40 = window.ts99Bet && window.ts99Bet(bet, setBet, game.minWager, game.maxWager), [msg, setMsg] = R.useState("Place a bet"), [auto, setAuto] = R.useState(false), [help, setHelp] = R.useState(false), [streak, setStreak] = R.useState(0);
 	const busy = spin < 5, timers = R.useRef([]), pending = R.useRef(null);
 	const settle = () => { const x = pending.current; if (x) { pending.current = null; onCompleteInstantRound(x); } };
 	usePending("burning", () => pending.current && { game: game.id, ...pending.current });
@@ -25215,7 +25216,7 @@ var WesternSlotsGame = ({ game, balance, onCompleteInstantRound }) => {
 	const load = () => { try { return JSON.parse(localStorage.getItem("rp_western_free")) || { n: 0, bet: 0 }; } catch (e) { return { n: 0, bet: 0 }; } };
 	const [free, setFree] = R.useState(load);
 	const [grid, setGrid] = R.useState([6, 3, 1, 3, 0, 2, 3, 3, 4, 5, 3, 7, 5, 4, 6]), [spin, setSpin] = R.useState(5), [win, setWin] = R.useState([]), [lines, setLines] = R.useState([]);
-	const [stake, setStake] = R.useState(game.defaultWager), [msg, setMsg] = R.useState('CLICK "SPIN" TO START THE GAME');
+	const [stake, setStake] = R.useState(game.defaultWager), ts99b41 = window.ts99Bet && window.ts99Bet(stake, setStake, game.minWager, game.maxWager), [msg, setMsg] = R.useState('CLICK "SPIN" TO START THE GAME');
 	const [auto, setAuto] = R.useState(false), [turbo, setTurbo] = R.useState(false), [mute, setMute] = R.useState(false), [help, setHelp] = R.useState(false);
 	usePending("western", () => pending.current && { game: game.id, ...pending.current.round });
 	const busy = spin < 5, locked = busy || free.n > 0, bet = free.n > 0 ? free.bet : stake, timers = R.useRef([]), pending = R.useRef(null);
@@ -25282,7 +25283,7 @@ var WesternSlotsGame = ({ game, balance, onCompleteInstantRound }) => {
 };
 var ClassicSlotsGame = ({ game, balance, onCompleteInstantRound }) => {
 	const h = import_react.createElement;
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b42 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [reels, setReels] = import_react.useState([CLASSIC_SYMS[0], CLASSIC_SYMS[1], CLASSIC_SYMS[0]]);
 	const [held, setHeld] = import_react.useState([false, false, false]);
 	const [canHold, setCanHold] = import_react.useState(false);
@@ -25434,7 +25435,7 @@ var FRUIT_LINES = [
 	]
 ];
 var FruitSlotsGame = ({ game, balance, onCompleteInstantRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b43 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [grid, setGrid] = import_react.useState(() => Array.from({ length: 9 }, (_, i) => FRUIT_SYMS[i % FRUIT_SYMS.length]));
 	const [winningCells, setWinningCells] = import_react.useState([]);
 	const [spinning, setSpinning] = import_react.useState(false);
@@ -25572,7 +25573,7 @@ var MEGA_SYMS = [
 	}
 ];
 var MegaSlotsGame = ({ game, balance, onCompleteInstantRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b44 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [jackpotPool, setJackpotPool] = import_react.useState(12500);
 	const [freeSpins, setFreeSpins] = import_react.useState(0);
 	const [rows, setRows] = import_react.useState(() => Array.from({ length: 3 }, () => Array.from({ length: 5 }, () => pickRandom(MEGA_SYMS))));
@@ -25732,7 +25733,7 @@ var BOOK_SYMS = [
 	}
 ];
 var BookSlotsGame = ({ game, balance, onCompleteInstantRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b45 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [reels, setReels] = import_react.useState(() => Array.from({ length: 5 }, () => pickRandom(BOOK_SYMS)));
 	const [bonusSpins, setBonusSpins] = import_react.useState(0);
 	const [expandingIcon, setExpandingIcon] = import_react.useState(null);
@@ -25867,7 +25868,7 @@ var TREASURE_SYMS = [
 	}
 ];
 var TreasureSlotsGame = ({ game, balance, onCompleteInstantRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b46 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [reels, setReels] = import_react.useState(() => Array.from({ length: 4 }, () => pickRandom(TREASURE_SYMS)));
 	const [locked, setLocked] = import_react.useState([
 		false,
@@ -25992,7 +25993,7 @@ const LINES = "11111,00000,22222,01210,21012,00100,22122,12221,10001,10101,12121
 function RoyalSpin777({ game, balance, onCompleteInstantRound, soundEnabled, onToggleSound }) {
 	const R = import_react, h = R.createElement;
 	const pick = () => { let r = rnd01() * RPW.reduce((a, b) => a + b), i = 0; while ((r -= RPW[i]) >= 0) i++; return i; };
-	const [g, setG] = R.useState([0,1,2,3,4,2,5,6,5,7,4,6,5,3,7]), [bet, setBet] = R.useState(100), [busy, setBusy] = R.useState(false), [auto, setAuto] = R.useState(false);
+	const [g, setG] = R.useState([0,1,2,3,4,2,5,6,5,7,4,6,5,3,7]), [bet, setBet] = R.useState(100), ts99b47 = window.ts99Bet && window.ts99Bet(bet, setBet, 10, 5000), [busy, setBusy] = R.useState(false), [auto, setAuto] = R.useState(false);
 	const [col, setCol] = R.useState(5), [win, setWin] = R.useState(0), [hit, setHit] = R.useState([]), [saved] = R.useState(() => { try { return JSON.parse(localStorage.getItem("rp_royal_free")) || {}; } catch { return {}; } }), [free, setFree] = R.useState(saved.n || 0), [rules, setRules] = R.useState(false);
 	const pend = R.useRef(null), t = R.useRef([]), freeBet = R.useRef(saved.bet || 100);
 	usePending("royal777", () => pend.current && { game: "royal-spin-777", ...pend.current });
@@ -26041,7 +26042,7 @@ function RoyalSpin777({ game, balance, onCompleteInstantRound, soundEnabled, onT
 const sha = async (s) => sha256(s);
 function CrashMulti({ balance, onReserveWager, onSettleRound, soundEnabled, onToggleSound }) {
 	const R = import_react, h = R.createElement;
-	const [bet, setBet] = R.useState(100), [auto, setAuto] = R.useState(true), [at_, setAt] = R.useState(2), [rules, setRules] = R.useState(false), [, draw] = R.useState(0);
+	const [bet, setBet] = R.useState(100), ts99b48 = window.ts99Bet && window.ts99Bet(bet, setBet, 10, 5000), [auto, setAuto] = R.useState(true), [at_, setAt] = R.useState(2), [rules, setRules] = R.useState(false), [, draw] = R.useState(0);
 	const s = R.useRef({ phase: "idle", m: 1, t: 0, pts: [], hist: [], stake: 0, won: 0, hash: "", proof: "" }).current, raf = R.useRef(0), live = R.useRef({});
 	live.current = { auto, at: at_, onSettleRound };
 	usePending("crash", () => s.stake ? { game: "crash-multiplier", wager: s.stake, payout: Math.floor(s.stake * s.m), detail: "Left at " + s.m.toFixed(2) + "x", paid: true } : null);
@@ -26124,7 +26125,7 @@ function betAt(x, y) {
 const rouletteWin = (bets, n) => bets.reduce((a, b) => a + (b.nums.includes(n) ? b.amt * 36 / b.nums.length : 0), 0);
 function RouletteRoyale({ balance, onReserveWager, onSettleRound }) {
 	const R = import_react, h = R.createElement, P = at([0,0,756,1344]);
-	const [chip, setChip] = R.useState(10), [bets, setBets] = R.useState([]), [last, setLast] = R.useState([]), [busy, setBusy] = R.useState(false), [rules, setRules] = R.useState(false);
+	const [chip, setChip] = R.useState(10), ts99b49 = window.ts99Bet && window.ts99Bet(chip, setChip, 10, 5000), [bets, setBets] = R.useState([]), [last, setLast] = R.useState([]), [busy, setBusy] = R.useState(false), [rules, setRules] = R.useState(false);
 	const [res, setRes] = R.useState(null), [hist, setHist] = R.useState([]), [rot, setRot] = R.useState([0, 0]), pend = R.useRef(null), tm = R.useRef(0);
 	const total = bets.reduce((a, b) => a + b.amt, 0);
 	const settle = () => { if (pend.current) { onSettleRound(pend.current); pend.current = null; } };
@@ -26193,7 +26194,7 @@ function dealerPlay(d, shoe, hands, split, fate) {
 function newShoe() { const s = []; for (let d = 0; d < 6; d++) for (let su = 0; su < 4; su++) for (let r = 0; r < 13; r++) s.push({ r, s: su }); for (let i = s.length - 1; i > 0; i--) { const a = new Uint32Array(1); crypto.getRandomValues(a); const j = a[0] % (i + 1); [s[i], s[j]] = [s[j], s[i]]; } return s; }
 function Blackjack21({ balance, onReserveWager, onSettleRound, soundEnabled, onToggleSound }) {
 	const R = import_react, h = R.createElement, P = at([104,105,652,1300]);
-	const [, draw] = R.useState(0), [chip, setChip] = R.useState(100), [rules, setRules] = R.useState(false), tm = R.useRef(0);
+	const [, draw] = R.useState(0), [chip, setChip] = R.useState(100), ts99b50 = window.ts99Bet && window.ts99Bet(chip, setChip, 10, 5000), [rules, setRules] = R.useState(false), tm = R.useRef(0);
 	const s = R.useRef({ shoe: [], phase: "bet", hands: [], dealer: [], i: 0, ins: 0, msg: "PLACE YOUR BET" }).current;
 	const redraw = () => draw((v) => v + 1), take = () => s.shoe.pop(), settleRef = R.useRef(onSettleRound); settleRef.current = onSettleRound;
 	/* page closed mid-hand: the player stands and the dealer plays the hand out */
@@ -26271,7 +26272,7 @@ const diceMult = (chance) => Math.floor(Math.round(rtpOr("lucky-dice-100", .98) 
 const diceWin = (r, target, over) => over ? r >= target * 100 : r < target * 100;
 function LuckyDice100({ balance, onCompleteInstantRound, soundEnabled, onToggleSound }) {
 	const R = import_react, c = [103,130,654,1280], P = at(c);
-	const [bet, setBet] = R.useState(100), [target, setTarget] = R.useState(50), [over, setOver] = R.useState(false), [val, setVal] = R.useState(5000), [out, setOut] = R.useState(null), [busy, setBusy] = R.useState(false), [rules, setRules] = R.useState(false);
+	const [bet, setBet] = R.useState(100), ts99b51 = window.ts99Bet && window.ts99Bet(bet, setBet, 10, 5000), [target, setTarget] = R.useState(50), [over, setOver] = R.useState(false), [val, setVal] = R.useState(5000), [out, setOut] = R.useState(null), [busy, setBusy] = R.useState(false), [rules, setRules] = R.useState(false);
 	const pend = R.useRef(null), timers = R.useRef([]);
 	const settle = () => { if (pend.current) { onCompleteInstantRound(pend.current); pend.current = null; } };
 	usePending("dice100", () => pend.current && { game: "lucky-dice-100", ...pend.current });
@@ -26323,7 +26324,7 @@ function table(rows, risk) {
 const bucketColor = (i, n) => ["#c026d3","#dc2626","#ea580c","#d97706","#16a34a","#2563eb","#7c3aed"][Math.min(6, Math.floor(Math.min(i, n - 1 - i) / ((n - 1) / 2) * 6.99))];
 function MegaPlinko({ balance, onReserveWager, onSettleRound, soundEnabled, onToggleSound }) {
 	const R = import_react, c = [80,108,679,1295], P = at(c);
-	const [bet, setBet] = R.useState(100), [rows, setRows] = R.useState(16), [risk, setRisk] = R.useState("HIGH"), [auto, setAuto] = R.useState(false), [rules, setRules] = R.useState(false), [, draw] = R.useState(0), [last, setLast] = R.useState(null);
+	const [bet, setBet] = R.useState(100), ts99b52 = window.ts99Bet && window.ts99Bet(bet, setBet, 10, 5000), [rows, setRows] = R.useState(16), [risk, setRisk] = R.useState("HIGH"), [auto, setAuto] = R.useState(false), [rules, setRules] = R.useState(false), [, draw] = R.useState(0), [last, setLast] = R.useState(null);
 	const s = R.useRef({ balls: [], id: 0 }).current, raf = R.useRef(0), settleRef = R.useRef(onSettleRound); settleRef.current = onSettleRound;
 	usePending("plinko", () => s.balls.map((b) => ({ game: "mega-plinko", wager: b.bet, payout: Math.floor(b.bet * b.m), detail: `Plinko ${b.m}x`, paid: true })));
 	const tbl = table(rows, risk), gap = 520 / (rows + 2), dy = 430 / rows;
@@ -26366,7 +26367,7 @@ function MegaPlinko({ balance, onReserveWager, onSettleRound, soundEnabled, onTo
 const minesMult = (mines, gems) => gems ? Math.round(Math.round(rtpOr("diamond-mines", .97) * 1e4) / 100 * choose(25, gems) / choose(25 - mines, gems)) / 100 : 1;
 function DiamondMines({ balance, onReserveWager, onRefundWager, onSettleRound, soundEnabled, onToggleSound }) {
 	const R = import_react, c = [100,105,657,1285], P = at(c);
-	const [bet, setBet] = R.useState(100), [mines, setMines] = R.useState(3), [rules, setRules] = R.useState(false), [, draw] = R.useState(0);
+	const [bet, setBet] = R.useState(100), ts99b53 = window.ts99Bet && window.ts99Bet(bet, setBet, 10, 5000), [mines, setMines] = R.useState(3), [rules, setRules] = R.useState(false), [, draw] = R.useState(0);
 	const s = R.useRef({ live: false, bombs: new Set(), open: new Set(), stake: 0, m: 3, msg: "" }).current, ref = R.useRef({}); ref.current = { onRefundWager, onSettleRound };
 	usePending("mines", () => !s.live ? null : s.open.size ? { game: "diamond-mines", wager: s.stake, payout: Math.floor(s.stake * minesMult(s.m, s.open.size)), detail: `Mines ${minesMult(s.m, s.open.size)}x`, paid: true } : { game: "diamond-mines", wager: s.stake, payout: s.stake, paid: true, refund: true });
 	const redraw = () => draw((v) => v + 1);
@@ -26418,7 +26419,7 @@ var SlotGamesRouter = (props) => {
 };
 // src/games/SpecialGames.tsx
 var MinePuzzleGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b54 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [mineCount, setMineCount] = import_react.useState(3);
 	const [active, setActive] = import_react.useState(false);
 	const [mines, setMines] = import_react.useState([]);
@@ -26571,7 +26572,7 @@ var MinePuzzleGame = ({ game, balance, onReserveWager, onSettleRound }) => {
 	});
 };
 var SafeCrackerGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b55 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [active, setActive] = import_react.useState(false);
 	const [secret, setSecret] = import_react.useState([
 		1,
@@ -26741,7 +26742,7 @@ var SafeCrackerGame = ({ game, balance, onReserveWager, onSettleRound }) => {
 	});
 };
 var MultiplierChallengeGame = ({ game, balance, onCompleteInstantRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b56 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [target, setTarget] = import_react.useState(2.5);
 	const [rolled, setRolled] = import_react.useState(null);
 	const [wonLast, setWonLast] = import_react.useState(null);
@@ -26859,7 +26860,7 @@ var MultiplierChallengeGame = ({ game, balance, onCompleteInstantRound }) => {
 	});
 };
 var DragonQuestGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b57 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [active, setActive] = import_react.useState(false);
 	const [heroHp, setHeroHp] = import_react.useState(100);
 	const [dragonHp, setDragonHp] = import_react.useState(120);
@@ -27077,7 +27078,7 @@ var TOWER_MULTS = [
 	25
 ];
 var TreasureTowerGame = ({ game, balance, onReserveWager, onSettleRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b58 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [active, setActive] = import_react.useState(false);
 	const [level, setLevel] = import_react.useState(0);
 	const [shieldReady, setShieldReady] = import_react.useState(true);
@@ -27298,7 +27299,7 @@ var RED_NUMS = /* @__PURE__ */ new Set([
 	36
 ]);
 var RouletteGame = ({ game, balance, onCompleteInstantRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b59 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [betType, setBetType] = import_react.useState("red");
 	const [exactNum, setExactNum] = import_react.useState(7);
 	const [spinning, setSpinning] = import_react.useState(false);
@@ -27835,7 +27836,7 @@ var LUCKY_TIERS = {
 	]
 };
 var LuckyWheelGame = ({ game, balance, onCompleteInstantRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b60 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [risk, setRisk] = import_react.useState("balanced");
 	const [rotation, setRotation] = import_react.useState(0);
 	const [spinning, setSpinning] = import_react.useState(false);
@@ -28012,7 +28013,7 @@ var COLOR_SEGMENTS = [
 	}
 ];
 var ColorWheelGame = ({ game, balance, onCompleteInstantRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b61 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [pick, setPick] = import_react.useState("blue");
 	const [rotation, setRotation] = import_react.useState(0);
 	const [spinning, setSpinning] = import_react.useState(false);
@@ -28158,7 +28159,7 @@ var INNER_MULTS = [
 	5
 ];
 var PrizeWheelGame = ({ game, balance, onCompleteInstantRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b62 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [outerRot, setOuterRot] = import_react.useState(0);
 	const [innerRot, setInnerRot] = import_react.useState(0);
 	const [spinning, setSpinning] = import_react.useState(false);
@@ -28268,7 +28269,7 @@ var NUM_SEGMENTS = Array.from({ length: 20 }, (_, i) => ({
 	value: i + 1
 }));
 var NumberWheelGame = ({ game, balance, onCompleteInstantRound }) => {
-	const [wager, setWager] = import_react.useState(game.defaultWager);
+	const [wager, setWager] = import_react.useState(game.defaultWager), ts99b63 = window.ts99Bet && window.ts99Bet(wager, setWager, game.minWager, game.maxWager);
 	const [mode, setMode] = import_react.useState("high");
 	const [exact, setExact] = import_react.useState(14);
 	const [rotation, setRotation] = import_react.useState(0);
@@ -28793,6 +28794,7 @@ function useArcadeState() {
 				balance: Math.max(0, Math.round(prev.balance - clean))
 			};
 		});
+		window.ts99RoundStart && window.ts99RoundStart();
 		return true;
 	}, []);
 	const refundWager = import_react.useCallback((amount) => {
@@ -29093,6 +29095,7 @@ var TS99CustomGame = ({ game, balance, onBack, onBet, onWin }) => {
 		h("header", null, h("button", { type: "button", onClick: onBack }, "← Back"), h("h2", null, game.name)),
 		h("iframe", { ref, title: game.name, sandbox: "allow-scripts", srcDoc: game.html, referrerPolicy: "no-referrer" }));
 };
+var TS99PhotoCard = () => import_react.createElement("div", { className: "ts-profpic" }, import_react.createElement("i", { className: "ts-pic", "aria-hidden": true }, "👤"), import_react.createElement("button", { type: "button", onClick: () => window.ts99Photo() }, "ছবি বদলান"));
 var TS99UserChip = () => {
 	const R = import_react, h = R.createElement;
 	const [open, setOpen] = R.useState(false), [user, setUser] = R.useState(window.ts99User || null);
@@ -29106,7 +29109,7 @@ var TS99UserChip = () => {
 	const name = String(user.name || user.email || "?");
 	return h("div", { className: "ts-user" },
 		h("button", { type: "button", className: "ts-chip", "aria-expanded": open, "aria-label": "Account: " + name, onClick: () => setOpen(!open) }, h("i", { "aria-hidden": true }, Array.from(name)[0].toUpperCase()), h("span", null, name)),
-		open && h("div", { className: "ts-menu" }, h("b", null, name), h("small", null, user.email || ""), h(TS99Id), h("button", { type: "button", className: "ts-vipbtn", onClick: () => { setOpen(false); window.ts99Vip(); } }, "👑 VIP সাবস্ক্রিপশন"), h("button", { type: "button", className: "ts-refbtn", onClick: () => { setOpen(false); window.ts99Referral(); } }, "🎁 রেফার করে কয়েন পান"), h("button", { type: "button", onClick: () => window.ts99Logout() }, "Log out")));
+		open && h("div", { className: "ts-menu" }, h("b", null, name), h("small", null, user.email || ""), h(TS99Id), h("button", { type: "button", className: "ts-picbtn", onClick: () => { setOpen(false); window.ts99Photo(); } }, "প্রোফাইল ছবি"), h("button", { type: "button", className: "ts-vipbtn", onClick: () => { setOpen(false); window.ts99Vip(); } }, "👑 VIP সাবস্ক্রিপশন"), h("button", { type: "button", className: "ts-refbtn", onClick: () => { setOpen(false); window.ts99Referral(); } }, "🎁 রেফার করে কয়েন পান"), h("button", { type: "button", onClick: () => window.ts99Logout() }, "Log out")));
 };
 // A built-in game that the admin replaced with an HTML file: fetch the file, then run it in the same sandbox.
 var TS99GameFile = ({ game, version, ...rest }) => {
@@ -29556,7 +29559,7 @@ function App() {
 							onSelectGame: openGame,
 							onReserveWager: reserveWager,
 							onRefundWager: refundWager,
-							onSettleRound: (payload) => recordOutcome(activeGame.id, payload, true),
+							onSettleRound: (payload) => (window.ts99RoundEnd && window.ts99RoundEnd(), recordOutcome(activeGame.id, payload, true)),
 							onCompleteInstantRound: (payload) => recordOutcome(activeGame.id, payload, false),
 							onFreeRefill: freeVirtualRefill
 						}) : section === "rewards" ? import_react.createElement(TS99Rewards) : section === "leaderboard" ? /* @__PURE__ */ import_jsx_runtime.jsx(LeaderboardView, { state }) : section === "profile" ? /* @__PURE__ */ import_jsx_runtime.jsx(ProfileView, {
