@@ -1,15 +1,16 @@
-// Forced update: when a newer release is online, the app is blocked until it is taken.
+// Automatic update: when a newer release is online, the app takes it by itself (no button).
+// It waits while a game is open or something is being typed. Only a new APK needs the user.
 // Loaded first in both apps: <script src="update.js?v=ID" data-release="ID">. core/release.py stamps the ID.
 (function () {
   'use strict';
   var me = document.currentScript.getAttribute('data-release');
   if (!me || !/^https?:$/.test(location.protocol)) return;
   var KEY = 'ts99_update:' + location.pathname.replace(/index\.html$/, '');
-  var PENDING = KEY + ':pending';
+  var TRIED = KEY + ':tried';
   var shell = Number((/TS99Android\/(\d+)/.exec(navigator.userAgent) || [])[1] || 0);
   var admin = /admin/i.test(document.title);
   var APK = 'https://github.com/mdsadhinhossain88-lang/ts99-download/releases/latest/download/TS99.apk';
-  var latest = null, box = null, working = false;
+  var latest = null, box = null, working = false, waiting = 0;
 
   function el(tag, css, text) {
     var e = document.createElement(tag);
@@ -46,11 +47,10 @@
   }
 
   // Refresh every changed file past the browser cache, drop the offline copy, start again.
-  function update(button) {
+  function update() {
     if (working) return;
     working = true;
-    button.disabled = true;
-    button.textContent = 'আপডেট হচ্ছে…';
+    block('আপডেট হচ্ছে…', 'এক মুহূর্ত অপেক্ষা করুন। আপনার অ্যাকাউন্ট আর কয়েন ঠিক থাকবে।');
     var files = (latest.files || []).filter(function (f) { return f.indexOf('assets/') !== 0; });
     Promise.all(files.map(function (f) {
       return fetch(f, { cache: 'reload' }).then(function (r) { if (!r.ok) throw new Error(f); return r.blob(); });
@@ -63,30 +63,39 @@
         }) : null
       ]);
     }).then(function () {
-      localStorage.setItem(KEY, latest.release);       // only this button accepts a release
-      localStorage.removeItem(PENDING);
+      localStorage.setItem(TRIED, latest.release + ' ' + Date.now());
       location.reload();
-    }).catch(function () {
+    }).catch(function () {          // connection dropped: keep using the app, try again at the next check
       working = false;
-      button.disabled = false;
-      button.textContent = 'আবার চেষ্টা করুন';
+      clear();
     });
   }
 
-  function newRelease() {
-    block('নতুন আপডেট এসেছে', 'অ্যাপ চালাতে হলে আপডেট করুন। আপনার অ্যাকাউন্ট আর কয়েন ঠিক থাকবে।', 'আপডেট করুন', update);
+  // Never reload in the middle of a game round or while a field is being filled in.
+  function busy() {
+    var a = document.activeElement;
+    return window.ts99Playing || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.value);
+  }
+  function whenFree() {
+    if (waiting) return;
+    if (!busy()) return update();
+    waiting = setInterval(function () {
+      if (busy()) return;
+      clearInterval(waiting);
+      waiting = 0;
+      update();
+    }, 2000);
   }
   function judge(v) {
     latest = v;
     if (shell && v.apk > shell) {
       block('নতুন অ্যাপ লাগবে', admin ? 'নতুন TS99 Admin APK বসান।' : 'নতুন APK নামিয়ে "Install" চাপুন। অ্যাকাউন্ট আর কয়েন ঠিক থাকবে।',
         admin ? '' : 'ডাউনলোড করুন', function () { location.href = APK; });
-    } else if (v.release !== me || (localStorage.getItem(KEY) || me) !== v.release) {
-      localStorage.setItem(PENDING, '1');
-      newRelease();
+    } else if (v.release !== me) {
+      var tried = (localStorage.getItem(TRIED) || '').split(' ');
+      // A server still handing out the old page must not cause a reload loop.
+      if (tried[0] !== v.release || Date.now() - Number(tried[1]) > 120000) whenFree();
     } else {
-      localStorage.setItem(KEY, me);                   // first run, or already up to date
-      localStorage.removeItem(PENDING);
       clear();
     }
   }
@@ -98,13 +107,8 @@
       .catch(function () {});       // offline: keep whatever is already decided
   }
 
-  // Opened offline after an update was seen but not taken: stay blocked.
-  if (localStorage.getItem(PENDING)) {
-    latest = { files: [] };
-    block('আপডেট বাকি আছে', 'ইন্টারনেট চালু করে অ্যাপটা আবার খুলুন, তারপর আপডেট করুন।', '', null);
-  }
   check();
-  setInterval(check, 60000);
+  setInterval(check, 20000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
   window.addEventListener('online', check);
 })();

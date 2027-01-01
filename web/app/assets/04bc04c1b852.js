@@ -29320,6 +29320,7 @@ function App() {
 	const popularGames = import_react.useMemo(() => GAMES.filter((g) => g.popular).slice(0, 8), [ts99v]);
 	const newGames = import_react.useMemo(() => GAMES.filter((g) => g.isNew).sort((a, b) => b.number - a.number).slice(0, 8), [ts99v]);
 	const activeGame = activeGameId ? GAME_MAP[activeGameId] : null;
+	window.ts99Playing = !!activeGameId;
 	const sidebarMainLinks = [
 		{
 			id: "home",
