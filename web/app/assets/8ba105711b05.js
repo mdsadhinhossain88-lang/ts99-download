@@ -16976,6 +16976,13 @@ var GAME_MAP = Object.fromEntries(GAMES.map((g) => [g.id, g]));
 		all.unshift({ ...crash, id: "crash-lite", number: 82, name: "Crash", tagline: "Fly the plane, cash out before it crashes", instructions: "Place a bet before take off, then cash out before the plane crashes.", rules: [], bundled: "games/crash-lite.html", featured: true, isNew: true });
 		featured.set("crash-lite", true);
 	}
+	// Crystal (client/games/crystal.html), same way.
+	const slots = all.find((g) => g.id === "crystal-cascade") || crash;
+	if (slots && !gone.has("crystal")) {
+		CUSTOM_GAME_DP["crystal"] = "assets/img/600b21910c2f.jpg";
+		all.unshift({ ...slots, id: "crystal", number: 83, name: "Crystal", tagline: "Connect 5 gems and let them fall", instructions: "Set your stake and press STAKE. Connect 5 or more matching gems to win.", rules: [], bundled: "games/crystal.html", featured: true, isNew: true });
+		featured.set("crystal", true);
+	}
 	const builtinDp = new Set(all.map((g) => g.id));
 	const keep = (list) => {
 		GAMES.length = 0;
@@ -29138,7 +29145,7 @@ var TS99CustomGame = ({ game, balance, onBack, onBet, onWin }) => {
 					frame.contentWindow.postMessage({ ts99: "bet", id: d.id, ok: !!ok }, "*");
 					if (!ok) sendBalance();
 				} else if (!open) return;
-				else if (d.ts99 === "live") open.live = true;
+				else if (d.ts99 === "live") { open.live = true; const p = Math.floor(Number(d.payout)); if (p >= 0) open.payout = Math.min(p, open.wager * 100); }
 				else if (d.ts99 === "cancel") { if (!open.live) { many.current.delete(d.id); cb.current.onWin(open.wager, open.wager, true); } }
 				else if (d.ts99 === "win" && Number.isFinite(n) && n >= 0) { many.current.delete(d.id); cb.current.onWin(open.wager, Math.min(n, open.wager * 100)); }
 				return;
@@ -29164,7 +29171,7 @@ var TS99CustomGame = ({ game, balance, onBack, onBet, onWin }) => {
 			window.removeEventListener("message", onMsg);
 			if (bet.current > 0) { cb.current.onWin(bet.current, 0); bet.current = 0; }
 			// Leaving: a flying bet is lost, one still waiting for take off comes back.
-			many.current.forEach((b) => cb.current.onWin(b.wager, b.live ? 0 : b.wager, !b.live));
+			many.current.forEach((b) => cb.current.onWin(b.wager, b.live ? b.payout || 0 : b.wager, !b.live));
 			many.current.clear();
 		};
 	}, []);
